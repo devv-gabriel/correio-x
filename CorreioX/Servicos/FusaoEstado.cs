@@ -128,7 +128,7 @@ namespace CorreioX.Servicos
             destino.Revisao = Math.Max(destino.Revisao, outro.Revisao);
             if (outro.AtualizadoUtc > destino.AtualizadoUtc)
                 destino.AtualizadoUtc = outro.AtualizadoUtc;
-            destino.VersaoEstado = 3;
+            destino.VersaoEstado = 4;
             destino.GarantirListas();
         }
 
@@ -256,6 +256,14 @@ namespace CorreioX.Servicos
                 Pasta perdedora = vencedora == pasta ? atual : pasta;
                 if (vencedora.UidValidade == perdedora.UidValidade)
                     vencedora.MaiorUid = Math.Max(vencedora.MaiorUid, perdedora.MaiorUid);
+                if (perdedora.UltimaConferenciaUtc > vencedora.UltimaConferenciaUtc)
+                {
+                    vencedora.EscopoConfigurado = perdedora.EscopoConfigurado;
+                    vencedora.TotalEscopoServidor = perdedora.TotalEscopoServidor;
+                    vencedora.CompletasLocaisEscopo = perdedora.CompletasLocaisEscopo;
+                    vencedora.PendentesEscopo = perdedora.PendentesEscopo;
+                    vencedora.UltimaConferenciaUtc = perdedora.UltimaConferenciaUtc;
+                }
                 vencedora.Revisao = Math.Max(pasta.Revisao, atual.Revisao);
                 mapa[chave] = vencedora;
             }
@@ -304,6 +312,27 @@ namespace CorreioX.Servicos
             }
             if (perdedora.Favorita) vencedora.Favorita = true;
             if (perdedora.Lida) vencedora.Lida = true;
+            if (perdedora.CategoriaCorrigida && !vencedora.CategoriaCorrigida)
+            {
+                vencedora.Categoria = perdedora.Categoria;
+                vencedora.CategoriaCorrigida = true;
+            }
+            if (vencedora.TamanhoServidor <= 0)
+                vencedora.TamanhoServidor = perdedora.TamanhoServidor;
+            // Conteudo de anexo ja baixado nao se perde para metadado.
+            if (vencedora.Anexos != null && perdedora.Anexos != null)
+                foreach (Anexo anexo in vencedora.Anexos)
+                {
+                    if (!string.IsNullOrEmpty(anexo.ConteudoBase64)) continue;
+                    Anexo antigo = perdedora.Anexos.FirstOrDefault(a =>
+                        !string.IsNullOrEmpty(a.ConteudoBase64) &&
+                        ((!string.IsNullOrEmpty(anexo.ParteServidor) &&
+                          a.ParteServidor == anexo.ParteServidor) ||
+                         string.Equals(a.Nome, anexo.Nome,
+                             StringComparison.OrdinalIgnoreCase)));
+                    if (antigo != null)
+                        anexo.ConteudoBase64 = antigo.ConteudoBase64;
+                }
             if (string.IsNullOrEmpty(vencedora.IdMensagem))
                 vencedora.IdMensagem = perdedora.IdMensagem;
             if (vencedora.Anexos == null || vencedora.Anexos.Count == 0)

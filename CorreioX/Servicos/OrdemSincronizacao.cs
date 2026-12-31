@@ -1,0 +1,381 @@
+// CorreioX para Lumia - Gabriel Santos - GNU GPL v3
+// Ordem obrigatoria da sincronizacao (0.2.4), pedida por Gabriel:
+//   1. baixar as mensagens completas do servidor;
+//   2. gravar tudo no espelho local criptografado;
+//   3. reler o espelho gravado e conferir;
+//   4. so entao publicar na tela, nos contadores, nas categorias e
+//      em Recentes, a partir do estado relido.
+// Ate a 0.2.3 a sincronizacao baixava so cabecalhos, mutava o estado
+// da tela antes de gravar e avancava o MaiorUid mesmo sem corpo e
+// mesmo se a gravacao falhasse: a proxima sincronizacao pulava o que
+// nunca tinha baixado de verdade. Aqui lote nao confirmado nao entra
+// no estado publicado, nao avanca cursor e volta como faltante na
+// proxima sincronizacao, sem duplicar.
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using CorreioX.Dominio;
+
+namespace CorreioX.Servicos
+{
+    /// <summary>Limites de memoria/armazenamento do Lumia 532 (1 GB).</summary>
+    public static class LimitesSincronizacao
+    {
+        // Mensagens completas por lote confirmado (gravar+reler por lote).
+        public const int MensagensPorLote = 5;
+        // Orcamento aproximado de bytes do servidor por lote.
+        public const long BytesPorLote = 8L * 1024 * 1024;
+        // Acima disto o IMAP baixa cabecalho + partes de texto e deixa
+        // anexos como metadados para baixar sob demanda.
+        public const long MensagemCompletaImap = 10L * 1024 * 1024;
+        // POP3 nao tem parte seletiva: RETR completo ate este teto.
+        public const long MensagemCompletaPop3 = 16L * 1024 * 1024;
+        // Anexo guardado no espelho: por anexo e por mensagem.
+        public const long AnexoLocal = 5L * 1024 * 1024;
+        public const long AnexosLocaisPorMensagem = 5L * 1024 * 1024;
+        // Anexo sob demanda (toque do usuario), sem guardar acima disto.
+        public const long AnexoSobDemanda = 10L * 1024 * 1024;
+        // Teto estimado do espelho local; ao atingir, para e avisa em
+        // vez de apagar mensagem antiga em silencio.
+        public const long EspelhoLocal = 128L * 1024 * 1024;
+        // Corpo texto/HTML guardado por mensagem (caracteres).
+        public const int CaracteresCorpo = 4 * 1024 * 1024;
+
+        public static int EscopoPasta(bool caixaEntrada, bool segundoPlano,
+            int tetoConfigurado)
+        {
+            int teto = tetoConfigurado;
+            if (teto < 10) teto = 10;
+            if (teto > 200) teto = 200;
+            if (segundoPlano) return Math.Min(20, teto);
+            return caixaEntrada ? teto : Math.Min(teto, 20);
+        }
+    }
+
+    /// <summary>Lote baixado, ainda nao publicado na tela.</summary>
+    public sealed class LoteSincronizacao
+    {
+        public string ContaId = "";
+        public Pasta Pasta;
+        public List<Mensagem> Mensagens = new List<Mensagem>();
+        // Verdadeiro no lote final da pasta (pode vir sem mensagens,
+        // so para publicar metadados/conferencia da pasta).
+        public bool ConferenciaPasta;
+    }
+
+    public sealed class ResultadoConfirmacaoLote
+    {
+        public int Novas;
+        public int JaExistentes;
+        public int Gravadas;
+        public int Relidas;
+        public int VisiveisRecentes;
+    }
+
+    public static class OrdemSincronizacao
+    {
+        public static string Chave(Mensagem m)
+        {
+            return m.ContaId + "|" + m.PastaServidor + "|" + m.IdServidor;
+        }
+
+        /// <summary>
+        /// IDs do escopo que ainda nao estao completos no espelho.
+        /// Retomada e por presenca local completa, nao por cursor:
+        /// falha no meio volta aqui na proxima sincronizacao.
+        /// </summary>
+        public static List<string> Faltantes(IEnumerable<string> escopo,
+            ISet<string> completasLocais)
+        {
+            List<string> faltantes = new List<string>();
+            HashSet<string> vistos = new HashSet<string>();
+            foreach (string id in escopo)
+            {
+                if (string.IsNullOrEmpty(id) || !vistos.Add(id)) continue;
+                if (completasLocais == null || !completasLocais.Contains(id))
+                    faltantes.Add(id);
+            }
+            return faltantes;
+        }
+
+        public static HashSet<string> CompletasLocais(Estado estado,
+            string contaId, string pastaServidor)
+        {
+            HashSet<string> completas = new HashSet<string>();
+            foreach (Mensagem m in estado.Mensagens)
+            {
+                if (m.ContaId == contaId && m.PastaServidor == pastaServidor &&
+                    m.CorpoBaixado && !string.IsNullOrEmpty(m.IdServidor))
+                    completas.Add(m.IdServidor);
+            }
+            return completas;
+        }
+
+        /// <summary>Estimativa barata do tamanho do espelho em memoria.</summary>
+        public static long EstimativaBytes(Estado estado)
+        {
+            long total = 0;
+            foreach (Mensagem m in estado.Mensagens)
+            {
+                total += 1024;
+                total += (m.CorpoTexto == null ? 0 : m.CorpoTexto.Length) * 2L;
+                total += (m.CorpoHtml == null ? 0 : m.CorpoHtml.Length) * 2L;
+                if (m.Anexos != null)
+                    foreach (Anexo a in m.Anexos)
+                        total += a.ConteudoBase64 == null
+                            ? 256 : a.ConteudoBase64.Length + 256L;
+            }
+            foreach (Rascunho r in estado.Rascunhos)
+            {
+                total += 1024 + (r.Corpo == null ? 0 : r.Corpo.Length) * 2L;
+                if (r.Anexos != null)
+                    foreach (Anexo a in r.Anexos)
+                        total += a.ConteudoBase64 == null
+                            ? 256 : a.ConteudoBase64.Length + 256L;
+            }
+            return total;
+        }
+
+        /// <summary>
+        /// Funde o lote num estado candidato (nunca direto no publicado),
+        /// preservando conta, favorita, categoria corrigida, spam local
+        /// e leitura local. Devolve novas/ja existentes.
+        /// </summary>
+        public static void MesclarLote(Estado candidato, LoteSincronizacao lote,
+            out int novas, out int jaExistentes)
+        {
+            novas = 0; jaExistentes = 0;
+            candidato.GarantirListas();
+            if (lote.Pasta != null)
+            {
+                Pasta existentePasta = candidato.Pastas.FirstOrDefault(p =>
+                    p.ContaId == lote.Pasta.ContaId &&
+                    string.Equals(p.NomeServidor, lote.Pasta.NomeServidor,
+                        StringComparison.OrdinalIgnoreCase));
+                Pasta destino = existentePasta ?? lote.Pasta;
+                if (existentePasta == null) candidato.Pastas.Add(destino);
+                else
+                {
+                    destino.NomeExibicao = lote.Pasta.NomeExibicao;
+                    destino.TotalServidor = lote.Pasta.TotalServidor;
+                    if (destino.UidValidade == lote.Pasta.UidValidade)
+                        destino.MaiorUid = Math.Max(destino.MaiorUid,
+                            lote.Pasta.MaiorUid);
+                    else
+                    {
+                        destino.UidValidade = lote.Pasta.UidValidade;
+                        destino.MaiorUid = lote.Pasta.MaiorUid;
+                    }
+                    destino.EscopoConfigurado = lote.Pasta.EscopoConfigurado;
+                    destino.TotalEscopoServidor = lote.Pasta.TotalEscopoServidor;
+                    destino.CompletasLocaisEscopo =
+                        lote.Pasta.CompletasLocaisEscopo;
+                    destino.PendentesEscopo = lote.Pasta.PendentesEscopo;
+                    destino.UltimaConferenciaUtc =
+                        lote.Pasta.UltimaConferenciaUtc;
+                }
+                destino.Revisao = candidato.Revisao + 1;
+            }
+
+            foreach (Mensagem baixada in lote.Mensagens)
+            {
+                Mensagem existente = candidato.Mensagens.FirstOrDefault(m =>
+                    m.ContaId == baixada.ContaId &&
+                    m.PastaServidor == baixada.PastaServidor &&
+                    !string.IsNullOrEmpty(baixada.IdServidor) &&
+                    m.IdServidor == baixada.IdServidor);
+                if (existente == null)
+                {
+                    Classificador.Aplicar(baixada, candidato);
+                    baixada.Revisao = candidato.Revisao + 1;
+                    baixada.AtualizadoLocalUtc = DateTime.UtcNow;
+                    candidato.Mensagens.Add(baixada);
+                    novas++;
+                }
+                else
+                {
+                    jaExistentes++;
+                    bool favorita = existente.Favorita;
+                    bool spamLocal = existente.SpamLocal;
+                    bool lidaLocal = existente.Lida;
+                    string categoria = existente.Categoria;
+                    bool corrigida = existente.CategoriaCorrigida;
+                    string idLocal = existente.IdLocal;
+                    List<Anexo> anexosAntigos = existente.Anexos;
+
+                    existente.Remetente = baixada.Remetente;
+                    existente.RemetenteEmail = baixada.RemetenteEmail;
+                    existente.Destinatarios = baixada.Destinatarios;
+                    existente.Assunto = baixada.Assunto;
+                    existente.DataUtc = baixada.DataUtc;
+                    existente.Previa = baixada.Previa;
+                    existente.CorpoTexto = baixada.CorpoTexto;
+                    existente.CorpoHtml = baixada.CorpoHtml;
+                    existente.CorpoBaixado = baixada.CorpoBaixado;
+                    existente.IdMensagem = string.IsNullOrEmpty(baixada.IdMensagem)
+                        ? existente.IdMensagem : baixada.IdMensagem;
+                    existente.ResponderPara = baixada.ResponderPara;
+                    existente.CabecalhosSeguranca = baixada.CabecalhosSeguranca;
+                    existente.TemAnexo = baixada.TemAnexo;
+                    existente.TamanhoServidor = baixada.TamanhoServidor;
+                    existente.Anexos = MesclarAnexos(anexosAntigos, baixada.Anexos);
+                    existente.Favorita = favorita;
+                    existente.SpamLocal = spamLocal;
+                    existente.Lida = lidaLocal || baixada.Lida;
+                    existente.IdLocal = idLocal;
+                    if (corrigida)
+                    {
+                        existente.Categoria = categoria;
+                        existente.CategoriaCorrigida = true;
+                    }
+                    else
+                    {
+                        Classificador.Aplicar(existente, candidato);
+                    }
+                    existente.Revisao = candidato.Revisao + 1;
+                    existente.AtualizadoLocalUtc = DateTime.UtcNow;
+                }
+            }
+            Consistencia.Reparar(candidato);
+        }
+
+        private static List<Anexo> MesclarAnexos(List<Anexo> antigos,
+            List<Anexo> novos)
+        {
+            if (novos == null || novos.Count == 0)
+                return antigos ?? new List<Anexo>();
+            foreach (Anexo novo in novos)
+            {
+                if (!string.IsNullOrEmpty(novo.ConteudoBase64)) continue;
+                if (antigos == null) continue;
+                Anexo antigo = antigos.FirstOrDefault(a =>
+                    !string.IsNullOrEmpty(a.ConteudoBase64) &&
+                    ((!string.IsNullOrEmpty(novo.ParteServidor) &&
+                      a.ParteServidor == novo.ParteServidor) ||
+                     string.Equals(a.Nome, novo.Nome,
+                         StringComparison.OrdinalIgnoreCase)));
+                if (antigo != null) novo.ConteudoBase64 = antigo.ConteudoBase64;
+            }
+            return novos;
+        }
+
+        /// <summary>
+        /// Confere no estado relido: conta presente, pasta presente e
+        /// cada mensagem do lote presente e completa. Sem isso, o lote
+        /// nao pode ser publicado nem contado como sincronizado.
+        /// </summary>
+        public static string ConferirRelido(Estado relido, LoteSincronizacao lote)
+        {
+            if (relido == null) return "espelho relido veio vazio";
+            relido.GarantirListas();
+            if (!relido.Contas.Any(c => c.Id == lote.ContaId))
+                return "conta ausente no espelho relido";
+            if (lote.Pasta != null &&
+                !relido.Pastas.Any(p => p.ContaId == lote.Pasta.ContaId &&
+                    string.Equals(p.NomeServidor, lote.Pasta.NomeServidor,
+                        StringComparison.OrdinalIgnoreCase)))
+                return "pasta ausente no espelho relido";
+            foreach (Mensagem baixada in lote.Mensagens)
+            {
+                Mensagem gravada = relido.Mensagens.FirstOrDefault(m =>
+                    m.ContaId == baixada.ContaId &&
+                    m.PastaServidor == baixada.PastaServidor &&
+                    m.IdServidor == baixada.IdServidor);
+                if (gravada == null)
+                    return "mensagem " + baixada.IdServidor +
+                           " ausente no espelho relido";
+                if (!gravada.CorpoBaixado)
+                    return "mensagem " + baixada.IdServidor +
+                           " relida sem corpo completo";
+                int anexosEsperados = baixada.Anexos == null
+                    ? 0 : baixada.Anexos.Count;
+                int anexosGravados = gravada.Anexos == null
+                    ? 0 : gravada.Anexos.Count;
+                if (anexosGravados < anexosEsperados)
+                    return "metadados de anexo da mensagem " +
+                           baixada.IdServidor + " nao conferem no espelho";
+            }
+            return "";
+        }
+
+        /// <summary>
+        /// Transacao do lote: candidato -> gravar criptografado ->
+        /// reler -> conferir -> publicar no estado da tela.
+        /// Se qualquer etapa falhar, o estado publicado fica como
+        /// estava (ultimo estado valido) e a excecao sobe com a etapa.
+        /// </summary>
+        public static async Task<ResultadoConfirmacaoLote> ConfirmarAsync(
+            Estado publicado, LoteSincronizacao lote,
+            Func<Estado, Task> gravarCriptografado,
+            Func<Task<Estado>> relerEspelho)
+        {
+            Estado candidato = FusaoEstado.Clonar(publicado);
+            int novas, jaExistentes;
+            MesclarLote(candidato, lote, out novas, out jaExistentes);
+
+            long estimativa = EstimativaBytes(candidato);
+            if (estimativa > LimitesSincronizacao.EspelhoLocal)
+                throw new ErroPersistencia("limite-espelho",
+                    "correiox-estado.bin",
+                    "o espelho local atingiu o limite de " +
+                    (LimitesSincronizacao.EspelhoLocal / (1024 * 1024)) +
+                    " MB neste aparelho; o lote baixado nao foi publicado.",
+                    "Apague mensagens antigas ou reduza as mensagens " +
+                    "recentes por pasta em Ajustes e sincronize de novo. " +
+                    "Nada foi apagado em silencio.", null);
+
+            await gravarCriptografado(candidato);
+            Estado relido = await relerEspelho();
+            string problema = ConferirRelido(relido, lote);
+            if (!string.IsNullOrEmpty(problema))
+                throw new ErroPersistencia("conferencia",
+                    "correiox-estado.bin",
+                    "gravei o espelho, mas a releitura nao confirmou: " +
+                    problema + ".",
+                    "O lote nao foi publicado na tela; toque em " +
+                    "sincronizar de novo para retomar sem duplicar.", null);
+
+            // Publicacao: so agora, a partir do relido conferido.
+            FusaoEstado.MesclarEm(publicado, relido);
+            Consistencia.Reparar(publicado);
+            return new ResultadoConfirmacaoLote
+            {
+                Novas = novas,
+                JaExistentes = jaExistentes,
+                Gravadas = lote.Mensagens.Count,
+                Relidas = lote.Mensagens.Count,
+                VisiveisRecentes =
+                    Consistencia.TotalVisivel(publicado, "recentes", "", "")
+            };
+        }
+
+        /// <summary>
+        /// Grava e relê um candidato de metadados (marca de sincronizado,
+        /// ultimo erro, diagnostico) e so entao publica.
+        /// </summary>
+        public static async Task PublicarCandidatoAsync(Estado publicado,
+            Estado candidato, Func<Estado, Task> gravarCriptografado,
+            Func<Task<Estado>> relerEspelho, string contaId,
+            DateTime sincronizacaoEsperada)
+        {
+            await gravarCriptografado(candidato);
+            Estado relido = await relerEspelho();
+            Conta conta = relido == null ? null :
+                relido.Contas.FirstOrDefault(c => c.Id == contaId);
+            if (conta == null)
+                throw new ErroPersistencia("conferencia",
+                    "correiox-estado.bin",
+                    "conta ausente no espelho relido apos gravar.",
+                    "Nada foi publicado; sincronize de novo.", null);
+            if (sincronizacaoEsperada != DateTime.MinValue &&
+                conta.UltimaSincronizacaoUtc < sincronizacaoEsperada)
+                throw new ErroPersistencia("conferencia",
+                    "correiox-estado.bin",
+                    "marca de sincronizado nao confirmou na releitura.",
+                    "Nada foi publicado; sincronize de novo.", null);
+            FusaoEstado.MesclarEm(publicado, relido);
+            Consistencia.Reparar(publicado);
+        }
+    }
+}

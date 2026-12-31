@@ -277,7 +277,8 @@ namespace CorreioX
 
         private void AtualizarBloco()
         {
-            List<Mensagem> naoLidas = _estado.Mensagens.Where(m => !m.Lida)
+            List<Mensagem> naoLidas = _estado.Mensagens
+                .Where(m => !m.Lida && m.CorpoBaixado)
                 .OrderByDescending(m => m.DataUtc).ToList();
             Notificacoes.AtualizarBloco(naoLidas.Count,
                 naoLidas.Count > 0 ? naoLidas[0] : null);
@@ -420,7 +421,9 @@ namespace CorreioX
             AnelProgresso.IsActive = true;
             AnelProgresso.Visibility = Visibility.Visible;
             BotaoSincronizar.IsEnabled = false;
-            TextoEstadoInicio.Text = "Sincronizando caixa de entrada primeiro...";
+            TextoEstadoInicio.Text =
+                "Baixando mensagens completas, gravando no espelho " +
+                "criptografado e relendo antes de mostrar...";
             ResultadoImportacao importacao = null;
             try
             {
@@ -429,13 +432,23 @@ namespace CorreioX
                     {
                         // Numeros reais, sem travar a tela: so atualiza o texto.
                         string texto = prog.Texto();
+                        bool publicar = prog.Publicar;
                         double fracao = prog.ABaixar > 0
-                            ? Math.Min(1.0, (double)prog.Baixados / prog.ABaixar) : 0;
+                            ? Math.Min(1.0, (double)prog.Relidas / prog.ABaixar)
+                            : (publicar ? 1 : 0);
                         var ignorado = Dispatcher.RunAsync(
                             Windows.UI.Core.CoreDispatcherPriority.Normal, () =>
                             {
                                 TextoProgressoSincronizacao.Text = texto;
                                 BarraProgressoSincronizacao.Value = fracao;
+                                // Lista/contadores so mudam quando o lote
+                                // ja foi gravado, relido e publicado.
+                                if (publicar)
+                                {
+                                    AtualizarInicio();
+                                    if (VistaLista.Visibility == Visibility.Visible)
+                                        AtualizarLista();
+                                }
                             });
                     });
             }
@@ -464,25 +477,33 @@ namespace CorreioX
             }
             if (importacao != null)
             {
-                BarraProgressoSincronizacao.Value = 1;
-                TextoProgressoSincronizacao.Text = importacao.Avisos.Count > 0
-                    ? "Terminou com aviso: " + importacao.Novas + " nova(s), " +
-                      importacao.JaExistentes + " ja existente(s), total visivel em Recentes " +
-                      Consistencia.TotalVisivel(_estado, "recentes", "", "") +
-                      " as " + DateTime.Now.ToString("HH:mm") + "."
-                    : "Sincronizado as " + DateTime.Now.ToString("HH:mm") + ": " +
-                      importacao.Novas + " nova(s), " + importacao.JaExistentes +
-                      " ja existente(s), total visivel em Recentes " +
-                      Consistencia.TotalVisivel(_estado, "recentes", "", "") + ".";
+                bool completo = importacao.CaixaEntradaCompleta &&
+                                importacao.Pendentes == 0 &&
+                                importacao.Avisos.Count == 0;
+                BarraProgressoSincronizacao.Value = completo ? 1 : 0;
+                string numeros = "baixadas completas " +
+                    importacao.BaixadasCompletas +
+                    "; gravadas criptografadas " + importacao.Gravadas +
+                    "; relidas " + importacao.Relidas +
+                    "; novas " + importacao.Novas +
+                    "; ja existentes completadas " + importacao.JaExistentes +
+                    "; pendentes " + importacao.Pendentes +
+                    "; total visivel em Recentes " +
+                    Consistencia.TotalVisivel(_estado, "recentes", "", "");
+                TextoProgressoSincronizacao.Text = completo
+                    ? "Sincronizado as " + DateTime.Now.ToString("HH:mm") +
+                      ": " + numeros + "."
+                    : "Terminou parcial as " +
+                      DateTime.Now.ToString("HH:mm") + ": " + numeros +
+                      ". Sincronize de novo para retomar as pendentes.";
                 if (importacao.Avisos.Count > 0)
-                    TextoEstadoInicio.Text = string.Join("\n", importacao.Avisos.ToArray()) +
+                    TextoEstadoInicio.Text =
+                        string.Join("\n", importacao.Avisos.ToArray()) +
                         "\n" + importacao.Diagnostico;
-                else if (manual || importacao.Novas > 0)
-                    TextoEstadoInicio.Text = (importacao.Novas == 0
-                        ? "Sincronizado. Nenhuma mensagem nova. "
-                        : "Sincronizado. " + importacao.Novas + " mensagem(ns) nova(s). ") +
-                        "Total visivel em Recentes: " +
-                        Consistencia.TotalVisivel(_estado, "recentes", "", "") +
+                else if (manual || importacao.Novas > 0 || !completo)
+                    TextoEstadoInicio.Text = (completo
+                        ? "Sincronizado. "
+                        : "Sincronizacao parcial. ") + numeros +
                         " as " + DateTime.Now.ToString("HH:mm") + ".\n" +
                         importacao.Diagnostico;
             }
@@ -542,23 +563,43 @@ namespace CorreioX
                     LeituraCorpo.Text = "Corpo ainda nao baixado e a conta nao existe mais neste aparelho.";
                     return;
                 }
-                LeituraCorpo.Text = "Baixando o corpo da mensagem com TLS...";
+                LeituraCorpo.Text =
+                    "Baixando a mensagem completa, gravando no espelho " +
+                    "criptografado e relendo antes de mostrar...";
                 try
                 {
                     string segredo = _persistencia.LerSegredo(conta.Id);
-                    if (conta.ProtocoloRecebimento == "pop3")
-                        await Protocolos.BaixarCorpoPop3Async(conta, segredo, mensagem);
-                    else
-                        await Protocolos.BaixarCorpoImapAsync(conta, segredo, mensagem);
-                    Classificador.Aplicar(mensagem, _estado);
-                    TocarMensagem(mensagem, _estado);
-                    await SalvarAsync();
+                    Mensagem completa = conta.ProtocoloRecebimento == "pop3"
+                        ? await Protocolos.BaixarCompletaPop3Async(
+                            conta, segredo, mensagem)
+                        : await Protocolos.BaixarCompletaImapAsync(
+                            conta, segredo, mensagem);
+                    Pasta pasta = _estado.Pastas.FirstOrDefault(p =>
+                        p.ContaId == conta.Id &&
+                        p.NomeServidor == mensagem.PastaServidor);
+                    await OrdemSincronizacao.ConfirmarAsync(_estado,
+                        new LoteSincronizacao
+                        {
+                            ContaId = conta.Id,
+                            Pasta = pasta,
+                            Mensagens = new List<Mensagem> { completa }
+                        },
+                        candidato => _persistencia.SalvarAsync(candidato),
+                        () => _persistencia.CarregarAsync());
+                    _mensagemAberta = _estado.Mensagens.FirstOrDefault(m =>
+                        m.ContaId == completa.ContaId &&
+                        m.PastaServidor == completa.PastaServidor &&
+                        m.IdServidor == completa.IdServidor) ?? completa;
+                    AtualizarInicio();
                     MostrarMensagemAberta();
                 }
                 catch (Exception excecao)
                 {
-                    LeituraCorpo.Text = "Nao consegui baixar o corpo agora. " + MensagemErro(excecao) +
-                        "\n\nO cabecalho continua salvo; toque de novo na mensagem para tentar outra vez.";
+                    LeituraCorpo.Text =
+                        "Nao consegui baixar/gravar/reler a mensagem completa agora. " +
+                        MensagemErro(excecao) +
+                        "\n\nEla continua pendente no espelho; " +
+                        "sincronize para retomar sem duplicar.";
                 }
             }
         }
@@ -609,6 +650,7 @@ namespace CorreioX
             string categoria = Classificador.Categorias[indice];
             if (categoria == _mensagemAberta.Categoria) return;
             _mensagemAberta.Categoria = categoria;
+            _mensagemAberta.CategoriaCorrigida = true;
             TocarMensagem(_mensagemAberta, _estado);
             Classificador.Aprender(_mensagemAberta, categoria, _estado);
             await SalvarAsync();
@@ -763,9 +805,74 @@ namespace CorreioX
             if (anexo == null) return;
             if (string.IsNullOrEmpty(anexo.ConteudoBase64))
             {
-                TextoAcaoLeitura.Text = "Este anexo passa de 5 MB e nao ficou no espelho local. " +
-                    "Abra pelo provedor num aparelho maior.";
-                return;
+                // Anexo grande ficou como metadado na sincronizacao:
+                // baixa sob demanda, grava no espelho criptografado,
+                // rele e so então oferece salvar.
+                Conta contaAnexo = _mensagemAberta == null
+                    ? null : ContaDaMensagem(_mensagemAberta);
+                if (contaAnexo == null || _mensagemAberta == null)
+                {
+                    TextoAcaoLeitura.Text =
+                        "Anexo ainda nao baixado e a conta nao existe " +
+                        "mais neste aparelho.";
+                    return;
+                }
+                try
+                {
+                    TextoAcaoLeitura.Text =
+                        "Baixando anexo, gravando no espelho " +
+                        "criptografado e relendo...";
+                    string base64 = await Protocolos.BaixarAnexoAsync(
+                        contaAnexo,
+                        _persistencia.LerSegredo(contaAnexo.Id),
+                        _mensagemAberta, anexo);
+                    Mensagem comAnexo = FusaoEstado.Clonar(
+                        new Estado { Mensagens = new List<Mensagem> { _mensagemAberta } })
+                        .Mensagens[0];
+                    Anexo destino = comAnexo.Anexos.FirstOrDefault(a =>
+                        ((!string.IsNullOrEmpty(anexo.ParteServidor) &&
+                          a.ParteServidor == anexo.ParteServidor) ||
+                         string.Equals(a.Nome, anexo.Nome,
+                             StringComparison.OrdinalIgnoreCase)));
+                    if (destino == null)
+                        throw new InvalidOperationException(
+                            "anexo nao encontrado na mensagem local");
+                    destino.ConteudoBase64 = base64;
+                    destino.Tamanho = Convert.FromBase64String(base64).Length;
+                    Pasta pastaAnexo = _estado.Pastas.FirstOrDefault(p =>
+                        p.ContaId == contaAnexo.Id &&
+                        p.NomeServidor == _mensagemAberta.PastaServidor);
+                    await OrdemSincronizacao.ConfirmarAsync(_estado,
+                        new LoteSincronizacao
+                        {
+                            ContaId = contaAnexo.Id,
+                            Pasta = pastaAnexo,
+                            Mensagens = new List<Mensagem> { comAnexo }
+                        },
+                        candidato => _persistencia.SalvarAsync(candidato),
+                        () => _persistencia.CarregarAsync());
+                    _mensagemAberta = _estado.Mensagens.FirstOrDefault(m =>
+                        m.ContaId == comAnexo.ContaId &&
+                        m.PastaServidor == comAnexo.PastaServidor &&
+                        m.IdServidor == comAnexo.IdServidor) ??
+                        _mensagemAberta;
+                    anexo = _mensagemAberta.Anexos.FirstOrDefault(a =>
+                        !string.IsNullOrEmpty(a.ConteudoBase64) &&
+                        string.Equals(a.Nome, destino.Nome,
+                            StringComparison.OrdinalIgnoreCase)) ?? anexo;
+                    MostrarMensagemAberta();
+                    TextoAcaoLeitura.Text =
+                        "Anexo baixado e gravado no espelho. " +
+                        "Toque nele de novo para salvar.";
+                    return;
+                }
+                catch (Exception excecao)
+                {
+                    TextoAcaoLeitura.Text =
+                        "Nao consegui baixar/gravar o anexo: " +
+                        MensagemErro(excecao);
+                    return;
+                }
             }
             try
             {

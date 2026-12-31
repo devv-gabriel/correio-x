@@ -1,0 +1,638 @@
+ CorreioX/bin/ARM/Release/App.xbf                   |   Bin [31m1872[m -> [32m0[m bytes
+ CorreioX/bin/ARM/Release/AppxManifest.xml          |    52 [31m-[m
+ CorreioX/bin/ARM/Release/CorreioX.build.appxrecipe |   146 [31m-[m
+ CorreioX/bin/ARM/Release/CorreioX.exe              |   Bin [31m250880[m -> [32m0[m bytes
+ CorreioX/bin/ARM/Release/CorreioX.pdb              |   Bin [31m380416[m -> [32m0[m bytes
+ CorreioX/bin/ARM/Release/CorreioX.xr.xml           |   189 [31m-[m
+ CorreioX/bin/ARM/Release/MainPage.xbf              |   Bin [31m15327[m -> [32m0[m bytes
+ CorreioX/bin/ARM/Release/Microsoft.CSharp.dll      |   Bin [31m450248[m -> [32m0[m bytes
+ CorreioX/bin/ARM/Release/Microsoft.VisualBasic.dll |   Bin [31m188120[m -> [32m0[m bytes
+ .../bin/ARM/Release/Microsoft.Win32.Primitives.dll |   Bin [31m29064[m -> [32m0[m bytes
+ CorreioX/bin/ARM/Release/System.AppContext.dll     |   Bin [31m24416[m -> [32m0[m bytes
+ CorreioX/bin/ARM/Release/System.Buffers.dll        |   Bin [31m27328[m -> [32m0[m bytes
+ .../ARM/Release/System.Collections.Concurrent.dll  |   Bin [31m93944[m -> [32m0[m bytes
+ .../ARM/Release/System.Collections.Immutable.dll   |   Bin [31m180984[m -> [32m0[m bytes
+ .../ARM/Release/System.Collections.NonGeneric.dll  |   Bin [31m88472[m -> [32m0[m bytes
+ .../ARM/Release/System.Collections.Specialized.dll |   Bin [31m46488[m -> [32m0[m bytes
+ CorreioX/bin/ARM/Release/System.Collections.dll    |   Bin [31m134864[m -> [32m0[m bytes
+ .../Release/System.ComponentModel.Annotations.dll  |   Bin [31m83368[m -> [32m0[m bytes
+ .../System.ComponentModel.DataAnnotations.dll      |   Bin [31m21784[m -> [32m0[m bytes
+ .../System.ComponentModel.EventBasedAsync.dll      |   Bin [31m31512[m -> [32m0[m bytes
+ CorreioX/bin/ARM/Release/System.ComponentModel.dll |   Bin [31m21720[m -> [32m0[m bytes
+ CorreioX/bin/ARM/Release/System.Core.dll           |   Bin [31m29512[m -> [32m0[m bytes
+ CorreioX/bin/ARM/Release/System.Data.Common.dll    |   Bin [31m69480[m -> [32m0[m bytes
+ .../ARM/Release/System.Diagnostics.Contracts.dll   |   Bin [31m22776[m -> [32m0[m bytes
+ .../bin/ARM/Release/System.Diagnostics.Debug.dll   |   Bin [31m22400[m -> [32m0[m bytes
+ .../System.Diagnostics.DiagnosticSource.dll        |   Bin [31m34224[m -> [32m0[m bytes
+ .../ARM/Release/System.Diagnostics.StackTrace.dll  |   Bin [31m23440[m -> [32m0[m bytes
+ .../bin/ARM/Release/System.Diagnostics.Tools.dll   |   Bin [31m22752[m -> [32m0[m bytes
+ .../bin/ARM/Release/System.Diagnostics.Tracing.dll |   Bin [31m149392[m -> [32m0[m bytes
+ .../bin/ARM/Release/System.Dynamic.Runtime.dll     |   Bin [31m117624[m -> [32m0[m bytes
+ .../ARM/Release/System.Globalization.Calendars.dll |   Bin [31m23448[m -> [32m0[m bytes
+ .../Release/System.Globalization.Extensions.dll    |   Bin [31m37280[m -> [32m0[m bytes
+ CorreioX/bin/ARM/Release/System.Globalization.dll  |   Bin [31m22232[m -> [32m0[m bytes
+ .../ARM/Release/System.IO.Compression.ZipFile.dll  |   Bin [31m29592[m -> [32m0[m bytes
+ CorreioX/bin/ARM/Release/System.IO.Compression.dll |   Bin [31m95096[m -> [32m0[m bytes
+ .../Release/System.IO.FileSystem.Primitives.dll    |   Bin [31m22432[m -> [32m0[m bytes
+ CorreioX/bin/ARM/Release/System.IO.FileSystem.dll  |   Bin [31m159088[m -> [32m0[m bytes
+ .../bin/ARM/Release/System.IO.IsolatedStorage.dll  |   Bin [31m38632[m -> [32m0[m bytes
+ .../Release/System.IO.UnmanagedMemoryStream.dll    |   Bin [31m42912[m -> [32m0[m bytes
+ CorreioX/bin/ARM/Release/System.IO.dll             |   Bin [31m96424[m -> [32m0[m bytes
+ .../bin/ARM/Release/System.Linq.Expressions.dll    |   Bin [31m388992[m -> [32m0[m bytes
+ CorreioX/bin/ARM/Release/System.Linq.Parallel.dll  |   Bin [31m224976[m -> [32m0[m bytes
+ CorreioX/bin/ARM/Release/System.Linq.Queryable.dll |   Bin [31m69848[m -> [32m0[m bytes
+ CorreioX/bin/ARM/Release/System.Linq.dll           |   Bin [31m100168[m -> [32m0[m bytes
+ CorreioX/bin/ARM/Release/System.Net.Http.Rtc.dll   |   Bin [31m21352[m -> [32m0[m bytes
+ CorreioX/bin/ARM/Release/System.Net.Http.dll       |   Bin [31m224600[m -> [32m0[m bytes
+ .../bin/ARM/Release/System.Net.NameResolution.dll  |   Bin [31m69000[m -> [32m0[m bytes
+ .../ARM/Release/System.Net.NetworkInformation.dll  |   Bin [31m61848[m -> [32m0[m bytes
+ CorreioX/bin/ARM/Release/System.Net.Primitives.dll |   Bin [31m306552[m -> [32m0[m bytes
+ CorreioX/bin/ARM/Release/System.Net.Requests.dll   |   Bin [31m58728[m -> [32m0[m bytes
+ CorreioX/bin/ARM/Release/System.Net.Sockets.dll    |   Bin [31m213352[m -> [32m0[m bytes
+ .../ARM/Release/System.Net.WebHeaderCollection.dll |   Bin [31m32504[m -> [32m0[m bytes
+ .../ARM/Release/System.Net.WebSockets.Client.dll   |   Bin [31m63376[m -> [32m0[m bytes
+ CorreioX/bin/ARM/Release/System.Net.WebSockets.dll |   Bin [31m30584[m -> [32m0[m bytes
+ CorreioX/bin/ARM/Release/System.Net.dll            |   Bin [31m21832[m -> [32m0[m bytes
+ .../System.Numerics.Vectors.WindowsRuntime.dll     |   Bin [31m21792[m -> [32m0[m bytes
+ .../bin/ARM/Release/System.Numerics.Vectors.dll    |   Bin [31m158080[m -> [32m0[m bytes
+ CorreioX/bin/ARM/Release/System.Numerics.dll       |   Bin [31m20152[m -> [32m0[m bytes
+ CorreioX/bin/ARM/Release/System.ObjectModel.dll    |   Bin [31m49872[m -> [32m0[m bytes
+ .../System.Private.DataContractSerialization.dll   |   Bin [31m611776[m -> [32m0[m bytes
+ .../ARM/Release/System.Private.ServiceModel.dll    |   Bin [31m2430088[m -> [32m0[m bytes
+ CorreioX/bin/ARM/Release/System.Private.Uri.dll    |   Bin [31m121392[m -> [32m0[m bytes
+ .../bin/ARM/Release/System.Reflection.Context.dll  |   Bin [31m21736[m -> [32m0[m bytes
+ .../Release/System.Reflection.DispatchProxy.dll    |   Bin [31m22784[m -> [32m0[m bytes
+ .../bin/ARM/Release/System.Reflection.Emit.dll     |   Bin [31m22240[m -> [32m0[m bytes
+ .../ARM/Release/System.Reflection.Extensions.dll   |   Bin [31m55544[m -> [32m0[m bytes
+ .../bin/ARM/Release/System.Reflection.Metadata.dll |   Bin [31m428784[m -> [32m0[m bytes
+ .../ARM/Release/System.Reflection.Primitives.dll   |   Bin [31m41712[m -> [32m0[m bytes
+ .../Release/System.Reflection.TypeExtensions.dll   |   Bin [31m51464[m -> [32m0[m bytes
+ CorreioX/bin/ARM/Release/System.Reflection.dll     |   Bin [31m21192[m -> [32m0[m bytes
+ .../Release/System.Resources.ResourceManager.dll   |   Bin [31m33544[m -> [32m0[m bytes
+ .../bin/ARM/Release/System.Runtime.Extensions.dll  |   Bin [31m78056[m -> [32m0[m bytes
+ .../bin/ARM/Release/System.Runtime.Handles.dll     |   Bin [31m22752[m -> [32m0[m bytes
+ ...stem.Runtime.InteropServices.WindowsRuntime.dll |   Bin [31m23512[m -> [32m0[m bytes
+ .../ARM/Release/System.Runtime.InteropServices.dll |   Bin [31m23808[m -> [32m0[m bytes
+ .../bin/ARM/Release/System.Runtime.Numerics.dll    |   Bin [31m71392[m -> [32m0[m bytes
+ .../Release/System.Runtime.Serialization.Json.dll  |   Bin [31m22792[m -> [32m0[m bytes
+ .../System.Runtime.Serialization.Primitives.dll    |   Bin [31m29632[m -> [32m0[m bytes
+ .../Release/System.Runtime.Serialization.Xml.dll   |   Bin [31m23464[m -> [32m0[m bytes
+ .../ARM/Release/System.Runtime.Serialization.dll   |   Bin [31m21912[m -> [32m0[m bytes
+ .../System.Runtime.WindowsRuntime.UI.Xaml.dll      |   Bin [31m45848[m -> [32m0[m bytes
+ .../ARM/Release/System.Runtime.WindowsRuntime.dll  |   Bin [31m126360[m -> [32m0[m bytes
+ CorreioX/bin/ARM/Release/System.Runtime.dll        |   Bin [31m39616[m -> [32m0[m bytes
+ .../bin/ARM/Release/System.Security.Claims.dll     |   Bin [31m57720[m -> [32m0[m bytes
+ .../System.Security.Cryptography.Algorithms.dll    |   Bin [31m99264[m -> [32m0[m bytes
+ .../Release/System.Security.Cryptography.Cng.dll   |   Bin [31m99240[m -> [32m0[m bytes
+ .../System.Security.Cryptography.Encoding.dll      |   Bin [31m53688[m -> [32m0[m bytes
+ .../System.Security.Cryptography.Primitives.dll    |   Bin [31m45504[m -> [32m0[m bytes
+ ...stem.Security.Cryptography.X509Certificates.dll |   Bin [31m133592[m -> [32m0[m bytes
+ .../bin/ARM/Release/System.Security.Principal.dll  |   Bin [31m21736[m -> [32m0[m bytes
+ .../bin/ARM/Release/System.ServiceModel.Duplex.dll |   Bin [31m22160[m -> [32m0[m bytes
+ .../bin/ARM/Release/System.ServiceModel.Http.dll   |   Bin [31m22664[m -> [32m0[m bytes
+ .../bin/ARM/Release/System.ServiceModel.NetTcp.dll |   Bin [31m22152[m -> [32m0[m bytes
+ .../ARM/Release/System.ServiceModel.Primitives.dll |   Bin [31m30672[m -> [32m0[m bytes
+ .../ARM/Release/System.ServiceModel.Security.dll   |   Bin [31m22672[m -> [32m0[m bytes
+ .../bin/ARM/Release/System.ServiceModel.Web.dll    |   Bin [31m20704[m -> [32m0[m bytes
+ CorreioX/bin/ARM/Release/System.ServiceModel.dll   |   Bin [31m34152[m -> [32m0[m bytes
+ .../ARM/Release/System.Text.Encoding.CodePages.dll |   Bin [31m766872[m -> [32m0[m bytes
+ .../Release/System.Text.Encoding.Extensions.dll    |   Bin [31m22784[m -> [32m0[m bytes
+ CorreioX/bin/ARM/Release/System.Text.Encoding.dll  |   Bin [31m22736[m -> [32m0[m bytes
+ .../ARM/Release/System.Text.RegularExpressions.dll |   Bin [31m113912[m -> [32m0[m bytes
+ .../ARM/Release/System.Threading.Overlapped.dll    |   Bin [31m45968[m -> [32m0[m bytes
+ .../Release/System.Threading.Tasks.Dataflow.dll    |   Bin [31m179104[m -> [32m0[m bytes
+ .../Release/System.Threading.Tasks.Extensions.dll  |   Bin [31m24328[m -> [32m0[m bytes
+ .../Release/System.Threading.Tasks.Parallel.dll    |   Bin [31m58112[m -> [32m0[m bytes
+ .../bin/ARM/Release/System.Threading.Tasks.dll     |   Bin [31m23776[m -> [32m0[m bytes
+ .../bin/ARM/Release/System.Threading.Timer.dll     |   Bin [31m22240[m -> [32m0[m bytes
+ CorreioX/bin/ARM/Release/System.Threading.dll      |   Bin [31m23232[m -> [32m0[m bytes
+ CorreioX/bin/ARM/Release/System.Windows.dll        |   Bin [31m20824[m -> [32m0[m bytes
+ CorreioX/bin/ARM/Release/System.Xml.Linq.dll       |   Bin [31m21848[m -> [32m0[m bytes
+ .../bin/ARM/Release/System.Xml.ReaderWriter.dll    |   Bin [31m606432[m -> [32m0[m bytes
+ .../bin/ARM/Release/System.Xml.Serialization.dll   |   Bin [31m21376[m -> [32m0[m bytes
+ CorreioX/bin/ARM/Release/System.Xml.XDocument.dll  |   Bin [31m111320[m -> [32m0[m bytes
+ .../bin/ARM/Release/System.Xml.XmlDocument.dll     |   Bin [31m138104[m -> [32m0[m bytes
+ .../bin/ARM/Release/System.Xml.XmlSerializer.dll   |   Bin [31m223464[m -> [32m0[m bytes
+ CorreioX/bin/ARM/Release/System.Xml.dll            |   Bin [31m24392[m -> [32m0[m bytes
+ CorreioX/bin/ARM/Release/System.dll                |   Bin [31m35120[m -> [32m0[m bytes
+ CorreioX/bin/ARM/Release/clrcompression.dll        |   Bin [31m59560[m -> [32m0[m bytes
+ CorreioX/bin/ARM/Release/ilc/Adapters.g.cs         |  2601 [31m-[m
+ CorreioX/bin/ARM/Release/ilc/AppxManifest.xml      |    53 [31m-[m
+ CorreioX/bin/ARM/Release/ilc/AssemblyInfo.g.cs     |    56 [31m-[m
+ .../ilc/Assets/LockScreenLogo.scale-200.png        |   Bin [31m1714[m -> [32m0[m bytes
+ .../Release/ilc/Assets/SplashScreen.scale-200.png  |   Bin [31m78521[m -> [32m0[m bytes
+ .../ilc/Assets/Square150x150Logo.scale-200.png     |   Bin [31m19602[m -> [32m0[m bytes
+ .../ilc/Assets/Square44x44Logo.scale-200.png       |   Bin [31m3918[m -> [32m0[m bytes
+ ...are44x44Logo.targetsize-24_altform-unplated.png |   Bin [31m1267[m -> [32m0[m bytes
+ CorreioX/bin/ARM/Release/ilc/Assets/StoreLogo.png  |   Bin [31m2187[m -> [32m0[m bytes
+ .../ilc/Assets/Wide310x150Logo.scale-200.png       |   Bin [31m32359[m -> [32m0[m bytes
+ CorreioX/bin/ARM/Release/ilc/CorreioX.dll          |   Bin [31m2573312[m -> [32m0[m bytes
+ CorreioX/bin/ARM/Release/ilc/CorreioX.exe          |   Bin [31m15872[m -> [32m0[m bytes
+ CorreioX/bin/ARM/Release/ilc/CorreioX.pdb          |   Bin [31m20294656[m -> [32m0[m bytes
+ CorreioX/bin/ARM/Release/ilc/CorreioX.xr.xml       |   189 [31m-[m
+ CorreioX/bin/ARM/Release/ilc/Data.g.cs             | 19907 [31m-------[m
+ .../Release/ilc/DataContractSerializerHelper.g.cs  |  1683 [31m-[m
+ .../ilc/DotNetNative.debugger-services-def.json    |     1 [31m-[m
+ CorreioX/bin/ARM/Release/ilc/Helpers.g.cs          |  2876 [31m-[m
+ CorreioX/bin/ARM/Release/ilc/ImplTypes.g.cs        | 53719 [31m-------------------[m
+ CorreioX/bin/ARM/Release/ilc/PInvoke.g.cs          |   577 [31m-[m
+ CorreioX/bin/ARM/Release/ilc/SafeTypes.g.cs        | 20255 [31m-------[m
+ CorreioX/bin/ARM/Release/ilc/SharedStubs.g.cs      |  5303 [31m--[m
+ CorreioX/bin/ARM/Release/ilc/clrcompression.dll    |   Bin [31m59560[m -> [32m0[m bytes
+ CorreioX/bin/ARM/Release/ilc/resources.pri         |   Bin [31m19296[m -> [32m0[m bytes
+ CorreioX/bin/ARM/Release/mscorlib.dll              |   Bin [31m50856[m -> [32m0[m bytes
+ CorreioX/bin/ARM/Release/resources.pri             |   Bin [31m19296[m -> [32m0[m bytes
+ .../.NETCore,Version=v5.0.AssemblyAttributes.cs    |     4 [31m-[m
+ CorreioX/obj/ARM/Release/App.g.cs                  |    17 [31m-[m
+ CorreioX/obj/ARM/Release/App.g.i.cs                |    59 [31m-[m
+ CorreioX/obj/ARM/Release/App.xaml                  |    69 [31m-[m
+ CorreioX/obj/ARM/Release/App.xbf                   |   Bin [31m1872[m -> [32m0[m bytes
+ .../CorreioX.csproj.AssemblyReference.cache        |   Bin [31m105207[m -> [32m0[m bytes
+ .../CorreioX.csproj.CoreCompileInputs.cache        |     1 [31m-[m
+ .../Release/CorreioX.csproj.FileListAbsolute.txt   |   904 [31m-[m
+ .../Release/CorreioX.csproj.GenerateResource.Cache |   Bin [31m370[m -> [32m0[m bytes
+ CorreioX/obj/ARM/Release/CorreioX.csproj.Up2Date   |     0
+ CorreioX/obj/ARM/Release/CorreioX.exe              |   Bin [31m250880[m -> [32m0[m bytes
+ CorreioX/obj/ARM/Release/CorreioX.pdb              |   Bin [31m380416[m -> [32m0[m bytes
+ CorreioX/obj/ARM/Release/CorreioX.xr.xml           |   189 [31m-[m
+ .../Release/FxResources.Microsoft.CSharp.SR.resw   |   501 [31m-[m
+ .../FxResources.Microsoft.VisualBasic.SR.resw      |   351 [31m-[m
+ .../Release/FxResources.System.AppContext.SR.resw  |   123 [31m-[m
+ .../ARM/Release/FxResources.System.Buffers.SR.resw |   123 [31m-[m
+ ...Resources.System.Collections.Concurrent.SR.resw |   240 [31m-[m
+ ...xResources.System.Collections.Immutable.SR.resw |   147 [31m-[m
+ ...Resources.System.Collections.NonGeneric.SR.resw |   219 [31m-[m
+ .../Release/FxResources.System.Collections.SR.resw |   231 [31m-[m
+ ...esources.System.Collections.Specialized.SR.resw |   153 [31m-[m
+ ...urces.System.ComponentModel.Annotations.SR.resw |   291 [31m-[m
+ ...s.System.ComponentModel.EventBasedAsync.SR.resw |   138 [31m-[m
+ .../Release/FxResources.System.Data.Common.SR.resw |   153 [31m-[m
+ .../FxResources.System.Diagnostics.Tracing.SR.resw |   168 [31m-[m
+ .../FxResources.System.Dynamic.Runtime.SR.resw     |   219 [31m-[m
+ ...sources.System.Globalization.Extensions.SR.resw |   156 [31m-[m
+ .../FxResources.System.IO.Compression.SR.resw      |   327 [31m-[m
+ ...Resources.System.IO.Compression.ZipFile.SR.resw |   126 [31m-[m
+ .../FxResources.System.IO.FileSystem.SR.resw       |   294 [31m-[m
+ .../FxResources.System.IO.IsolatedStorage.SR.resw  |   213 [31m-[m
+ .../obj/ARM/Release/FxResources.System.IO.SR.resw  |   216 [31m-[m
+ ...sources.System.IO.UnmanagedMemoryStream.SR.resw |   207 [31m-[m
+ .../FxResources.System.Linq.Expressions.SR.resw    |   639 [31m-[m
+ .../FxResources.System.Linq.Parallel.SR.resw       |   201 [31m-[m
+ .../FxResources.System.Linq.Queryable.SR.resw      |   135 [31m-[m
+ .../ARM/Release/FxResources.System.Linq.SR.resw    |   138 [31m-[m
+ .../Release/FxResources.System.Net.Http.SR.resw    |   363 [31m-[m
+ .../FxResources.System.Net.NameResolution.SR.resw  |   138 [31m-[m
+ ...Resources.System.Net.NetworkInformation.SR.resw |   156 [31m-[m
+ .../FxResources.System.Net.Primitives.SR.resw      |  2499 [31m-[m
+ .../FxResources.System.Net.Requests.SR.resw        |   171 [31m-[m
+ .../Release/FxResources.System.Net.Sockets.SR.resw |   288 [31m-[m
+ ...esources.System.Net.WebHeaderCollection.SR.resw |   138 [31m-[m
+ ...xResources.System.Net.WebSockets.Client.SR.resw |   246 [31m-[m
+ .../FxResources.System.Net.WebSockets.SR.resw      |   150 [31m-[m
+ .../FxResources.System.Numerics.Vectors.SR.resw    |   141 [31m-[m
+ .../Release/FxResources.System.ObjectModel.SR.resw |   165 [31m-[m
+ ...ystem.Private.DataContractSerialization.SR.resw |  1101 [31m-[m
+ ...FxResources.System.Private.ServiceModel.SR.resw |  6762 [31m---[m
+ .../Release/FxResources.System.Private.Uri.SR.resw |   264 [31m-[m
+ ...xResources.System.Reflection.Extensions.SR.resw |   132 [31m-[m
+ .../FxResources.System.Reflection.Metadata.SR.resw |   423 [31m-[m
+ ...ources.System.Reflection.TypeExtensions.SR.resw |   138 [31m-[m
+ ...ources.System.Resources.ResourceManager.SR.resw |   126 [31m-[m
+ .../FxResources.System.Runtime.Extensions.SR.resw  |   225 [31m-[m
+ .../FxResources.System.Runtime.Numerics.SR.resw    |   162 [31m-[m
+ ...System.Runtime.Serialization.Primitives.SR.resw |   126 [31m-[m
+ ...Resources.System.Runtime.WindowsRuntime.SR.resw |   351 [31m-[m
+ ...s.System.Runtime.WindowsRuntime.UI.Xaml.SR.resw |   138 [31m-[m
+ .../FxResources.System.Security.Claims.SR.resw     |   126 [31m-[m
+ ...System.Security.Cryptography.Algorithms.SR.resw |   240 [31m-[m
+ ...ources.System.Security.Cryptography.Cng.SR.resw |   249 [31m-[m
+ ...s.System.Security.Cryptography.Encoding.SR.resw |   135 [31m-[m
+ ...System.Security.Cryptography.Primitives.SR.resw |   171 [31m-[m
+ ....Security.Cryptography.X509Certificates.SR.resw |   264 [31m-[m
+ ...esources.System.Text.Encoding.CodePages.SR.resw |   597 [31m-[m
+ ...esources.System.Text.RegularExpressions.SR.resw |   249 [31m-[m
+ ...FxResources.System.Threading.Overlapped.SR.resw |   138 [31m-[m
+ ...sources.System.Threading.Tasks.Dataflow.SR.resw |   177 [31m-[m
+ ...sources.System.Threading.Tasks.Parallel.SR.resw |   144 [31m-[m
+ .../FxResources.System.Xml.ReaderWriter.SR.resw    |   597 [31m-[m
+ .../FxResources.System.Xml.XDocument.SR.resw       |   201 [31m-[m
+ .../FxResources.System.Xml.XmlDocument.SR.resw     |   372 [31m-[m
+ .../FxResources.System.Xml.XmlSerializer.SR.resw   |   699 [31m-[m
+ CorreioX/obj/ARM/Release/MainPage.g.cs             |   522 [31m-[m
+ CorreioX/obj/ARM/Release/MainPage.g.i.cs           |   183 [31m-[m
+ CorreioX/obj/ARM/Release/MainPage.xaml             |   361 [31m-[m
+ CorreioX/obj/ARM/Release/MainPage.xbf              |   Bin [31m15327[m -> [32m0[m bytes
+ .../MultipleQualifiersPerDimensionFound.txt        |     1 [31m-[m
+ .../obj/ARM/Release/PackagingDirectoryWrites.log   |   Bin [31m238[m -> [32m0[m bytes
+ CorreioX/obj/ARM/Release/PackagingFileWrites.log   |   Bin [31m7568[m -> [32m0[m bytes
+ CorreioX/obj/ARM/Release/ProjectArchitectures.txt  |     1 [31m-[m
+ .../obj/ARM/Release/ResourceHandlingTask.state     |   Bin [31m20816[m -> [32m0[m bytes
+ CorreioX/obj/ARM/Release/Symbols/CorreioX.pdb      |   Bin [31m20294656[m -> [32m0[m bytes
+ .../Release/Symbols/CorreioX_0.2.2.0_ARM.appxsym   |   Bin [31m3740091[m -> [32m0[m bytes
+ CorreioX/obj/ARM/Release/XamlSaveStateFile.xml     |     1 [31m-[m
+ CorreioX/obj/ARM/Release/XamlTypeInfo.g.cs         |   624 [31m-[m
+ CorreioX/obj/ARM/Release/_installerinfo.log        |   Bin [31m2346[m -> [32m0[m bytes
+ CorreioX/obj/ARM/Release/_pkginfo.txt              |     1 [31m-[m
+ CorreioX/obj/ARM/Release/embed/App.xbf             |   Bin [31m1872[m -> [32m0[m bytes
+ CorreioX/obj/ARM/Release/embed/MainPage.xbf        |   Bin [31m15327[m -> [32m0[m bytes
+ CorreioX/obj/ARM/Release/embed/embed.resfiles      |     2 [31m-[m
+ .../ARM/Release/embed/embed.resfiles.intermediate  |     2 [31m-[m
+ CorreioX/obj/ARM/Release/excluded.layout.resfiles  |     0
+ .../Release/excluded.layout.resfiles.intermediate  |     0
+ CorreioX/obj/ARM/Release/filtered.layout.resfiles  |    10 [31m-[m
+ .../Release/filtered.layout.resfiles.intermediate  |    10 [31m-[m
+ CorreioX/obj/ARM/Release/ilc.CorreioX.rsp          |     1 [31m-[m
+ CorreioX/obj/ARM/Release/ilc/ilclog.csv            |   707 [31m-[m
+ CorreioX/obj/ARM/Release/ilc/in/AppxManifest.xml   |    52 [31m-[m
+ .../ilc/in/Assets/LockScreenLogo.scale-200.png     |   Bin [31m1714[m -> [32m0[m bytes
+ .../ilc/in/Assets/SplashScreen.scale-200.png       |   Bin [31m78521[m -> [32m0[m bytes
+ .../ilc/in/Assets/Square150x150Logo.scale-200.png  |   Bin [31m19602[m -> [32m0[m bytes
+ .../ilc/in/Assets/Square44x44Logo.scale-200.png    |   Bin [31m3918[m -> [32m0[m bytes
+ ...are44x44Logo.targetsize-24_altform-unplated.png |   Bin [31m1267[m -> [32m0[m bytes
+ .../obj/ARM/Release/ilc/in/Assets/StoreLogo.png    |   Bin [31m2187[m -> [32m0[m bytes
+ .../ilc/in/Assets/Wide310x150Logo.scale-200.png    |   Bin [31m32359[m -> [32m0[m bytes
+ CorreioX/obj/ARM/Release/ilc/in/CorreioX.exe       |   Bin [31m250880[m -> [32m0[m bytes
+ CorreioX/obj/ARM/Release/ilc/in/CorreioX.pdb       |   Bin [31m380416[m -> [32m0[m bytes
+ CorreioX/obj/ARM/Release/ilc/in/CorreioX.xr.xml    |   189 [31m-[m
+ .../obj/ARM/Release/ilc/in/Microsoft.CSharp.dll    |   Bin [31m450248[m -> [32m0[m bytes
+ .../ARM/Release/ilc/in/Microsoft.VisualBasic.dll   |   Bin [31m188120[m -> [32m0[m bytes
+ .../Release/ilc/in/Microsoft.Win32.Primitives.dll  |   Bin [31m29064[m -> [32m0[m bytes
+ .../ARM/Release/ilc/in/Properties/Default.rd.xml   |    10 [31m-[m
+ .../obj/ARM/Release/ilc/in/System.AppContext.dll   |   Bin [31m24416[m -> [32m0[m bytes
+ CorreioX/obj/ARM/Release/ilc/in/System.Buffers.dll |   Bin [31m27328[m -> [32m0[m bytes
+ .../ilc/in/System.Collections.Concurrent.dll       |   Bin [31m93944[m -> [32m0[m bytes
+ .../ilc/in/System.Collections.Immutable.dll        |   Bin [31m180984[m -> [32m0[m bytes
+ .../ilc/in/System.Collections.NonGeneric.dll       |   Bin [31m88472[m -> [32m0[m bytes
+ .../ilc/in/System.Collections.Specialized.dll      |   Bin [31m46488[m -> [32m0[m bytes
+ .../obj/ARM/Release/ilc/in/System.Collections.dll  |   Bin [31m134864[m -> [32m0[m bytes
+ .../ilc/in/System.ComponentModel.Annotations.dll   |   Bin [31m83368[m -> [32m0[m bytes
+ .../in/System.ComponentModel.DataAnnotations.dll   |   Bin [31m21784[m -> [32m0[m bytes
+ .../in/System.ComponentModel.EventBasedAsync.dll   |   Bin [31m31512[m -> [32m0[m bytes
+ .../ARM/Release/ilc/in/System.ComponentModel.dll   |   Bin [31m21720[m -> [32m0[m bytes
+ CorreioX/obj/ARM/Release/ilc/in/System.Core.dll    |   Bin [31m29512[m -> [32m0[m bytes
+ .../obj/ARM/Release/ilc/in/System.Data.Common.dll  |   Bin [31m69480[m -> [32m0[m bytes
+ .../ilc/in/System.Diagnostics.Contracts.dll        |   Bin [31m22776[m -> [32m0[m bytes
+ .../Release/ilc/in/System.Diagnostics.Debug.dll    |   Bin [31m22400[m -> [32m0[m bytes
+ .../ilc/in/System.Diagnostics.DiagnosticSource.dll |   Bin [31m34224[m -> [32m0[m bytes
+ .../ilc/in/System.Diagnostics.StackTrace.dll       |   Bin [31m23440[m -> [32m0[m bytes
+ .../Release/ilc/in/System.Diagnostics.Tools.dll    |   Bin [31m22752[m -> [32m0[m bytes
+ .../Release/ilc/in/System.Diagnostics.Tracing.dll  |   Bin [31m149392[m -> [32m0[m bytes
+ .../ARM/Release/ilc/in/System.Dynamic.Runtime.dll  |   Bin [31m117624[m -> [32m0[m bytes
+ .../ilc/in/System.Globalization.Calendars.dll      |   Bin [31m23448[m -> [32m0[m bytes
+ .../ilc/in/System.Globalization.Extensions.dll     |   Bin [31m37280[m -> [32m0[m bytes
+ .../ARM/Release/ilc/in/System.Globalization.dll    |   Bin [31m22232[m -> [32m0[m bytes
+ .../ilc/in/System.IO.Compression.ZipFile.dll       |   Bin [31m29592[m -> [32m0[m bytes
+ .../ARM/Release/ilc/in/System.IO.Compression.dll   |   Bin [31m95096[m -> [32m0[m bytes
+ .../ilc/in/System.IO.FileSystem.Primitives.dll     |   Bin [31m22432[m -> [32m0[m bytes
+ .../ARM/Release/ilc/in/System.IO.FileSystem.dll    |   Bin [31m159088[m -> [32m0[m bytes
+ .../Release/ilc/in/System.IO.IsolatedStorage.dll   |   Bin [31m38632[m -> [32m0[m bytes
+ .../ilc/in/System.IO.UnmanagedMemoryStream.dll     |   Bin [31m42912[m -> [32m0[m bytes
+ CorreioX/obj/ARM/Release/ilc/in/System.IO.dll      |   Bin [31m96424[m -> [32m0[m bytes
+ .../ARM/Release/ilc/in/System.Linq.Expressions.dll |   Bin [31m388992[m -> [32m0[m bytes
+ .../ARM/Release/ilc/in/System.Linq.Parallel.dll    |   Bin [31m224976[m -> [32m0[m bytes
+ .../ARM/Release/ilc/in/System.Linq.Queryable.dll   |   Bin [31m69848[m -> [32m0[m bytes
+ CorreioX/obj/ARM/Release/ilc/in/System.Linq.dll    |   Bin [31m100168[m -> [32m0[m bytes
+ .../obj/ARM/Release/ilc/in/System.Net.Http.Rtc.dll |   Bin [31m21352[m -> [32m0[m bytes
+ .../obj/ARM/Release/ilc/in/System.Net.Http.dll     |   Bin [31m224600[m -> [32m0[m bytes
+ .../Release/ilc/in/System.Net.NameResolution.dll   |   Bin [31m69000[m -> [32m0[m bytes
+ .../ilc/in/System.Net.NetworkInformation.dll       |   Bin [31m61848[m -> [32m0[m bytes
+ .../ARM/Release/ilc/in/System.Net.Primitives.dll   |   Bin [31m306552[m -> [32m0[m bytes
+ .../obj/ARM/Release/ilc/in/System.Net.Requests.dll |   Bin [31m58728[m -> [32m0[m bytes
+ .../obj/ARM/Release/ilc/in/System.Net.Sockets.dll  |   Bin [31m213352[m -> [32m0[m bytes
+ .../ilc/in/System.Net.WebHeaderCollection.dll      |   Bin [31m32504[m -> [32m0[m bytes
+ .../ilc/in/System.Net.WebSockets.Client.dll        |   Bin [31m63376[m -> [32m0[m bytes
+ .../ARM/Release/ilc/in/System.Net.WebSockets.dll   |   Bin [31m30584[m -> [32m0[m bytes
+ CorreioX/obj/ARM/Release/ilc/in/System.Net.dll     |   Bin [31m21832[m -> [32m0[m bytes
+ .../in/System.Numerics.Vectors.WindowsRuntime.dll  |   Bin [31m21792[m -> [32m0[m bytes
+ .../ARM/Release/ilc/in/System.Numerics.Vectors.dll |   Bin [31m158080[m -> [32m0[m bytes
+ .../obj/ARM/Release/ilc/in/System.Numerics.dll     |   Bin [31m20152[m -> [32m0[m bytes
+ .../obj/ARM/Release/ilc/in/System.ObjectModel.dll  |   Bin [31m49872[m -> [32m0[m bytes
+ .../System.Private.DataContractSerialization.dll   |   Bin [31m611776[m -> [32m0[m bytes
+ .../Release/ilc/in/System.Private.ServiceModel.dll |   Bin [31m2430088[m -> [32m0[m bytes
+ .../obj/ARM/Release/ilc/in/System.Private.Uri.dll  |   Bin [31m121392[m -> [32m0[m bytes
+ .../Release/ilc/in/System.Reflection.Context.dll   |   Bin [31m21736[m -> [32m0[m bytes
+ .../ilc/in/System.Reflection.DispatchProxy.dll     |   Bin [31m22784[m -> [32m0[m bytes
+ .../ARM/Release/ilc/in/System.Reflection.Emit.dll  |   Bin [31m22240[m -> [32m0[m bytes
+ .../ilc/in/System.Reflection.Extensions.dll        |   Bin [31m55544[m -> [32m0[m bytes
+ .../Release/ilc/in/System.Reflection.Metadata.dll  |   Bin [31m428784[m -> [32m0[m bytes
+ .../ilc/in/System.Reflection.Primitives.dll        |   Bin [31m41712[m -> [32m0[m bytes
+ .../ilc/in/System.Reflection.TypeExtensions.dll    |   Bin [31m51464[m -> [32m0[m bytes
+ .../obj/ARM/Release/ilc/in/System.Reflection.dll   |   Bin [31m21192[m -> [32m0[m bytes
+ .../ilc/in/System.Resources.ResourceManager.dll    |   Bin [31m33544[m -> [32m0[m bytes
+ .../Release/ilc/in/System.Runtime.Extensions.dll   |   Bin [31m78056[m -> [32m0[m bytes
+ .../ARM/Release/ilc/in/System.Runtime.Handles.dll  |   Bin [31m22752[m -> [32m0[m bytes
+ ...stem.Runtime.InteropServices.WindowsRuntime.dll |   Bin [31m23512[m -> [32m0[m bytes
+ .../ilc/in/System.Runtime.InteropServices.dll      |   Bin [31m23808[m -> [32m0[m bytes
+ .../ARM/Release/ilc/in/System.Runtime.Numerics.dll |   Bin [31m71392[m -> [32m0[m bytes
+ .../ilc/in/System.Runtime.Serialization.Json.dll   |   Bin [31m22792[m -> [32m0[m bytes
+ .../in/System.Runtime.Serialization.Primitives.dll |   Bin [31m29632[m -> [32m0[m bytes
+ .../ilc/in/System.Runtime.Serialization.Xml.dll    |   Bin [31m23464[m -> [32m0[m bytes
+ .../ilc/in/System.Runtime.Serialization.dll        |   Bin [31m21912[m -> [32m0[m bytes
+ .../in/System.Runtime.WindowsRuntime.UI.Xaml.dll   |   Bin [31m45848[m -> [32m0[m bytes
+ .../ilc/in/System.Runtime.WindowsRuntime.dll       |   Bin [31m126360[m -> [32m0[m bytes
+ CorreioX/obj/ARM/Release/ilc/in/System.Runtime.dll |   Bin [31m39616[m -> [32m0[m bytes
+ .../ARM/Release/ilc/in/System.Security.Claims.dll  |   Bin [31m57720[m -> [32m0[m bytes
+ .../in/System.Security.Cryptography.Algorithms.dll |   Bin [31m99264[m -> [32m0[m bytes
+ .../ilc/in/System.Security.Cryptography.Cng.dll    |   Bin [31m99240[m -> [32m0[m bytes
+ .../in/System.Security.Cryptography.Encoding.dll   |   Bin [31m53688[m -> [32m0[m bytes
+ .../in/System.Security.Cryptography.Primitives.dll |   Bin [31m45504[m -> [32m0[m bytes
+ ...stem.Security.Cryptography.X509Certificates.dll |   Bin [31m133592[m -> [32m0[m bytes
+ .../Release/ilc/in/System.Security.Principal.dll   |   Bin [31m21736[m -> [32m0[m bytes
+ .../Release/ilc/in/System.ServiceModel.Duplex.dll  |   Bin [31m22160[m -> [32m0[m bytes
+ .../Release/ilc/in/System.ServiceModel.Http.dll    |   Bin [31m22664[m -> [32m0[m bytes
+ .../Release/ilc/in/System.ServiceModel.NetTcp.dll  |   Bin [31m22152[m -> [32m0[m bytes
+ .../ilc/in/System.ServiceModel.Primitives.dll      |   Bin [31m30672[m -> [32m0[m bytes
+ .../ilc/in/System.ServiceModel.Security.dll        |   Bin [31m22672[m -> [32m0[m bytes
+ .../ARM/Release/ilc/in/System.ServiceModel.Web.dll |   Bin [31m20704[m -> [32m0[m bytes
+ .../obj/ARM/Release/ilc/in/System.ServiceModel.dll |   Bin [31m34152[m -> [32m0[m bytes
+ .../ilc/in/System.Text.Encoding.CodePages.dll      |   Bin [31m766872[m -> [32m0[m bytes
+ .../ilc/in/System.Text.Encoding.Extensions.dll     |   Bin [31m22784[m -> [32m0[m bytes
+ .../ARM/Release/ilc/in/System.Text.Encoding.dll    |   Bin [31m22736[m -> [32m0[m bytes
+ .../ilc/in/System.Text.RegularExpressions.dll      |   Bin [31m113912[m -> [32m0[m bytes
+ .../Release/ilc/in/System.Threading.Overlapped.dll |   Bin [31m45968[m -> [32m0[m bytes
+ .../ilc/in/System.Threading.Tasks.Dataflow.dll     |   Bin [31m179104[m -> [32m0[m bytes
+ .../ilc/in/System.Threading.Tasks.Extensions.dll   |   Bin [31m24328[m -> [32m0[m bytes
+ .../ilc/in/System.Threading.Tasks.Parallel.dll     |   Bin [31m58112[m -> [32m0[m bytes
+ .../ARM/Release/ilc/in/System.Threading.Tasks.dll  |   Bin [31m23776[m -> [32m0[m bytes
+ .../ARM/Release/ilc/in/System.Threading.Timer.dll  |   Bin [31m22240[m -> [32m0[m bytes
+ .../obj/ARM/Release/ilc/in/System.Threading.dll    |   Bin [31m23232[m -> [32m0[m bytes
+ CorreioX/obj/ARM/Release/ilc/in/System.Windows.dll |   Bin [31m20824[m -> [32m0[m bytes
+ .../obj/ARM/Release/ilc/in/System.Xml.Linq.dll     |   Bin [31m21848[m -> [32m0[m bytes
+ .../ARM/Release/ilc/in/System.Xml.ReaderWriter.dll |   Bin [31m606432[m -> [32m0[m bytes
+ .../Release/ilc/in/System.Xml.Serialization.dll    |   Bin [31m21376[m -> [32m0[m bytes
+ .../ARM/Release/ilc/in/System.Xml.XDocument.dll    |   Bin [31m111320[m -> [32m0[m bytes
+ .../ARM/Release/ilc/in/System.Xml.XmlDocument.dll  |   Bin [31m138104[m -> [32m0[m bytes
+ .../Release/ilc/in/System.Xml.XmlSerializer.dll    |   Bin [31m223464[m -> [32m0[m bytes
+ CorreioX/obj/ARM/Release/ilc/in/System.Xml.dll     |   Bin [31m24392[m -> [32m0[m bytes
+ CorreioX/obj/ARM/Release/ilc/in/System.dll         |   Bin [31m35120[m -> [32m0[m bytes
+ .../ARM/Release/ilc/in/WinMetadata/Windows.winmd   |   Bin [31m7024640[m -> [32m0[m bytes
+ CorreioX/obj/ARM/Release/ilc/in/clrcompression.dll |   Bin [31m59560[m -> [32m0[m bytes
+ CorreioX/obj/ARM/Release/ilc/in/mscorlib.dll       |   Bin [31m50856[m -> [32m0[m bytes
+ CorreioX/obj/ARM/Release/ilc/in/resources.pri      |   Bin [31m19296[m -> [32m0[m bytes
+ .../ilc/intermediate/BuildInfo/BuildInfo.rc        |     5 [31m-[m
+ .../ilc/intermediate/BuildInfo/BuildInfo.res       |   Bin [31m10584[m -> [32m0[m bytes
+ .../ilc/intermediate/BuildInfo/BuildInfo.txt       |   147 [31m-[m
+ .../ilc/intermediate/CorreioX.McgInterop.dll       |   Bin [31m1488384[m -> [32m0[m bytes
+ .../ilc/intermediate/CorreioX.McgInterop.pdb       |   Bin [31m2440704[m -> [32m0[m bytes
+ .../ilc/intermediate/CorreioX.McgInterop.rsp       |    46 [31m-[m
+ .../intermediate/CorreioX.McgInterop/Adapters.g.cs |  2601 [31m-[m
+ .../CorreioX.McgInterop/AssemblyInfo.g.cs          |    56 [31m-[m
+ .../ilc/intermediate/CorreioX.McgInterop/Data.g.cs | 19907 [31m-------[m
+ .../intermediate/CorreioX.McgInterop/Helpers.g.cs  |  2876 [31m-[m
+ .../CorreioX.McgInterop/ImplTypes.g.cs             | 53719 [31m-------------------[m
+ .../intermediate/CorreioX.McgInterop/PInvoke.g.cs  |   577 [31m-[m
+ .../CorreioX.McgInterop/SafeTypes.g.cs             | 20255 [31m-------[m
+ .../CorreioX.McgInterop/SharedStubs.g.cs           |  5303 [31m--[m
+ .../intermediate/DataContractSerializerHelper.g.cs |  1683 [31m-[m
+ .../ILTransformed/CorreioX.McgInterop.ildll        |   Bin [31m1572352[m -> [32m0[m bytes
+ .../ILTransformed/CorreioX.McgInterop.ilpdb        |   Bin [31m2375168[m -> [32m0[m bytes
+ .../ILTransformed/CorreioX.closure.csv             |    68 [31m-[m
+ .../ilc/intermediate/ILTransformed/CorreioX.csv    |    76 [31m-[m
+ .../ILTransformed/CorreioX.forwarders.csv          |  1357 [31m-[m
+ .../ilc/intermediate/ILTransformed/CorreioX.ilexe  |   Bin [31m260096[m -> [32m0[m bytes
+ .../CorreioX.ilexe.ILTransformTask.repro           |   217 [31m-[m
+ .../ilc/intermediate/ILTransformed/CorreioX.ilpdb  |   Bin [31m415232[m -> [32m0[m bytes
+ .../intermediate/ILTransformed/CorreioX.metadata   |   Bin [31m191806[m -> [32m0[m bytes
+ .../ILTransformed/CorreioX.reflectionlog.csv       |  7304 [31m---[m
+ .../ilc/intermediate/ILTransformed/CorreioX.res    |   Bin [31m1608[m -> [32m0[m bytes
+ .../ILTransformed/System.AppContext.ildll          |   Bin [31m4096[m -> [32m0[m bytes
+ .../ILTransformed/System.AppContext.ilpdb          |   Bin [31m7680[m -> [32m0[m bytes
+ .../System.Collections.NonGeneric.ildll            |   Bin [31m8192[m -> [32m0[m bytes
+ .../System.Collections.NonGeneric.ilpdb            |   Bin [31m7680[m -> [32m0[m bytes
+ .../ILTransformed/System.ComponentModel.ildll      |   Bin [31m3072[m -> [32m0[m bytes
+ .../ILTransformed/System.ComponentModel.ilpdb      |   Bin [31m7680[m -> [32m0[m bytes
+ .../ILTransformed/System.Data.Common.ildll         |   Bin [31m5120[m -> [32m0[m bytes
+ .../ILTransformed/System.Data.Common.ilpdb         |   Bin [31m7680[m -> [32m0[m bytes
+ .../System.Diagnostics.Contracts.ildll             |   Bin [31m3584[m -> [32m0[m bytes
+ .../System.Diagnostics.Contracts.ilpdb             |   Bin [31m7680[m -> [32m0[m bytes
+ .../ILTransformed/System.Diagnostics.Debug.ildll   |   Bin [31m3584[m -> [32m0[m bytes
+ .../ILTransformed/System.Diagnostics.Debug.ilpdb   |   Bin [31m7680[m -> [32m0[m bytes
+ .../System.Diagnostics.StackTrace.ildll            |   Bin [31m3584[m -> [32m0[m bytes
+ .../System.Diagnostics.StackTrace.ilpdb            |   Bin [31m7680[m -> [32m0[m bytes
+ .../ILTransformed/System.Diagnostics.Tools.ildll   |   Bin [31m4096[m -> [32m0[m bytes
+ .../ILTransformed/System.Diagnostics.Tools.ilpdb   |   Bin [31m9728[m -> [32m0[m bytes
+ .../System.Globalization.Calendars.ildll           |   Bin [31m3584[m -> [32m0[m bytes
+ .../System.Globalization.Calendars.ilpdb           |   Bin [31m7680[m -> [32m0[m bytes
+ .../System.Globalization.Extensions.ildll          |   Bin [31m8192[m -> [32m0[m bytes
+ .../System.Globalization.Extensions.ilpdb          |   Bin [31m13824[m -> [32m0[m bytes
+ .../ILTransformed/System.Globalization.ildll       |   Bin [31m3584[m -> [32m0[m bytes
+ .../ILTransformed/System.Globalization.ilpdb       |   Bin [31m7680[m -> [32m0[m bytes
+ .../System.IO.FileSystem.Primitives.ildll          |   Bin [31m3584[m -> [32m0[m bytes
+ .../System.IO.FileSystem.Primitives.ilpdb          |   Bin [31m7680[m -> [32m0[m bytes
+ .../ILTransformed/System.IO.FileSystem.ildll       |   Bin [31m11264[m -> [32m0[m bytes
+ .../ILTransformed/System.IO.FileSystem.ilpdb       |   Bin [31m7680[m -> [32m0[m bytes
+ .../ILTransformed/System.IO.IsolatedStorage.ildll  |   Bin [31m7168[m -> [32m0[m bytes
+ .../ILTransformed/System.IO.IsolatedStorage.ilpdb  |   Bin [31m7680[m -> [32m0[m bytes
+ .../System.IO.UnmanagedMemoryStream.ildll          |   Bin [31m7680[m -> [32m0[m bytes
+ .../System.IO.UnmanagedMemoryStream.ilpdb          |   Bin [31m7680[m -> [32m0[m bytes
+ .../ILTransformed/System.Numerics.Vectors.ildll    |   Bin [31m11264[m -> [32m0[m bytes
+ .../ILTransformed/System.Numerics.Vectors.ilpdb    |   Bin [31m19968[m -> [32m0[m bytes
+ .../System.Private.DataContractSerialization.ildll |   Bin [31m420864[m -> [32m0[m bytes
+ .../System.Private.DataContractSerialization.ilpdb |   Bin [31m585216[m -> [32m0[m bytes
+ .../System.Private.DeveloperExperience.AppX.ildll  |   Bin [31m4608[m -> [32m0[m bytes
+ .../System.Private.DeveloperExperience.AppX.ilpdb  |   Bin [31m7680[m -> [32m0[m bytes
+ .../System.Private.PortableThunks.ildll            |   Bin [31m3072[m -> [32m0[m bytes
+ .../System.Private.PortableThunks.ilpdb            |   Bin [31m7680[m -> [32m0[m bytes
+ .../System.Private.StackTraceGenerator.ildll       |   Bin [31m3584[m -> [32m0[m bytes
+ .../System.Private.StackTraceGenerator.ilpdb       |   Bin [31m7680[m -> [32m0[m bytes
+ .../System.Private.WinRTInterop.CoreLib.ildll      |   Bin [31m14848[m -> [32m0[m bytes
+ .../System.Private.WinRTInterop.CoreLib.ilpdb      |   Bin [31m34304[m -> [32m0[m bytes
+ .../System.Reflection.DispatchProxy.ildll          |   Bin [31m3584[m -> [32m0[m bytes
+ .../System.Reflection.DispatchProxy.ilpdb          |   Bin [31m7680[m -> [32m0[m bytes
+ .../ILTransformed/System.Runtime.Handles.ildll     |   Bin [31m3584[m -> [32m0[m bytes
+ .../ILTransformed/System.Runtime.Handles.ilpdb     |   Bin [31m7680[m -> [32m0[m bytes
+ ...em.Runtime.InteropServices.WindowsRuntime.ildll |   Bin [31m3584[m -> [32m0[m bytes
+ ...em.Runtime.InteropServices.WindowsRuntime.ilpdb |   Bin [31m7680[m -> [32m0[m bytes
+ .../ILTransformed/System.Runtime.Numerics.ildll    |   Bin [31m5632[m -> [32m0[m bytes
+ .../ILTransformed/System.Runtime.Numerics.ilpdb    |   Bin [31m7680[m -> [32m0[m bytes
+ ...time.Serialization.Generated.Intermediate.ildll |   Bin [31m47104[m -> [32m0[m bytes
+ ...time.Serialization.Generated.Intermediate.ilpdb |   Bin [31m48640[m -> [32m0[m bytes
+ .../System.Runtime.Serialization.Generated.ildll   |   Bin [31m70656[m -> [32m0[m bytes
+ .../System.Runtime.Serialization.Generated.ilpdb   |   Bin [31m28160[m -> [32m0[m bytes
+ .../System.Runtime.Serialization.Primitives.ildll  |   Bin [31m11264[m -> [32m0[m bytes
+ .../System.Runtime.Serialization.Primitives.ilpdb  |   Bin [31m28160[m -> [32m0[m bytes
+ .../System.Runtime.WindowsRuntime.UI.Xaml.ildll    |   Bin [31m15360[m -> [32m0[m bytes
+ .../System.Runtime.WindowsRuntime.UI.Xaml.ilpdb    |   Bin [31m28160[m -> [32m0[m bytes
+ .../System.Runtime.WindowsRuntime.ildll            |   Bin [31m65024[m -> [32m0[m bytes
+ .../System.Runtime.WindowsRuntime.ilpdb            |   Bin [31m87552[m -> [32m0[m bytes
+ .../ILTransformed/System.Runtime.ildll             |   Bin [31m3584[m -> [32m0[m bytes
+ .../ILTransformed/System.Runtime.ilpdb             |   Bin [31m7680[m -> [32m0[m bytes
+ .../ILTransformed/System.Security.Claims.ildll     |   Bin [31m4608[m -> [32m0[m bytes
+ .../ILTransformed/System.Security.Claims.ilpdb     |   Bin [31m7680[m -> [32m0[m bytes
+ .../System.Security.Cryptography.Algorithms.ildll  |   Bin [31m9728[m -> [32m0[m bytes
+ .../System.Security.Cryptography.Algorithms.ilpdb  |   Bin [31m7680[m -> [32m0[m bytes
+ .../System.Security.Cryptography.Cng.ildll         |   Bin [31m10240[m -> [32m0[m bytes
+ .../System.Security.Cryptography.Cng.ilpdb         |   Bin [31m7680[m -> [32m0[m bytes
+ .../System.Security.Cryptography.Encoding.ildll    |   Bin [31m4608[m -> [32m0[m bytes
+ .../System.Security.Cryptography.Encoding.ilpdb    |   Bin [31m7680[m -> [32m0[m bytes
+ .../System.Security.Cryptography.Primitives.ildll  |   Bin [31m6144[m -> [32m0[m bytes
+ .../System.Security.Cryptography.Primitives.ilpdb  |   Bin [31m7680[m -> [32m0[m bytes
+ ...em.Security.Cryptography.X509Certificates.ildll |   Bin [31m10240[m -> [32m0[m bytes
+ ...em.Security.Cryptography.X509Certificates.ilpdb |   Bin [31m7680[m -> [32m0[m bytes
+ .../ILTransformed/System.Security.Principal.ildll  |   Bin [31m3584[m -> [32m0[m bytes
+ .../ILTransformed/System.Security.Principal.ilpdb  |   Bin [31m7680[m -> [32m0[m bytes
+ .../System.Text.Encoding.CodePages.ildll           |   Bin [31m108032[m -> [32m0[m bytes
+ .../System.Text.Encoding.CodePages.ilpdb           |   Bin [31m93696[m -> [32m0[m bytes
+ .../System.Text.Encoding.Extensions.ildll          |   Bin [31m3584[m -> [32m0[m bytes
+ .../System.Text.Encoding.Extensions.ilpdb          |   Bin [31m7680[m -> [32m0[m bytes
+ .../ILTransformed/System.Text.Encoding.ildll       |   Bin [31m3584[m -> [32m0[m bytes
+ .../ILTransformed/System.Text.Encoding.ilpdb       |   Bin [31m7680[m -> [32m0[m bytes
+ .../System.Threading.Overlapped.ildll              |   Bin [31m4608[m -> [32m0[m bytes
+ .../System.Threading.Overlapped.ilpdb              |   Bin [31m7680[m -> [32m0[m bytes
+ .../System.Threading.Tasks.Extensions.ildll        |   Bin [31m3584[m -> [32m0[m bytes
+ .../System.Threading.Tasks.Extensions.ilpdb        |   Bin [31m7680[m -> [32m0[m bytes
+ .../System.Threading.Tasks.Parallel.ildll          |   Bin [31m5120[m -> [32m0[m bytes
+ .../System.Threading.Tasks.Parallel.ilpdb          |   Bin [31m7680[m -> [32m0[m bytes
+ .../ILTransformed/System.Threading.Tasks.ildll     |   Bin [31m3584[m -> [32m0[m bytes
+ .../ILTransformed/System.Threading.Tasks.ilpdb     |   Bin [31m7680[m -> [32m0[m bytes
+ .../ILTransformed/System.Threading.ildll           |   Bin [31m3584[m -> [32m0[m bytes
+ .../ILTransformed/System.Threading.ilpdb           |   Bin [31m7680[m -> [32m0[m bytes
+ .../ILTransformed/System.Xml.ReaderWriter.ildll    |   Bin [31m271872[m -> [32m0[m bytes
+ .../ILTransformed/System.Xml.ReaderWriter.ilpdb    |   Bin [31m286208[m -> [32m0[m bytes
+ .../ILTransformed/System.Xml.XmlDocument.ildll     |   Bin [31m71680[m -> [32m0[m bytes
+ .../ILTransformed/System.Xml.XmlDocument.ilpdb     |   Bin [31m108032[m -> [32m0[m bytes
+ .../ILTransformed/System.Xml.XmlSerializer.ildll   |   Bin [31m75264[m -> [32m0[m bytes
+ .../ILTransformed/System.Xml.XmlSerializer.ilpdb   |   Bin [31m67072[m -> [32m0[m bytes
+ .../Release/ilc/intermediate/MDIL/CorreioX.mdilexe |   Bin [31m3810380[m -> [32m0[m bytes
+ .../Release/ilc/intermediate/MDIL/CorreioX.mdilpdb |   Bin [31m16605001[m -> [32m0[m bytes
+ .../ARM/Release/ilc/intermediate/MDIL/CorreioX.rsp |   111 [31m-[m
+ .../obj/ARM/Release/ilc/intermediate/Native.res    |   Bin [31m12192[m -> [32m0[m bytes
+ .../Release/ilc/intermediate/Native/CorreioX.pdb   |   Bin [31m20294656[m -> [32m0[m bytes
+ .../Native/DotNetNative.debugger-services-def.json |     1 [31m-[m
+ .../ARM/Release/ilc/intermediate/PreInitStructs.cs |   497 [31m-[m
+ .../Release/ilc/intermediate/PreInitStructsJson.cs |    62 [31m-[m
+ .../PreMergeILTransformed.ILTransformTask.repro    |    28 [31m-[m
+ .../ComputedSerializationInput.txt                 |     1 [31m-[m
+ .../PreMergeILTransformed/CorreioX.exe             |   Bin [31m250880[m -> [32m0[m bytes
+ .../PreMergeILTransformed/CorreioX.pdb             |   Bin [31m380416[m -> [32m0[m bytes
+ ...untime.Serialization.Generated.Intermediate.dll |   Bin [31m79360[m -> [32m0[m bytes
+ .../System.Runtime.Serialization.Generated.dll     |   Bin [31m65536[m -> [32m0[m bytes
+ .../System.Runtime.Serialization.Generated.pdb     |   Bin [31m30208[m -> [32m0[m bytes
+ .../System.Runtime.WindowsRuntime.dll              |   Bin [31m105472[m -> [32m0[m bytes
+ ...untime.WindowsRuntime.dll.ILTransformTask.repro |    20 [31m-[m
+ .../System.Runtime.WindowsRuntime.pdb              |   Bin [31m124416[m -> [32m0[m bytes
+ .../obj/ARM/Release/ilc/intermediate/gkargs.rsp    |     6 [31m-[m
+ .../ilc/intermediate/rhbindargs.CorreioX.rsp       |    16 [31m-[m
+ .../obj/ARM/Release/ilc/intermediate/sgargs.rsp    |    12 [31m-[m
+ .../obj/ARM/Release/intermediatexaml/CorreioX.exe  |   Bin [31m237056[m -> [32m0[m bytes
+ CorreioX/obj/ARM/Release/package.map.txt           |    13 [31m-[m
+ CorreioX/obj/ARM/Release/pri.resfiles              |     0
+ CorreioX/obj/ARM/Release/pri.resfiles.intermediate |     0
+ CorreioX/obj/ARM/Release/priconfig.xml             |    67 [31m-[m
+ .../obj/ARM/Release/priconfig.xml.intermediate     |    67 [31m-[m
+ CorreioX/obj/ARM/Release/qualifiers.txt            |     3 [31m-[m
+ .../obj/ARM/Release/qualifiers.txt.intermediate    |     3 [31m-[m
+ CorreioX/obj/ARM/Release/resources.resfiles        |     0
+ .../ARM/Release/resources.resfiles.intermediate    |     0
+ .../obj/ARM/Release/unfiltered.layout.resfiles     |    10 [31m-[m
+ .../unfiltered.layout.resfiles.intermediate        |    10 [31m-[m
+ CorreioX/obj/CorreioX.csproj.nuget.dgspec.json     |    80 [31m-[m
+ CorreioX/obj/CorreioX.csproj.nuget.g.props         |    29 [31m-[m
+ CorreioX/obj/CorreioX.csproj.nuget.g.targets       |     9 [31m-[m
+ CorreioX/obj/project.assets.json                   | 27895 [31m----------[m
+ CorreioX/obj/project.nuget.cache                   |   175 [31m-[m
+ compilacao.log                                     |   Bin [31m2655[m -> [32m0[m bytes
+ docs/.nojekyll                                     |     0
+ docs/README.md                                     |    71 [31m-[m
+ docs/assets/apple-touch-icon.png                   |   Bin [31m9208[m -> [32m0[m bytes
+ docs/assets/favicon-32.png                         |   Bin [31m1544[m -> [32m0[m bytes
+ docs/assets/favicon-64.png                         |   Bin [31m2885[m -> [32m0[m bytes
+ docs/assets/favicon.ico                            |   Bin [31m10458[m -> [32m0[m bytes
+ docs/assets/hero-correiox.png                      |   Bin [31m97146[m -> [32m0[m bytes
+ docs/assets/icone-original.jpg                     |   Bin [31m172104[m -> [32m0[m bytes
+ docs/assets/logo-correiox.png                      |   Bin [31m41325[m -> [32m0[m bytes
+ docs/assets/social-correiox.png                    |   Bin [31m79245[m -> [32m0[m bytes
+ docs/baixar.html                                   |   217 [31m-[m
+ docs/estilo.css                                    |    86 [31m-[m
+ docs/index.html                                    |   146 [31m-[m
+ docs/instalacao.html                               |   138 [31m-[m
+ docs/privacidade.html                              |   110 [31m-[m
+ docs/provedores.html                               |   159 [31m-[m
+ docs/publicar-binarios.html                        |   225 [31m-[m
+ docs/roteiro.html                                  |   129 [31m-[m
+ docs/seguranca.html                                |   136 [31m-[m
+ docs/termos.html                                   |   119 [31m-[m
+ release/CorreioX-v0.2.2.0-ARM.7z                   |   Bin [31m5206040[m -> [32m0[m bytes
+ release/CorreioX-v0.2.2.0-ARM.zip                  |   Bin [31m5212647[m -> [32m0[m bytes
+ release/CorreioX-v0.2.2.0-ARM/CorreioX.cer         |   Bin [31m788[m -> [32m0[m bytes
+ .../CorreioX_0.2.2.0_ARM.appx                      |   Bin [31m1339803[m -> [32m0[m bytes
+ .../ARM/Microsoft.NET.Native.Framework.1.7.appx    |   Bin [31m2830576[m -> [32m0[m bytes
+ .../ARM/Microsoft.NET.Native.Runtime.1.7.appx      |   Bin [31m217725[m -> [32m0[m bytes
+ .../ARM/Microsoft.VCLibs.ARM.14.00.appx            |   Bin [31m835614[m -> [32m0[m bytes
+ release/CorreioX-v0.2.2.0-ARM/LEIA-ME.txt          |     3 [31m-[m
+ release/CorreioX-v0.2.2.0-ARM/SHA256SUMS           |     6 [31m-[m
+ release/CorreioX.cer                               |   Bin [31m788[m -> [32m0[m bytes
+ release/CorreioX.cer.7z                            |   Bin [31m872[m -> [32m0[m bytes
+ .../Add-AppDevPackage.ps1                          |   944 [31m-[m
+ .../Add-AppDevPackage.psd1                         |   Bin [31m10150[m -> [32m0[m bytes
+ .../cs-CZ/Add-AppDevPackage.psd1                   |   Bin [31m10278[m -> [32m0[m bytes
+ .../de-DE/Add-AppDevPackage.psd1                   |   Bin [31m11628[m -> [32m0[m bytes
+ .../en-US/Add-AppDevPackage.psd1                   |   Bin [31m10150[m -> [32m0[m bytes
+ .../es-ES/Add-AppDevPackage.psd1                   |   Bin [31m10834[m -> [32m0[m bytes
+ .../fr-FR/Add-AppDevPackage.psd1                   |   Bin [31m11344[m -> [32m0[m bytes
+ .../it-IT/Add-AppDevPackage.psd1                   |   Bin [31m10738[m -> [32m0[m bytes
+ .../ja-JP/Add-AppDevPackage.psd1                   |   Bin [31m6698[m -> [32m0[m bytes
+ .../ko-KR/Add-AppDevPackage.psd1                   |   Bin [31m6348[m -> [32m0[m bytes
+ .../pl-PL/Add-AppDevPackage.psd1                   |   Bin [31m10106[m -> [32m0[m bytes
+ .../pt-BR/Add-AppDevPackage.psd1                   |   Bin [31m10580[m -> [32m0[m bytes
+ .../ru-RU/Add-AppDevPackage.psd1                   |   Bin [31m10342[m -> [32m0[m bytes
+ .../tr-TR/Add-AppDevPackage.psd1                   |   Bin [31m9608[m -> [32m0[m bytes
+ .../zh-CN/Add-AppDevPackage.psd1                   |   Bin [31m4998[m -> [32m0[m bytes
+ .../zh-TW/Add-AppDevPackage.psd1                   |   Bin [31m5180[m -> [32m0[m bytes
+ .../CorreioX_0.2.0.0_ARM.appx                      |   Bin [31m1276375[m -> [32m0[m bytes
+ .../CorreioX_0.2.0.0_ARM.appxsym                   |   Bin [31m3588181[m -> [32m0[m bytes
+ .../CorreioX_0.2.0.0_ARM.cer                       |   Bin [31m788[m -> [32m0[m bytes
+ .../ARM/Microsoft.NET.Native.Framework.1.7.appx    |   Bin [31m2830576[m -> [32m0[m bytes
+ .../ARM/Microsoft.NET.Native.Runtime.1.7.appx      |   Bin [31m217725[m -> [32m0[m bytes
+ .../ARM/Microsoft.VCLibs.ARM.14.00.appx            |   Bin [31m835614[m -> [32m0[m bytes
+ .../x64/Microsoft.NET.Native.Framework.1.7.appx    |   Bin [31m2888541[m -> [32m0[m bytes
+ .../x64/Microsoft.NET.Native.Runtime.1.7.appx      |   Bin [31m248701[m -> [32m0[m bytes
+ .../x64/Microsoft.VCLibs.x64.14.00.appx            |   Bin [31m896581[m -> [32m0[m bytes
+ .../x86/Microsoft.NET.Native.Framework.1.7.appx    |   Bin [31m2616772[m -> [32m0[m bytes
+ .../x86/Microsoft.NET.Native.Runtime.1.7.appx      |   Bin [31m204581[m -> [32m0[m bytes
+ .../x86/Microsoft.VCLibs.x86.14.00.appx            |   Bin [31m758544[m -> [32m0[m bytes
+ saida/CorreioX_0.2.0.0_ARM_Test/Install.ps1        |   271 [31m-[m
+ .../LogSideloadingTelemetry.ps1                    |   292 [31m-[m
+ .../Microsoft.Diagnostics.Tracing.EventSource.dll  |   Bin [31m170288[m -> [32m0[m bytes
+ .../Microsoft.VisualStudio.RemoteControl.dll       |   Bin [31m47536[m -> [32m0[m bytes
+ .../Microsoft.VisualStudio.Telemetry.dll           |   Bin [31m1026088[m -> [32m0[m bytes
+ .../Microsoft.VisualStudio.Utilities.Internal.dll  |   Bin [31m62480[m -> [32m0[m bytes
+ .../TelemetryDependencies/Newtonsoft.Json.dll      |   Bin [31m711952[m -> [32m0[m bytes
+ .../System.Runtime.CompilerServices.Unsafe.dll     |   Bin [31m19224[m -> [32m0[m bytes
+ .../Add-AppDevPackage.ps1                          |   944 [31m-[m
+ .../Add-AppDevPackage.psd1                         |   Bin [31m10150[m -> [32m0[m bytes
+ .../cs-CZ/Add-AppDevPackage.psd1                   |   Bin [31m10278[m -> [32m0[m bytes
+ .../de-DE/Add-AppDevPackage.psd1                   |   Bin [31m11628[m -> [32m0[m bytes
+ .../en-US/Add-AppDevPackage.psd1                   |   Bin [31m10150[m -> [32m0[m bytes
+ .../es-ES/Add-AppDevPackage.psd1                   |   Bin [31m10834[m -> [32m0[m bytes
+ .../fr-FR/Add-AppDevPackage.psd1                   |   Bin [31m11344[m -> [32m0[m bytes
+ .../it-IT/Add-AppDevPackage.psd1                   |   Bin [31m10738[m -> [32m0[m bytes
+ .../ja-JP/Add-AppDevPackage.psd1                   |   Bin [31m6698[m -> [32m0[m bytes
+ .../ko-KR/Add-AppDevPackage.psd1                   |   Bin [31m6348[m -> [32m0[m bytes
+ .../pl-PL/Add-AppDevPackage.psd1                   |   Bin [31m10106[m -> [32m0[m bytes
+ .../pt-BR/Add-AppDevPackage.psd1                   |   Bin [31m10580[m -> [32m0[m bytes
+ .../ru-RU/Add-AppDevPackage.psd1                   |   Bin [31m10342[m -> [32m0[m bytes
+ .../tr-TR/Add-AppDevPackage.psd1                   |   Bin [31m9608[m -> [32m0[m bytes
+ .../zh-CN/Add-AppDevPackage.psd1                   |   Bin [31m4998[m -> [32m0[m bytes
+ .../zh-TW/Add-AppDevPackage.psd1                   |   Bin [31m5180[m -> [32m0[m bytes
+ .../CorreioX_0.2.2.0_ARM.appx                      |   Bin [31m1339803[m -> [32m0[m bytes
+ .../CorreioX_0.2.2.0_ARM.appxsym                   |   Bin [31m3740091[m -> [32m0[m bytes
+ .../CorreioX_0.2.2.0_ARM.cer                       |   Bin [31m788[m -> [32m0[m bytes
+ .../arm/Microsoft.NET.Native.Framework.1.7.appx    |   Bin [31m2830576[m -> [32m0[m bytes
+ .../arm/Microsoft.NET.Native.Runtime.1.7.appx      |   Bin [31m217725[m -> [32m0[m bytes
+ .../arm/Microsoft.VCLibs.ARM.14.00.appx            |   Bin [31m835614[m -> [32m0[m bytes
+ .../x64/Microsoft.NET.Native.Framework.1.7.appx    |   Bin [31m2888541[m -> [32m0[m bytes
+ .../x64/Microsoft.NET.Native.Runtime.1.7.appx      |   Bin [31m248701[m -> [32m0[m bytes
+ .../x64/Microsoft.VCLibs.x64.14.00.appx            |   Bin [31m896581[m -> [32m0[m bytes
+ .../x86/Microsoft.NET.Native.Framework.1.7.appx    |   Bin [31m2616772[m -> [32m0[m bytes
+ .../x86/Microsoft.NET.Native.Runtime.1.7.appx      |   Bin [31m204581[m -> [32m0[m bytes
+ .../x86/Microsoft.VCLibs.x86.14.00.appx            |   Bin [31m758544[m -> [32m0[m bytes
+ saida/CorreioX_0.2.2.0_ARM_Test/Install.ps1        |   271 [31m-[m
+ .../LogSideloadingTelemetry.ps1                    |   292 [31m-[m
+ .../Microsoft.Diagnostics.Tracing.EventSource.dll  |   Bin [31m170288[m -> [32m0[m bytes
+ .../Microsoft.VisualStudio.RemoteControl.dll       |   Bin [31m47536[m -> [32m0[m bytes
+ .../Microsoft.VisualStudio.Telemetry.dll           |   Bin [31m1026088[m -> [32m0[m bytes
+ .../Microsoft.VisualStudio.Utilities.Internal.dll  |   Bin [31m62480[m -> [32m0[m bytes
+ .../TelemetryDependencies/Newtonsoft.Json.dll      |   Bin [31m711952[m -> [32m0[m bytes
+ .../System.Runtime.CompilerServices.Unsafe.dll     |   Bin [31m19224[m -> [32m0[m bytes
+ 637 files changed, 285869 deletions(-)

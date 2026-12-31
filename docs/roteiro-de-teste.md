@@ -1,10 +1,39 @@
-# Roteiro de teste do CorreioX 0.2.3 no Lumia
+# Roteiro de teste do CorreioX 0.2.4 no Lumia
 
 ## Antes
 
 - [ ] Conferir o SHA-256 do ZIP.
 - [ ] Compilar: `powershell -ExecutionPolicy Bypass -File .\ferramentas\compilar.ps1`
 - [ ] Instalar/atualizar: `powershell -ExecutionPolicy Bypass -File .\ferramentas\instalar-no-lumia.ps1 -Atualizar`
+
+## Regressao 0.2.4 (baixar, gravar criptografado, reler, so depois ver)
+
+- [ ] Atualizar por cima com `-Atualizar`, sem desinstalar; conta ja
+      configurada continua na tela inicial e em Ajustes.
+- [ ] Sincronizar mostra progresso com etapa, pasta, escopo/total no
+      servidor, baixadas completas, gravadas criptografadas, relidas,
+      ja completas, novas, ja existentes, pendentes e falhas.
+- [ ] Lista/contadores/Recentes so crescem quando o lote termina de
+      gravar e reler (progresso "Lote gravado, relido e publicado").
+- [ ] Ao terminar sem pendentes, conta mostra "sincronizou dd/MM HH:mm";
+      com pendentes/falha, nao finge sincronizado e o diagnostico diz
+      onde parou.
+- [ ] Abrir mensagem do escopo em modo aviao: corpo texto/HTML e previa
+      aparecem sem rede (baixou completo antes).
+- [ ] Fechar/reabrir mantem mensagens completas e contadores; sincronizar
+      de novo nao duplica e baixa 0 se o escopo ja estava completo.
+- [ ] Interromper no meio (modo aviao durante a sincronizacao): lotes ja
+      publicados ficam, o resto aparece como pendente e a proxima
+      sincronizacao retoma sem duplicar e sem pular mensagem.
+- [ ] Cabecalho antigo da 0.2.3 dentro do escopo ganha corpo na
+      sincronizacao, preservando favorita/categoria corrigida.
+- [ ] Anexo ate 5 MB abre/salva offline; anexo maior mostra metadado,
+      baixa ao tocar (limite 10 MB), grava no espelho e so entao salva.
+- [ ] Segundo plano com app fechado baixa completas recentes da caixa de
+      entrada; ao reabrir, conta nao some e nada duplica.
+- [ ] Diagnostico em Ajustes bate com a tela: servidor, login, pastas,
+      escopo, baixadas, gravadas, relidas, pendentes, visiveis,
+      completas e pendentes de corpo.
 
 ## Regressao 0.2.3 (conta configurada sumindo)
 
@@ -56,11 +85,11 @@
 ## Gmail (senha de aplicativo)
 
 - [ ] Enviar e-mail funciona.
-- [ ] Sincronizar mostra diagnóstico com contagens: pastas, caixa de entrada,
-      total no servidor, UIDs recentes, cabeçalhos baixados, importadas,
-      já existentes, falhas de parsing e primeira falha (se houver).
+- [ ] Sincronizar mostra diagnostico com contagens: servidor, login,
+      pastas, total no servidor, escopo, baixadas completas, gravadas,
+      relidas, pendentes, falhas e primeira falha (se houver).
 - [ ] Mensagens recentes da caixa de entrada aparecem em Recentes e na pasta.
-- [ ] Abrir mensagem baixa o corpo; responder e encaminhar funcionam.
+- [ ] Mensagem do escopo ja abre com corpo local; responder e encaminhar funcionam.
 - [ ] Segunda sincronização importa só o que é novo (sem duplicar).
 
 ## Classificação local
@@ -81,8 +110,8 @@
 - [ ] Outlook/Microsoft mostra aviso de incompatibilidade só com senha,
       sem pedir senha à toa.
 - [ ] Yahoo/iCloud mostram dica de senha de aplicativo correta.
-- [ ] Diagnóstico de conta prova login, seleção da caixa de entrada e
-      parsing de um cabeçalho, sem mostrar conteúdo nem senha.
+- [ ] Diagnostico de conta prova login, selecao da caixa de entrada e
+      escopo, sem mostrar conteudo nem senha; ele nao prova sincronizacao.
 
 ## Se algo falhar
 

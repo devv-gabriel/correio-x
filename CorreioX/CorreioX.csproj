@@ -95,6 +95,7 @@
     <Compile Include="Servicos\GravacaoAtomica.cs" />
     <Compile Include="Servicos\Rede.cs" />
     <Compile Include="Servicos\Sincronizacao.cs" />
+    <Compile Include="Servicos\OrdemSincronizacao.cs" />
     <Compile Include="Servicos\RedeNeural.cs" />
     <Compile Include="Servicos\AnaliseImap.cs" />
     <Compile Include="Servicos\Notificacoes.cs" />

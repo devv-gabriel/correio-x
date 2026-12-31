@@ -136,7 +136,7 @@ namespace CorreioX.Servicos
                     Consistencia.Reparar(fundido);
                     fundido.Revisao = fundido.Revisao + 1;
                     fundido.AtualizadoUtc = DateTime.UtcNow;
-                    fundido.VersaoEstado = 3;
+                    fundido.VersaoEstado = 4;
                     byte[] claros = Serializar(fundido);
                     UltimoSalvamentoCifrado = false;
                     try
@@ -148,15 +148,29 @@ namespace CorreioX.Servicos
                         byte[] paraGravar = new byte[protegido.Length];
                         using (DataReader leitor = DataReader.FromBuffer(protegido))
                             leitor.ReadBytes(paraGravar);
+                        // Prova ida-e-volta antes de gravar: so entra no
+                        // disco o que o Windows consegue decifrar depois.
+                        byte[] conferido = await TentarDecifrarAsync(paraGravar);
+                        if (conferido == null ||
+                            GravadorEstado.Assinatura(conferido) !=
+                                GravadorEstado.Assinatura(claros))
+                            throw new InvalidOperationException(
+                                "a cifra local nao conferiu na ida-e-volta");
                         UltimoSalvamentoCifrado = true;
                         return paraGravar;
                     }
                     catch (Exception excecao)
                     {
-                        UltimoAviso = "A cifra local do Windows falhou (" + excecao.Message +
-                            "); o espelho foi gravado sem cifra nesta vez. " +
-                            "Senhas continuam so no cofre do sistema.";
-                        return claros;
+                        // Sem cifra, nao grava: ate a 0.2.3 a falha da
+                        // cifra caia para texto claro no espelho. A ordem
+                        // e baixar, gravar CRIPTOGRAFADO e so depois ver.
+                        UltimoSalvamentoCifrado = false;
+                        throw new ErroPersistencia("cifra",
+                            GravadorEstado.NomePrincipal,
+                            "a cifra local do Windows falhou (" +
+                            excecao.Message + "); nada foi gravado sem cifra.",
+                            "O espelho anterior continua intacto; feche e " +
+                            "abra o app e sincronize de novo.", excecao);
                     }
                 },
                 null);

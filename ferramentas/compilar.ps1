@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-Compila o CorreioX 0.2.3 para o Lumia 532 (Windows 10 Mobile 14393, ARM).
+Compila o CorreioX 0.2.4 para o Lumia 532 (Windows 10 Mobile 14393, ARM).
 
 .DESCRIPTION
 Localiza o Visual Studio 2022 ou o Build Tools 2022 com as ferramentas UWP,
@@ -28,7 +28,7 @@ if (Test-Path -LiteralPath $registro) {
     Remove-Item -LiteralPath $registro -Force
 }
 
-Escrever "CorreioX 0.2.3 - compilacao para Lumia 532 (ARM, piso 14393)"
+Escrever "CorreioX 0.2.4 - compilacao para Lumia 532 (ARM, piso 14393)"
 Escrever "Comando exato: powershell -ExecutionPolicy Bypass -File .\ferramentas\compilar.ps1"
 Escrever "Requisitos: Build Tools 2022 + Ferramentas de compilacao WinUI (UniversalBuildTools) + Windows 10 SDK 10.0.19041."
 

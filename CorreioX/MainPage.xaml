@@ -188,7 +188,7 @@
                             </DataTemplate>
                         </ListView.ItemTemplate>
                     </ListView>
-                    <TextBlock Text="Toque num anexo para salvar ou abrir. Anexos acima de 5 MB nao ficam no espelho local."
+                    <TextBlock Text="Toque num anexo para salvar. Acima de 5 MB ele fica como metadado na sincronizacao e baixa sob demanda (limite de 10 MB neste aparelho), gravando no espelho criptografado antes de salvar."
                                Style="{StaticResource TextoSecundario}" Margin="0,8,0,0" />
                 </StackPanel>
             </ScrollViewer>
@@ -288,7 +288,7 @@
                 <StackPanel Padding="16,10,16,24">
                     <TextBlock Text="Ajustes" Style="{StaticResource TituloGrande}" />
                     <ToggleSwitch x:Name="InterruptorSegundoPlano" Header="Sincronizacao em segundo plano"
-                                  OffContent="Desligada" OnContent="Ligada (leve, so cabecalhos recentes)"
+                                  OffContent="Desligada" OnContent="Ligada (leve, mensagens completas recentes da caixa de entrada)"
                                   Toggled="AoAlternarSegundoPlano" Margin="0,14,0,0" />
                     <TextBlock Text="Intervalo minimo (o Windows decide o horario exato; nao e push instantaneo)"
                                Style="{StaticResource TextoSecundario}" Margin="0,8,0,4" />
@@ -301,7 +301,7 @@
                                   Toggled="AoAlternarImagens" />
                     <ToggleSwitch x:Name="InterruptorNotificacoes" Header="Notificacoes ao sincronizar"
                                   OffContent="Desligadas" OnContent="Ligadas" Toggled="AoAlternarNotificacoes" />
-                    <TextBox x:Name="CampoTeto" Header="Mensagens recentes por pasta (10 a 200)"
+                    <TextBox x:Name="CampoTeto" Header="Escopo: mensagens recentes completas por pasta (10 a 200; secundarias ate 20)"
                              Style="{StaticResource CampoTexto}" InputScope="Number" Margin="0,14,0,10" />
                     <Button Content="Salvar ajustes" Style="{StaticResource BotaoDestaque}" Click="AoSalvarAjustes" />
                     <TextBlock x:Name="TextoEstadoAjustes" Style="{StaticResource TextoSecundario}" Margin="0,8,0,0" />
@@ -329,10 +329,10 @@
                                Text="O pacote e instalado por sideload com certificado local de teste, nao com assinatura de loja: confira o SHA-256 do ZIP antes de compilar. O Windows 10 Mobile esta fora de suporte e nao houve auditoria externa, entao isto nao e promessa de seguranca absoluta. Para testar, prefira conta secundaria ou senha de aplicativo revogavel e PIN forte no aparelho." />
                     <TextBlock Text="Sobre" Style="{StaticResource TituloSecao}" />
                     <TextBlock Style="{StaticResource TextoComum}"
-                               Text="CorreioX 0.2.3 para Windows 10 Mobile, de Gabriel Santos. Licenca GNU GPL v3. IMAP/POP3/SMTP somente com TLS e senha/senha de aplicativo; rede neural local classifica categorias e spam so no espelho local; senhas so no cofre do Windows." />
+                               Text="CorreioX 0.2.4 para Windows 10 Mobile, de Gabriel Santos. Licenca GNU GPL v3. IMAP/POP3/SMTP somente com TLS e senha/senha de aplicativo; rede neural local classifica categorias e spam so no espelho local; senhas so no cofre do Windows." />
                     <TextBlock x:Name="TextoSobreEstado" Style="{StaticResource TextoSecundario}" Margin="0,8,0,0" />
                     <TextBlock Style="{StaticResource TextoSecundario}" Margin="0,8,0,0"
-                               Text="Em segundo plano ele baixa so cabecalhos recentes da caixa de entrada, com internet, no intervalo permitido pelo Windows (minimo de 15 minutos). Nao e push instantaneo. Toast e Live Tile avisam apos sincronizar." />
+                               Text="Em segundo plano ele baixa mensagens completas recentes da caixa de entrada em lotes, grava no espelho criptografado, rele e so entao publica, com internet, no intervalo permitido pelo Windows (minimo de 15 minutos). Nao e push instantaneo. Toast e Live Tile avisam apos sincronizar." />
                     <TextBlock Text="Diagnostico da ultima sincronizacao" Style="{StaticResource TituloSecao}" />
                     <TextBlock x:Name="TextoDiagnosticoSincronizacao" Style="{StaticResource TextoSecundario}" />
                 </StackPanel>

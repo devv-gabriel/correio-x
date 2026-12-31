@@ -92,6 +92,9 @@ namespace CorreioX.Servicos
                 { m.Categoria = "Gerais"; reparos++; }
                 if (m.DataUtc == DateTime.MinValue)
                 { m.DataUtc = DateTime.UtcNow; reparos++; }
+                if (!m.CorpoBaixado && !string.IsNullOrEmpty(m.IdServidor) &&
+                    string.IsNullOrEmpty(m.Previa))
+                    m.Previa = "(corpo ainda nao baixado; sincronize para baixar)";
             }
             // Enviada local x copia do servidor (mesma conta/assunto/
             // remetente em janela curta): fica a do servidor, com o
@@ -161,8 +164,15 @@ namespace CorreioX.Servicos
                 ? "nunca sincronizou"
                 : "sincronizou " + conta.UltimaSincronizacaoUtc
                     .ToLocalTime().ToString("dd/MM HH:mm");
+            int completas = conta == null ? 0 : estado.Mensagens.Count(m =>
+                m.ContaId == conta.Id && m.CorpoBaixado);
+            int pendentes = conta == null ? 0 : estado.Mensagens.Count(m =>
+                m.ContaId == conta.Id && !m.CorpoBaixado &&
+                !string.IsNullOrEmpty(m.IdServidor));
             return "visiveis em Recentes: " + recentes +
                    "; visiveis na caixa de entrada: " + caixa +
+                   "; completas no espelho: " + completas +
+                   "; pendentes de corpo: " + pendentes +
                    "; " + sincronizou;
         }
     }

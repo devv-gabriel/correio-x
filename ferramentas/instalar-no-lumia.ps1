@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-Instala ou atualiza o CorreioX 0.2.3 no Lumia por USB ou Wi-Fi.
+Instala ou atualiza o CorreioX 0.2.4 no Lumia por USB ou Wi-Fi.
 
 .DESCRIPTION
 Usa o WinAppDeployCmd.exe do Windows 10 SDK. Antes, no Lumia:

@@ -1,5 +1,8 @@
 // CorreioX para Lumia - Gabriel Santos - GNU GPL v3
 // Sincronizacao compartilhada entre tela e tarefa em segundo plano.
+// Ordem obrigatoria (0.2.4): baixar mensagens completas -> gravar no
+// espelho local criptografado -> reler e conferir -> so entao publicar
+// lista/contadores/categorias/Recentes a partir do espelho relido.
 // Segundo plano: tarefa no mesmo processo (piso 14393), TimeTrigger com
 // minimo de 15 minutos do sistema e condicao de internet. O Windows decide
 // quando executa; nao e push instantaneo nem garantia de horario.
@@ -17,13 +20,18 @@ namespace CorreioX.Servicos
     {
         public int Novas;
         public int JaExistentes;
+        public int BaixadasCompletas;
+        public int Gravadas;
+        public int Relidas;
+        public int Pendentes;
+        public int Falhas;
         public Mensagem MaisRecenteNova;
         public List<string> Avisos = new List<string>();
         public string Diagnostico = "";
-        // Falso quando importou mas nao conseguiu gravar o espelho:
-        // as mensagens ficam visiveis na sessao, mas a conta NAO e
-        // marcada como sincronizada.
+        // Falso quando algum lote nao foi gravado/relido: esse lote nao
+        // foi publicado e a conta nao e marcada como sincronizada.
         public bool Persistiu = true;
+        public bool CaixaEntradaCompleta;
     }
 
     public static class Sincronizacao
@@ -82,6 +90,7 @@ namespace CorreioX.Servicos
             catch (Exception excecaoRecarga)
             {
                 Trava.Release();
+                importacao.Persistiu = false;
                 importacao.Avisos.Add("Nao consegui reler o espelho antes de sincronizar: " +
                     ConexaoSegura.Descrever(excecaoRecarga) +
                     " Conta e mensagens foram mantidas; toque em sincronizar de novo.");
@@ -91,281 +100,225 @@ namespace CorreioX.Servicos
             try
             {
                 List<string> diagnosticos = new List<string>();
-                // Retrato para desfazer a marca de sincronizado se a
-                // gravacao do espelho falhar no fim.
-                Dictionary<string, DateTime> sincronizacaoAnterior =
-                    new Dictionary<string, DateTime>();
-                Dictionary<string, string> erroAnterior =
-                    new Dictionary<string, string>();
-                foreach (Conta conta in estado.Contas)
-                {
-                    sincronizacaoAnterior[conta.Id] = conta.UltimaSincronizacaoUtc;
-                    erroAnterior[conta.Id] = conta.UltimoErro ?? "";
-                }
-                DateTime atualizadoAnterior = estado.AtualizadoUtc;
+                HashSet<string> completasAntes = new HashSet<string>(
+                    estado.Mensagens.Where(m => m.CorpoBaixado)
+                        .Select(m => OrdemSincronizacao.Chave(m)));
                 foreach (Conta conta in estado.Contas.ToList())
                 {
-                    if (cancelamento.HasValue && cancelamento.Value.IsCancellationRequested)
+                    if (cancelamento.HasValue &&
+                        cancelamento.Value.IsCancellationRequested)
                     {
-                        importacao.Avisos.Add("Limite de tempo atingido; mantive o que ja baixou.");
+                        importacao.Avisos.Add(
+                            "Limite de tempo atingido; lotes ja gravados " +
+                            "e relidos ficaram no espelho e o restante " +
+                            "retoma na proxima sincronizacao.");
                         break;
                     }
                     string segredo = persistencia.LerSegredo(conta.Id);
                     if (string.IsNullOrEmpty(segredo))
                     {
-                        importacao.Avisos.Add(conta.Email + ": sem senha no cofre do Windows. " +
-                            "Abra Ajustes > conta e salve a senha de aplicativo de novo.");
+                        importacao.Avisos.Add(conta.Email +
+                            ": sem senha no cofre do Windows. " +
+                            "Abra Ajustes > conta e salve a senha de " +
+                            "aplicativo de novo.");
+                        diagnosticos.Add(conta.Email +
+                            " - servidor nao alcancado: sem senha no cofre; " +
+                            "baixadas 0; gravadas 0; relidas 0; pendentes " +
+                            "desconhecidas; " +
+                            Consistencia.ResumoVisivel(estado, conta) + ".");
                         continue;
                     }
+
+                    // Confirmador transacional: a rede entrega o lote
+                    // baixado; aqui ele e gravado criptografado, relido,
+                    // conferido e so entao publicado no estado da tela.
+                    ConfirmarLoteAsync confirmarLote = async lote =>
+                    {
+                        ResultadoConfirmacaoLote confirmacao =
+                            await OrdemSincronizacao.ConfirmarAsync(
+                                estado, lote,
+                                c => persistencia.SalvarAsync(c),
+                                () => persistencia.CarregarAsync());
+                        return confirmacao;
+                    };
+
+                    ResultadoSincronizacao resultado = null;
+                    string falhaConta = "";
                     try
                     {
-                        Dictionary<string, Pasta> conhecidas =
-                            new Dictionary<string, Pasta>(StringComparer.OrdinalIgnoreCase);
-                        foreach (Pasta p in estado.Pastas.Where(p => p.ContaId == conta.Id))
-                            conhecidas[p.NomeServidor] = p;
-
-                        int teto = segundoPlano
-                            ? Math.Min(20, estado.Ajustes.TetoPorPasta)
-                            : estado.Ajustes.TetoPorPasta;
-                        ProgressoSincronizacao ultimoProg = null;
-                        Action<ProgressoSincronizacao> repassar = prog =>
+                        if (conta.ProtocoloRecebimento == "pop3")
                         {
-                            ultimoProg = prog;
-                            if (progresso != null) progresso(prog);
-                        };
-                        ResultadoSincronizacao resultado =
-                            conta.ProtocoloRecebimento == "pop3"
-                                ? await Protocolos.SincronizarPop3Async(conta, segredo, teto, repassar)
-                                : await Protocolos.SincronizarImapAsync(conta, segredo, teto,
-                                    conhecidas, segundoPlano, cancelamento, repassar);
-
-                        // Pastas: preserva MaiorUid/UIDVALIDITY conhecidos.
-                        foreach (Pasta novaPasta in resultado.Pastas)
-                        {
-                            Pasta antiga;
-                            if (conhecidas.TryGetValue(novaPasta.NomeServidor, out antiga) &&
-                                antiga.UidValidade == novaPasta.UidValidade &&
-                                antiga.MaiorUid > novaPasta.MaiorUid)
-                                novaPasta.MaiorUid = antiga.MaiorUid;
-                        }
-                        // Pastas fundem por uniao: falha/parcialidade nunca
-                        // apaga pasta conhecida. So exclusao explicita da
-                        // conta remove pastas.
-                        foreach (Pasta novaPasta in resultado.Pastas)
-                        {
-                            novaPasta.Revisao = estado.Revisao + 1;
-                            Pasta existentePasta = estado.Pastas.FirstOrDefault(p =>
-                                p.ContaId == conta.Id &&
-                                string.Equals(p.NomeServidor, novaPasta.NomeServidor,
-                                    StringComparison.OrdinalIgnoreCase));
-                            if (existentePasta == null)
-                                estado.Pastas.Add(novaPasta);
-                            else
-                            {
-                                existentePasta.NomeExibicao = novaPasta.NomeExibicao;
-                                existentePasta.TotalServidor = novaPasta.TotalServidor;
-                                if (existentePasta.UidValidade == novaPasta.UidValidade)
-                                    existentePasta.MaiorUid = Math.Max(
-                                        existentePasta.MaiorUid, novaPasta.MaiorUid);
-                                else
-                                {
-                                    existentePasta.UidValidade = novaPasta.UidValidade;
-                                    existentePasta.MaiorUid = novaPasta.MaiorUid;
-                                }
-                                existentePasta.Revisao = novaPasta.Revisao;
-                            }
-                        }
-
-                        int novasConta = 0, existentesConta = 0;
-                        foreach (Mensagem nova in resultado.Mensagens)
-                        {
-                            Mensagem existente = estado.Mensagens.FirstOrDefault(m =>
-                                m.ContaId == nova.ContaId &&
-                                m.PastaServidor == nova.PastaServidor &&
-                                m.IdServidor == nova.IdServidor &&
-                                nova.IdServidor.Length > 0);
-                            if (existente == null)
-                            {
-                                Classificador.Aplicar(nova, estado);
-                                nova.Revisao = estado.Revisao + 1;
-                                nova.AtualizadoLocalUtc = DateTime.UtcNow;
-                                estado.Mensagens.Add(nova);
-                                novasConta++;
-                                importacao.Novas++;
-                                if (importacao.MaisRecenteNova == null ||
-                                    nova.DataUtc > importacao.MaisRecenteNova.DataUtc)
-                                    importacao.MaisRecenteNova = nova;
-                            }
-                            else
-                            {
-                                existentesConta++;
-                                existente.Lida = nova.Lida;
-                                existente.Assunto = nova.Assunto;
-                                existente.Remetente = nova.Remetente;
-                                existente.RemetenteEmail = nova.RemetenteEmail;
-                                existente.DataUtc = nova.DataUtc;
-                                existente.PastaServidor = nova.PastaServidor;
-                                existente.Revisao = estado.Revisao + 1;
-                                existente.AtualizadoLocalUtc = DateTime.UtcNow;
-                                if (string.IsNullOrEmpty(existente.IdMensagem))
-                                    existente.IdMensagem = nova.IdMensagem;
-                                if (string.IsNullOrEmpty(existente.Categoria))
-                                    Classificador.Aplicar(existente, estado);
-                            }
-                        }
-                        resultado.Importadas = novasConta;
-                        resultado.JaExistentes = existentesConta;
-                        if (ultimoProg != null)
-                        {
-                            ultimoProg.Etapa = "Importando para o espelho";
-                            ultimoProg.Importadas = novasConta;
-                            ultimoProg.JaExistentes = existentesConta;
-                            ultimoProg.Falhas = resultado.FalhasParsing;
-                            if (progresso != null) progresso(ultimoProg);
-                        }
-                        importacao.JaExistentes += existentesConta;
-                        Consistencia.Reparar(estado);
-                        diagnosticos.Add(conta.Email + " - " + resultado.ResumoDiagnostico() +
-                            "; " + Consistencia.ResumoVisivel(estado, conta));
-                        if (!string.IsNullOrEmpty(resultado.PrimeiraFalha))
-                            importacao.Avisos.Add(conta.Email + ": sincronizacao parcial. " +
-                                resultado.PrimeiraFalha);
-                        if (resultado.CaixaEntradaOk)
-                        {
-                            conta.UltimaSincronizacaoUtc = DateTime.UtcNow;
-                            conta.Revisao = estado.Revisao + 1;
-                            conta.AtualizadoUtc = DateTime.UtcNow;
-                            conta.UltimoErro = resultado.PrimeiraFalha ?? "";
+                            HashSet<string> completas =
+                                OrdemSincronizacao.CompletasLocais(
+                                    estado, conta.Id, "INBOX");
+                            resultado = await Protocolos.SincronizarPop3Async(
+                                conta, segredo, estado.Ajustes.TetoPorPasta,
+                                completas, segundoPlano, cancelamento,
+                                confirmarLote, progresso);
                         }
                         else
                         {
-                            conta.UltimoErro = string.IsNullOrEmpty(resultado.PrimeiraFalha)
-                                ? "Caixa de entrada nao foi sincronizada."
-                                : resultado.PrimeiraFalha;
-                            importacao.Avisos.Add(conta.Email +
-                                ": caixa de entrada nao sincronizou. " + conta.UltimoErro);
+                            Dictionary<string, HashSet<string>> completas =
+                                new Dictionary<string, HashSet<string>>(
+                                    StringComparer.OrdinalIgnoreCase);
+                            foreach (Pasta pasta in estado.Pastas
+                                         .Where(p => p.ContaId == conta.Id))
+                                completas[pasta.NomeServidor] =
+                                    OrdemSincronizacao.CompletasLocais(
+                                        estado, conta.Id, pasta.NomeServidor);
+                            if (!completas.ContainsKey("INBOX"))
+                                completas["INBOX"] =
+                                    OrdemSincronizacao.CompletasLocais(
+                                        estado, conta.Id, "INBOX");
+                            Dictionary<string, long> validades =
+                                new Dictionary<string, long>(
+                                    StringComparer.OrdinalIgnoreCase);
+                            foreach (Pasta pasta in estado.Pastas
+                                         .Where(p => p.ContaId == conta.Id))
+                                validades[pasta.NomeServidor] =
+                                    pasta.UidValidade;
+                            resultado = await Protocolos.SincronizarImapAsync(
+                                conta, segredo, estado.Ajustes.TetoPorPasta,
+                                completas, validades, segundoPlano,
+                                cancelamento, confirmarLote, progresso);
                         }
-                        // Grava ja por conta: pasta/conta seguinte lenta nao
-                        // pode segurar a marca nem as mensagens desta conta.
-                        estado.AtualizadoUtc = DateTime.UtcNow;
-                        if (ultimoProg != null)
-                        {
-                            ultimoProg.Etapa = "Salvando espelho local";
-                            if (progresso != null) progresso(ultimoProg);
-                        }
-                        await persistencia.SalvarAsync(estado);
-                        if (ultimoProg != null)
-                        {
-                            ultimoProg.Etapa = "Espelho salvo";
-                            if (progresso != null) progresso(ultimoProg);
-                        }
+                    }
+                    catch (ErroPersistencia erroPersistencia)
+                    {
+                        // Lote baixado nao gravou/relêu: nao foi
+                        // publicado, nao avanca nada e volta como
+                        // faltante. Lotes anteriores confirmados ficam.
+                        importacao.Persistiu = false;
+                        falhaConta = erroPersistencia.Message +
+                            " O lote nao foi publicado na tela; toque em " +
+                            "sincronizar de novo para retomar sem duplicar.";
+                        importacao.Avisos.Add(conta.Email + ": " + falhaConta);
                     }
                     catch (ErroRede erro)
                     {
-                        conta.UltimoErro = erro.Message;
-                        importacao.Avisos.Add(conta.Email + " parou na etapa " +
-                            erro.Etapa + ": " + erro.Message);
-                        diagnosticos.Add(conta.Email + " - falhou na etapa " + erro.Etapa +
-                            ": " + erro.Message);
+                        falhaConta = "parou na etapa " + erro.Etapa + ": " +
+                                     erro.Message;
+                        importacao.Avisos.Add(conta.Email + " " + falhaConta);
                     }
                     catch (Exception excecao)
                     {
-                        conta.UltimoErro = ConexaoSegura.Descrever(excecao);
-                        importacao.Avisos.Add(conta.Email + ": " + conta.UltimoErro);
-                        diagnosticos.Add(conta.Email + " - falhou: " + conta.UltimoErro);
+                        falhaConta = ConexaoSegura.Descrever(excecao);
+                        importacao.Avisos.Add(conta.Email + ": " + falhaConta);
                     }
-                }
-                importacao.Diagnostico = string.Join("\n", diagnosticos.ToArray());
-                estado.DiagnosticoUltimaSincronizacao =
-                    DateTime.Now.ToString("dd/MM/yyyy HH:mm") + "\n" + importacao.Diagnostico;
 
-                foreach (Conta conta in estado.Contas)
-                {
-                    List<Mensagem> daConta = estado.Mensagens
-                        .Where(m => m.ContaId == conta.Id && !m.Favorita)
-                        .OrderByDescending(m => m.DataUtc).ToList();
-                    if (daConta.Count > 1000)
-                        foreach (Mensagem velha in daConta.Skip(1000))
-                        {
-                            FusaoEstado.RegistrarExclusao(
-                                estado.MensagensExcluidas,
-                                FusaoEstado.ChaveMensagem(velha),
-                                estado.Revisao + 1);
-                            estado.Mensagens.Remove(velha);
-                        }
-                }
-                estado.AtualizadoUtc = DateTime.UtcNow;
-                try
-                {
-                    await persistencia.SalvarAsync(estado);
-                }
-                catch (Exception excecaoSalvar)
-                {
-                    // Importou, mas nao gravou: mensagens continuam
-                    // visiveis nesta sessao e a proxima sincronizacao
-                    // baixa de novo o que faltar, porque a marca de
-                    // sincronizado volta ao valor anterior.
-                    importacao.Persistiu = false;
-                    foreach (Conta conta in estado.Contas)
+                    if (resultado != null)
                     {
-                        DateTime anterior;
-                        if (sincronizacaoAnterior.TryGetValue(conta.Id, out anterior))
-                            conta.UltimaSincronizacaoUtc = anterior;
-                        string erroAntes;
-                        if (erroAnterior.TryGetValue(conta.Id, out erroAntes))
-                            conta.UltimoErro = erroAntes;
-                    }
-                    estado.AtualizadoUtc = atualizadoAnterior;
-                    string detalhe = excecaoSalvar is ErroPersistencia
-                        ? excecaoSalvar.Message
-                        : "Nao consegui salvar o espelho local: " +
-                          ConexaoSegura.Descrever(excecaoSalvar);
-                    importacao.Avisos.Add(detalhe +
-                        " As mensagens importadas continuam visiveis nesta sessao, " +
-                        "mas a conta nao foi marcada como sincronizada.");
-                    importacao.Diagnostico += "\nGravacao do espelho: FALHOU. " + detalhe;
-                    return importacao;
-                }
-
-                // Conferencia ponta a ponta: reler do disco e comparar com
-                // o que a tela vai mostrar. Diagnostico certo = numeros batem.
-                try
-                {
-                    Estado relido = await persistencia.CarregarAsync();
-                    relido.GarantirListas();
-                    Consistencia.Reparar(relido);
-                    foreach (Conta conta in estado.Contas)
-                    {
-                        Conta contaRelida = relido.Contas.FirstOrDefault(c => c.Id == conta.Id);
-                        string resumo = Consistencia.ResumoVisivel(relido, contaRelida);
-                        importacao.Diagnostico += "\nConferencia no espelho gravado (" +
-                            conta.Email + "): " + resumo + ".";
-                        int recentesTela = Consistencia.TotalVisivel(estado, "recentes", "", "");
-                        int recentesDisco = Consistencia.TotalVisivel(relido, "recentes", "", "");
-                        if (relido.Contas.Count < estado.Contas.Count)
-                            importacao.Avisos.Add(
-                                "Conferencia: conta ausente no espelho gravado; " +
-                                "a fusao da proxima abertura a recupera das copias.");
-                        if (recentesTela != recentesDisco ||
-                            (contaRelida != null &&
-                             contaRelida.UltimaSincronizacaoUtc < conta.UltimaSincronizacaoUtc))
+                        importacao.Novas += resultado.Importadas;
+                        importacao.JaExistentes += resultado.JaExistentes;
+                        importacao.BaixadasCompletas +=
+                            resultado.BaixadasCompletas;
+                        importacao.Gravadas += resultado.Gravadas;
+                        importacao.Relidas += resultado.Relidas;
+                        importacao.Pendentes += resultado.Pendentes;
+                        importacao.Falhas += resultado.Falhas;
+                        if (resultado.CaixaEntradaCompleta)
+                            importacao.CaixaEntradaCompleta = true;
+                        if (!string.IsNullOrEmpty(resultado.PrimeiraFalha))
                             importacao.Avisos.Add(conta.Email +
-                                ": espelho gravado nao confere com a tela (Recentes tela " +
-                                recentesTela + ", disco " + recentesDisco +
-                                "). Toque em sincronizar de novo.");
+                                ": sincronizacao parcial. " +
+                                resultado.PrimeiraFalha);
                     }
-                    estado.DiagnosticoUltimaSincronizacao =
-                        DateTime.Now.ToString("dd/MM/yyyy HH:mm") + "\n" + importacao.Diagnostico;
-                    await persistencia.SalvarAsync(estado);
+                    else
+                    {
+                        importacao.Falhas++;
+                    }
+
+                    // Marca de sincronizado, ultimo erro e diagnostico
+                    // tambem seguem a ordem: candidato -> gravar
+                    // criptografado -> reler -> publicar. Horario so
+                    // avanca com a caixa de entrada completa no escopo.
+                    Conta contaAtual = estado.Contas
+                        .FirstOrDefault(c => c.Id == conta.Id) ?? conta;
+                    Estado candidato = FusaoEstado.Clonar(estado);
+                    Conta contaCandidata = candidato.Contas
+                        .FirstOrDefault(c => c.Id == conta.Id);
+                    DateTime marcaEsperada = DateTime.MinValue;
+                    string resumoConta;
+                    if (resultado != null)
+                    {
+                        resumoConta = resultado.ResumoDiagnostico();
+                        if (contaCandidata != null)
+                        {
+                            if (resultado.CaixaEntradaCompleta)
+                            {
+                                marcaEsperada = DateTime.UtcNow;
+                                contaCandidata.UltimaSincronizacaoUtc =
+                                    marcaEsperada;
+                                contaCandidata.UltimoErro =
+                                    resultado.PrimeiraFalha ?? "";
+                            }
+                            else
+                            {
+                                contaCandidata.UltimoErro =
+                                    string.IsNullOrEmpty(resultado.PrimeiraFalha)
+                                        ? "Caixa de entrada incompleta no escopo: " +
+                                          resultado.Pendentes +
+                                          " pendente(s). Sincronize de novo para retomar."
+                                        : resultado.PrimeiraFalha;
+                            }
+                            contaCandidata.Revisao = candidato.Revisao + 1;
+                            contaCandidata.AtualizadoUtc = DateTime.UtcNow;
+                        }
+                    }
+                    else
+                    {
+                        resumoConta = "Servidor/login nao confirmados; " +
+                            "baixadas completas 0 neste trecho; gravadas 0; " +
+                            "relidas 0; falha: " + falhaConta;
+                        if (contaCandidata != null)
+                        {
+                            contaCandidata.UltimoErro = falhaConta;
+                            contaCandidata.Revisao = candidato.Revisao + 1;
+                            contaCandidata.AtualizadoUtc = DateTime.UtcNow;
+                        }
+                    }
+                    diagnosticos.Add(conta.Email + " - " + resumoConta +
+                        "; " + Consistencia.ResumoVisivel(estado, contaAtual) +
+                        ".");
+                    candidato.DiagnosticoUltimaSincronizacao =
+                        DateTime.Now.ToString("dd/MM/yyyy HH:mm") + "\n" +
+                        string.Join("\n", diagnosticos.ToArray());
+                    try
+                    {
+                        await OrdemSincronizacao.PublicarCandidatoAsync(
+                            estado, candidato,
+                            c => persistencia.SalvarAsync(c),
+                            () => persistencia.CarregarAsync(),
+                            conta.Id, marcaEsperada);
+                    }
+                    catch (Exception excecaoPublicar)
+                    {
+                        importacao.Persistiu = false;
+                        importacao.Avisos.Add(conta.Email +
+                            ": nao consegui gravar/reler a marca da " +
+                            "sincronizacao (" +
+                            ConexaoSegura.Descrever(excecaoPublicar) +
+                            "). Lotes ja confirmados continuam no espelho; " +
+                            "a conta nao foi marcada como sincronizada " +
+                            "nesta tentativa.");
+                    }
                 }
-                catch (Exception excecaoConferencia)
-                {
-                    importacao.Avisos.Add("Nao consegui conferir o espelho gravado: " +
-                        ConexaoSegura.Descrever(excecaoConferencia));
-                }
+
+                importacao.Diagnostico =
+                    string.Join("\n", diagnosticos.ToArray());
+                // Mais recente nova publicada (para toast), a partir do
+                // espelho ja relido/publicado.
+                importacao.MaisRecenteNova = estado.Mensagens
+                    .Where(m => m.CorpoBaixado &&
+                        !completasAntes.Contains(
+                            OrdemSincronizacao.Chave(m)))
+                    .OrderByDescending(m => m.DataUtc)
+                    .FirstOrDefault();
                 if (importacao.Novas > 0 && estado.Ajustes.Notificacoes)
-                    Notificacoes.AvisarNovas(importacao.Novas, importacao.MaisRecenteNova);
-                List<Mensagem> naoLidas = estado.Mensagens.Where(m => !m.Lida)
+                    Notificacoes.AvisarNovas(importacao.Novas,
+                        importacao.MaisRecenteNova);
+                List<Mensagem> naoLidas = estado.Mensagens
+                    .Where(m => !m.Lida && m.CorpoBaixado)
                     .OrderByDescending(m => m.DataUtc).ToList();
                 Notificacoes.AtualizarBloco(naoLidas.Count,
                     naoLidas.Count > 0 ? naoLidas[0] : null);

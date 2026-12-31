@@ -1,13 +1,59 @@
-# CorreioX 0.2.3 para Windows 10 Mobile
+# CorreioX 0.2.4 para Windows 10 Mobile
 
-Cliente de e-mail Metro para Lumia/Windows 10 Mobile (piso 14393, ARM).
-Uso pessoal e comunitário. Não está em loja,
+Cliente de e-mail Metro para Lumia/Windows 10 Mobile (piso 14393, ARM),
+de Gabriel Santos, GNU GPL v3. Uso pessoal e comunitário. Não está em loja,
 não tem telemetria nem nuvem própria.
 
 O CorreioX nasceu com foco em desktop e, infelizmente, não funcionou bem
 naquele formato. Agora ele serve como ferramenta no Windows 10 Mobile, até
 quando der. Desenvolvedor sozinho e independente, por paixão em programar.
 Espero que a comunidade faça bons frutos disso.
+
+## O que mudou na 0.2.4
+
+- **Ordem certa, sem excecao:** primeiro baixa as mensagens completas do
+  servidor, grava tudo no espelho local criptografado, rele o espelho e
+  confere; so depois lista, contadores, categorias e Recentes mostram o
+  lote, a partir do estado relido. Lote que falha ao gravar/reler nao e
+  publicado, nao marca sincronizado e volta como faltante na proxima
+  sincronizacao, sem duplicar.
+- **Por que nao sincronizava de verdade:** ate a 0.2.3 a sincronizacao
+  baixava so cabecalhos (corpo so ao abrir a mensagem), mutava a tela
+  antes de gravar e avancava o maior UID mesmo sem corpo e mesmo se a
+  gravacao falhasse. A proxima sincronizacao pulava o que nunca tinha
+  baixado; com mais mensagens novas que o teto, as do meio tambem eram
+  puladas para sempre. Agora a retomada e por presenca completa no
+  espelho: o que falta no escopo baixa de novo, o que ja esta completo
+  nao baixa outra vez.
+- **Escopo configurado:** caixa de entrada primeiro, com as mensagens
+  recentes completas do teto em Ajustes (padrao 50, de 10 a 200); pastas
+  secundarias ate 20 recentes cada, sem travar a entrada; segundo plano
+  so caixa de entrada, ate 20. "Todos os e-mails" do Gmail e pulado por
+  duplicar as outras pastas. Fora do escopo nao e baixado nem apagado.
+- **Mensagem completa local:** cabecalho, corpo texto, HTML sanitizado,
+  previa e metadados de anexos ficam no espelho criptografado antes de
+  aparecer como sincronizada; leitura offline funciona. Anexo ate 5 MB
+  (e ate 5 MB de anexos por mensagem) fica local; acima disso fica o
+  metadado com a parte do servidor e baixa sob demanda ao tocar, com
+  limite de 10 MB neste aparelho, gravando no espelho antes de salvar.
+  Mensagem IMAP acima de 10 MB baixa cabecalho + partes de texto sem
+  baixar anexo grande; POP3 acima de 16 MB fica pendente explicita,
+  porque POP3 nao baixa so o texto. Espelho estimado acima de 128 MB
+  para e avisa, sem apagar nada em silencio.
+- **Progresso e diagnostico honestos:** etapa, pasta, escopo/total no
+  servidor, baixadas completas, gravadas criptografadas, relidas,
+  ja completas, novas, ja existentes, pendentes e falhas. Horario de
+  "sincronizou" so avanca com a caixa de entrada completa no escopo,
+  gravada e relida. Diagnostico mostra servidor alcancado, login, pastas
+  selecionadas/completas/pendentes e visiveis/completas/pendentes no
+  espelho; nunca "tudo certo" sem baixar e gravar.
+- **Cifra sem queda para texto claro:** se a cifra local do Windows
+  falhar ou nao conferir na ida-e-volta, nada e gravado sem cifra e o
+  espelho anterior fica intacto.
+- **Nao publique releases 0.2.2.0/0.2.3.0 montadas antes desta correcao
+  como se sincronizassem completo.** Monte e teste a 0.2.4.0; atualizar
+  por cima com `-Atualizar` preserva conta, senha no cofre, mensagens,
+  rascunhos e completa os cabecalhos antigos dentro do escopo.
 
 ## O que mudou na 0.2.3
 
@@ -28,9 +74,7 @@ Espero que a comunidade faça bons frutos disso.
   conta/pasta/mensagem, pastas fundem por uniao e a marca de sincronizado
   nunca regride. Salvar conta so confirma depois de gravar e conferir que
   a conta esta no espelho.
-- **Nao publique a release 0.2.2.0 montada antes desta correcao.** Monte e
-  teste a 0.2.3.0; atualizar por cima com `-Atualizar` preserva conta,
-  senha no cofre, mensagens e rascunhos.
+- **Nao publique a release 0.2.2.0 montada antes desta correcao.**
 
 ## O que mudou na 0.2.2
 
@@ -89,8 +133,9 @@ Espero que a comunidade faça bons frutos disso.
   probabilidade de spam, treinado no aparelho com dados sintéticos e com as
   suas correções. Categorias e spam só no espelho local; nada sai do Lumia.
 - **Segundo plano leve:** tarefa no mesmo processo, intervalo de 15/30/60/120
-  minutos com internet, só cabeçalhos recentes da caixa de entrada, toast e
-  Live Tile. O Windows decide o horário exato; não é push instantâneo.
+  minutos com internet, mensagens completas recentes da caixa de entrada
+  em lotes confirmados, toast e Live Tile. O Windows decide o horário
+  exato; não é push instantâneo.
 - **Ícone oficial novo**, enviado por Gabriel (`docs/icone-original.jpg` é o
   original sem alteração). Nas variantes do app, o envelope e o coração foram
   centralizados e o texto “Email” foi retirado para legibilidade em tamanho
@@ -187,5 +232,6 @@ Apple (<https://support.apple.com/pt-br/102654>), Yahoo
 - Segundo plano: o Windows pode atrasar ou não executar (bateria, rede,
   memória, política). Não é push.
 - Outlook/Microsoft não entra só com senha (ver tabela).
-- Anexos recebidos e corpo completo são baixados sob demanda; HTML é
-  simplificado e sem script.
+- Dentro do escopo configurado, corpo completo fica local; fora do
+  escopo e anexo grande sao sob demanda, nos limites declarados acima.
+  HTML e sanitizado e sem script.

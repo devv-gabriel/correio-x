@@ -54,6 +54,13 @@ namespace CorreioX.Dominio
         [DataMember] public int TotalServidor { get; set; }
         [DataMember] public long UidValidade { get; set; }
         [DataMember] public long MaiorUid { get; set; }
+        // Escopo configurado da ultima conferencia: quantas mensagens
+        // recentes desta pasta devem estar completas no espelho local.
+        [DataMember] public int EscopoConfigurado { get; set; }
+        [DataMember] public int TotalEscopoServidor { get; set; }
+        [DataMember] public int CompletasLocaisEscopo { get; set; }
+        [DataMember] public int PendentesEscopo { get; set; }
+        [DataMember] public DateTime UltimaConferenciaUtc { get; set; }
         [DataMember] public long Revisao { get; set; }
 
         public Pasta() { ContaId = ""; NomeServidor = ""; NomeExibicao = ""; }
@@ -65,10 +72,17 @@ namespace CorreioX.Dominio
         [DataMember] public string Nome { get; set; }
         [DataMember] public string TipoMime { get; set; }
         [DataMember] public long Tamanho { get; set; }
-        // Bytes em base64 somente depois de baixar sob demanda (teto de tamanho).
+        // Bytes em base64 somente dentro do teto local; acima dele ficam
+        // os metadados e a parte do servidor para baixar sob demanda.
         [DataMember] public string ConteudoBase64 { get; set; }
+        [DataMember] public string ParteServidor { get; set; }
+        [DataMember] public string Codificacao { get; set; }
 
-        public Anexo() { Nome = "anexo"; TipoMime = "application/octet-stream"; ConteudoBase64 = ""; }
+        public Anexo()
+        {
+            Nome = "anexo"; TipoMime = "application/octet-stream";
+            ConteudoBase64 = ""; ParteServidor = ""; Codificacao = "";
+        }
 
         public string TamanhoTexto
         {
@@ -105,6 +119,8 @@ namespace CorreioX.Dominio
         [DataMember] public string ResponderPara { get; set; }
         [DataMember] public string CabecalhosSeguranca { get; set; }
         [DataMember] public bool TemAnexo { get; set; }
+        [DataMember] public long TamanhoServidor { get; set; }
+        [DataMember] public bool CategoriaCorrigida { get; set; }
         [DataMember] public double ConfiancaCategoria { get; set; }
         [DataMember] public string MotivosCategoria { get; set; }
         [DataMember] public double ProbabilidadeSpam { get; set; }
@@ -239,7 +255,7 @@ namespace CorreioX.Dominio
             RemetentesSpam = new List<string>();
             RemetentesConfiaveis = new List<string>();
             DiagnosticoUltimaSincronizacao = "";
-            VersaoEstado = 3;
+            VersaoEstado = 4;
             ContasExcluidas = new List<ExclusaoRegistro>();
             MensagensExcluidas = new List<ExclusaoRegistro>();
             RascunhosExcluidos = new List<ExclusaoRegistro>();
@@ -259,8 +275,28 @@ namespace CorreioX.Dominio
             if (ContasExcluidas == null) ContasExcluidas = new List<ExclusaoRegistro>();
             if (MensagensExcluidas == null) MensagensExcluidas = new List<ExclusaoRegistro>();
             if (RascunhosExcluidos == null) RascunhosExcluidos = new List<ExclusaoRegistro>();
-            foreach (Mensagem m in Mensagens) if (m.Anexos == null) m.Anexos = new List<Anexo>();
-            foreach (Rascunho r in Rascunhos) if (r.Anexos == null) r.Anexos = new List<Anexo>();
+            foreach (Mensagem m in Mensagens)
+            {
+                if (m.Anexos == null) m.Anexos = new List<Anexo>();
+                foreach (Anexo a in m.Anexos)
+                {
+                    if (a.Nome == null) a.Nome = "anexo";
+                    if (a.TipoMime == null) a.TipoMime = "application/octet-stream";
+                    if (a.ConteudoBase64 == null) a.ConteudoBase64 = "";
+                    if (a.ParteServidor == null) a.ParteServidor = "";
+                    if (a.Codificacao == null) a.Codificacao = "";
+                }
+            }
+            foreach (Rascunho r in Rascunhos)
+            {
+                if (r.Anexos == null) r.Anexos = new List<Anexo>();
+                foreach (Anexo a in r.Anexos)
+                {
+                    if (a.ConteudoBase64 == null) a.ConteudoBase64 = "";
+                    if (a.ParteServidor == null) a.ParteServidor = "";
+                    if (a.Codificacao == null) a.Codificacao = "";
+                }
+            }
             if (DiagnosticoUltimaSincronizacao == null) DiagnosticoUltimaSincronizacao = "";
             if (Ajustes.TetoPorPasta < 10 || Ajustes.TetoPorPasta > 200) Ajustes.TetoPorPasta = 50;
             if (Ajustes.IntervaloSegundoPlanoMinutos < 15) Ajustes.IntervaloSegundoPlanoMinutos = 30;
