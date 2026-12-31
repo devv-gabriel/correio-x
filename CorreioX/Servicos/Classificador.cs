@@ -117,12 +117,14 @@ namespace CorreioX.Servicos
         {
             if (estado == null || string.IsNullOrEmpty(categoriaCorreta)) return;
             RedeNeuralClassificador.AprenderCategoria(mensagem, categoriaCorreta, estado);
+            estado.RevisaoClassificador++;
         }
 
         public static void AprenderSpam(Mensagem mensagem, bool spam, Estado estado)
         {
             if (estado == null) return;
             RedeNeuralClassificador.AprenderSpam(mensagem, spam, estado);
+            estado.RevisaoClassificador++;
         }
 
         /// <summary>Pontuacao legada de spam, mantida para testes comparativos.</summary>

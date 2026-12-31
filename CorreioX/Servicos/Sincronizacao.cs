@@ -37,12 +37,54 @@ namespace CorreioX.Servicos
             Action<ProgressoSincronizacao> progresso = null)
         {
             ResultadoImportacao importacao = new ResultadoImportacao();
-            // Espera a sincronizacao em andamento em vez de ignorar o toque:
-            // ignorar em silencio era parte do "diagnostico certo, nada carrega".
-            if (!await Trava.WaitAsync(TimeSpan.FromSeconds(120)))
+            // Manual e segundo plano nunca competem: segundo plano coalesce
+            // com a sincronizacao em andamento; toque manual espera a vez.
+            if (segundoPlano)
             {
-                importacao.Avisos.Add("Outra sincronizacao nao terminou em 2 minutos; " +
-                    "toque em sincronizar de novo.");
+                if (!Trava.Wait(0))
+                {
+                    importacao.Diagnostico =
+                        "Segundo plano coalescido com sincronizacao em andamento; " +
+                        "nenhum estado foi tocado.";
+                    return importacao;
+                }
+            }
+            else
+            {
+                bool entrou;
+                try
+                {
+                    entrou = cancelamento.HasValue
+                        ? await Trava.WaitAsync(TimeSpan.FromSeconds(120),
+                              cancelamento.Value)
+                        : await Trava.WaitAsync(TimeSpan.FromSeconds(120));
+                }
+                catch (OperationCanceledException)
+                {
+                    importacao.Avisos.Add("Sincronizacao cancelada antes de comecar; " +
+                        "conta e espelho intactos.");
+                    return importacao;
+                }
+                if (!entrou)
+                {
+                    importacao.Avisos.Add("Outra sincronizacao nao terminou em 2 minutos; " +
+                        "toque em sincronizar de novo.");
+                    return importacao;
+                }
+            }
+            try
+            {
+                // Estado velho em memoria funde com o disco antes de tocar
+                // em qualquer conta: conta configurada depois da leitura
+                // deste contexto entra na sincronizacao, nao some dela.
+                await persistencia.RecarregarMesclandoAsync(estado);
+            }
+            catch (Exception excecaoRecarga)
+            {
+                Trava.Release();
+                importacao.Avisos.Add("Nao consegui reler o espelho antes de sincronizar: " +
+                    ConexaoSegura.Descrever(excecaoRecarga) +
+                    " Conta e mensagens foram mantidas; toque em sincronizar de novo.");
                 return importacao;
             }
             Consistencia.Reparar(estado);
@@ -106,19 +148,31 @@ namespace CorreioX.Servicos
                                 antiga.MaiorUid > novaPasta.MaiorUid)
                                 novaPasta.MaiorUid = antiga.MaiorUid;
                         }
-                        if (!segundoPlano)
+                        // Pastas fundem por uniao: falha/parcialidade nunca
+                        // apaga pasta conhecida. So exclusao explicita da
+                        // conta remove pastas.
+                        foreach (Pasta novaPasta in resultado.Pastas)
                         {
-                            estado.Pastas.RemoveAll(p => p.ContaId == conta.Id &&
-                                !p.SomenteLocal);
-                            estado.Pastas.AddRange(resultado.Pastas);
-                        }
-                        else
-                        {
-                            foreach (Pasta novaPasta in resultado.Pastas)
-                            {
-                                estado.Pastas.RemoveAll(p => p.ContaId == conta.Id &&
-                                    p.NomeServidor == novaPasta.NomeServidor);
+                            novaPasta.Revisao = estado.Revisao + 1;
+                            Pasta existentePasta = estado.Pastas.FirstOrDefault(p =>
+                                p.ContaId == conta.Id &&
+                                string.Equals(p.NomeServidor, novaPasta.NomeServidor,
+                                    StringComparison.OrdinalIgnoreCase));
+                            if (existentePasta == null)
                                 estado.Pastas.Add(novaPasta);
+                            else
+                            {
+                                existentePasta.NomeExibicao = novaPasta.NomeExibicao;
+                                existentePasta.TotalServidor = novaPasta.TotalServidor;
+                                if (existentePasta.UidValidade == novaPasta.UidValidade)
+                                    existentePasta.MaiorUid = Math.Max(
+                                        existentePasta.MaiorUid, novaPasta.MaiorUid);
+                                else
+                                {
+                                    existentePasta.UidValidade = novaPasta.UidValidade;
+                                    existentePasta.MaiorUid = novaPasta.MaiorUid;
+                                }
+                                existentePasta.Revisao = novaPasta.Revisao;
                             }
                         }
 
@@ -133,6 +187,8 @@ namespace CorreioX.Servicos
                             if (existente == null)
                             {
                                 Classificador.Aplicar(nova, estado);
+                                nova.Revisao = estado.Revisao + 1;
+                                nova.AtualizadoLocalUtc = DateTime.UtcNow;
                                 estado.Mensagens.Add(nova);
                                 novasConta++;
                                 importacao.Novas++;
@@ -149,6 +205,8 @@ namespace CorreioX.Servicos
                                 existente.RemetenteEmail = nova.RemetenteEmail;
                                 existente.DataUtc = nova.DataUtc;
                                 existente.PastaServidor = nova.PastaServidor;
+                                existente.Revisao = estado.Revisao + 1;
+                                existente.AtualizadoLocalUtc = DateTime.UtcNow;
                                 if (string.IsNullOrEmpty(existente.IdMensagem))
                                     existente.IdMensagem = nova.IdMensagem;
                                 if (string.IsNullOrEmpty(existente.Categoria))
@@ -175,6 +233,8 @@ namespace CorreioX.Servicos
                         if (resultado.CaixaEntradaOk)
                         {
                             conta.UltimaSincronizacaoUtc = DateTime.UtcNow;
+                            conta.Revisao = estado.Revisao + 1;
+                            conta.AtualizadoUtc = DateTime.UtcNow;
                             conta.UltimoErro = resultado.PrimeiraFalha ?? "";
                         }
                         else
@@ -226,7 +286,13 @@ namespace CorreioX.Servicos
                         .OrderByDescending(m => m.DataUtc).ToList();
                     if (daConta.Count > 1000)
                         foreach (Mensagem velha in daConta.Skip(1000))
+                        {
+                            FusaoEstado.RegistrarExclusao(
+                                estado.MensagensExcluidas,
+                                FusaoEstado.ChaveMensagem(velha),
+                                estado.Revisao + 1);
                             estado.Mensagens.Remove(velha);
+                        }
                 }
                 estado.AtualizadoUtc = DateTime.UtcNow;
                 try
@@ -276,6 +342,10 @@ namespace CorreioX.Servicos
                             conta.Email + "): " + resumo + ".";
                         int recentesTela = Consistencia.TotalVisivel(estado, "recentes", "", "");
                         int recentesDisco = Consistencia.TotalVisivel(relido, "recentes", "", "");
+                        if (relido.Contas.Count < estado.Contas.Count)
+                            importacao.Avisos.Add(
+                                "Conferencia: conta ausente no espelho gravado; " +
+                                "a fusao da proxima abertura a recupera das copias.");
                         if (recentesTela != recentesDisco ||
                             (contaRelida != null &&
                              contaRelida.UltimaSincronizacaoUtc < conta.UltimaSincronizacaoUtc))
@@ -354,6 +424,10 @@ namespace CorreioX.Servicos
             Estado estado = await persistencia.CarregarAsync();
             estado.GarantirListas();
             LimparDemonstracao(estado);
+            // Conta pode ter sido configurada enquanto este contexto lia:
+            // reler fundindo antes de decidir que nao ha conta.
+            await persistencia.RecarregarMesclandoAsync(estado);
+            LimparDemonstracao(estado);
             if (!estado.Ajustes.SincronizacaoSegundoPlano || estado.Contas.Count == 0)
                 return;
             using (CancellationTokenSource limite =
@@ -366,10 +440,18 @@ namespace CorreioX.Servicos
 
         public static int LimparDemonstracao(Estado estado)
         {
-            int removidas = estado.Mensagens.RemoveAll(m => m.Demonstracao ||
-                m.ContaId == "demonstracao");
+            List<Mensagem> demonstracao = estado.Mensagens
+                .Where(m => m.Demonstracao || m.ContaId == "demonstracao").ToList();
+            foreach (Mensagem m in demonstracao)
+            {
+                FusaoEstado.RegistrarExclusao(estado.MensagensExcluidas,
+                    FusaoEstado.ChaveMensagem(m), estado.Revisao + 1);
+                FusaoEstado.RegistrarExclusao(estado.MensagensExcluidas,
+                    m.IdLocal, estado.Revisao + 1);
+                estado.Mensagens.Remove(m);
+            }
             estado.Ajustes.MostrarDemonstracao = false;
-            return removidas;
+            return demonstracao.Count;
         }
     }
 }

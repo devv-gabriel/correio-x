@@ -35,42 +35,109 @@ namespace CorreioX.Servicos
 
         public bool UltimoSalvamentoCifrado { get; private set; }
         public string UltimoAviso { get; private set; }
+        // Contagens da ultima fusao/recuperacao, sem conteudo nem senha.
+        public string UltimoDiagnosticoRecuperacao { get; private set; }
 
+        /// <summary>
+        /// Carrega fundindo principal, reserva e temporarios validos.
+        /// Conta que existe em qualquer copia valida volta; nenhuma copia
+        /// antiga/vazia apaga entidade de outra.
+        /// </summary>
         public async Task<Estado> CarregarAsync()
         {
             UltimoAviso = "";
-            Estado carregado = null;
-            string usado = await GravadorEstado.CarregarAsync(_armazenamento,
-                async bytes =>
-                {
-                    byte[] claros = await TentarDecifrarAsync(bytes);
-                    Estado estado = Desserializar(claros ?? bytes);
-                    if (estado == null) return false;
-                    estado.GarantirListas();
-                    carregado = estado;
-                    return true;
-                });
+            List<GravadorEstado.CandidatoEstado> candidatos =
+                await GravadorEstado.CarregarCandidatosAsync(_armazenamento);
+            Estado fundido = await FundirCandidatosAsync(candidatos, null);
             byte[] principal = null;
-            try { principal = await _armazenamento.LerAsync(GravadorEstado.NomePrincipal); }
-            catch (Exception) { }
+            foreach (GravadorEstado.CandidatoEstado candidato in candidatos)
+                if (candidato.Nome == GravadorEstado.NomePrincipal)
+                    principal = candidato.Dados;
             _assinaturaPrincipal = GravadorEstado.Assinatura(principal);
-            if (carregado == null) return new Estado();
-            if (usado == GravadorEstado.NomeReserva)
-                UltimoAviso = "O arquivo principal estava danificado; recuperei a copia de reserva.";
-            else if (usado != null && usado != GravadorEstado.NomePrincipal)
-                UltimoAviso = "Recuperei o espelho de um salvamento interrompido.";
-            return carregado;
+            return fundido;
         }
 
+        /// <summary>Recarrega do disco fundindo no estado em memoria.</summary>
+        public async Task RecarregarMesclandoAsync(Estado estado)
+        {
+            Estado disco = await CarregarAsync();
+            FusaoEstado.MesclarEm(estado, disco);
+            Consistencia.Reparar(estado);
+        }
+
+        private async Task<Estado> FundirCandidatosAsync(
+            List<GravadorEstado.CandidatoEstado> candidatos, Estado memoria)
+        {
+            Estado fundido = memoria == null ? new Estado() : FusaoEstado.Clonar(memoria);
+            int validos = 0, invalidos = 0;
+            List<string> nomesValidos = new List<string>();
+            foreach (GravadorEstado.CandidatoEstado candidato in candidatos)
+            {
+                byte[] claros = await TentarDecifrarAsync(candidato.Dados);
+                Estado estado = Desserializar(claros ?? candidato.Dados);
+                if (estado == null) { invalidos++; continue; }
+                estado.GarantirListas();
+                FusaoEstado.MesclarEm(fundido, estado);
+                validos++;
+                nomesValidos.Add(candidato.Nome);
+            }
+            fundido.GarantirListas();
+            UltimoDiagnosticoRecuperacao =
+                "Recuperacao do espelho: " + validos + " copia(s) valida(s) fundida(s)" +
+                (invalidos > 0 ? ", " + invalidos + " copia(s) ilegivel(is) ignorada(s)" : "") +
+                "; contas " + fundido.Contas.Count +
+                ", mensagens " + fundido.Mensagens.Count +
+                ", rascunhos " + fundido.Rascunhos.Count +
+                ", revisao " + fundido.Revisao + ".";
+            if (validos > 1)
+                UltimoAviso = "Fundi " + validos +
+                    " copias do espelho local sem descartar conta, mensagem ou rascunho.";
+            else if (validos == 1 && nomesValidos[0] != GravadorEstado.NomePrincipal)
+                UltimoAviso = "Recuperei o espelho de copia de reserva/interrompida.";
+            return fundido;
+        }
+
+        /// <summary>
+        /// Salva fundindo, dentro da trava, o estado em memoria com tudo
+        /// que ja esta no disco. Retrato velho nunca sobrescreve conta,
+        /// mensagem ou rascunho mais novo; conflito vira fusao, nao perda.
+        /// O estado do chamador e atualizado para o resultado fundido.
+        /// </summary>
         public async Task SalvarAsync(Estado estado)
         {
-            // Serializar e cifrar dentro da trava do gravador, para o
-            // retrato gravado ser coerente mesmo com sincronizacao e
-            // rascunho automatico disputando o salvamento.
+            Estado fundido = null;
             string novaAssinatura = await GravadorEstado.SalvarAsync(_armazenamento,
                 async () =>
                 {
-                    byte[] claros = Serializar(estado);
+                    List<GravadorEstado.CandidatoEstado> candidatos =
+                        new List<GravadorEstado.CandidatoEstado>();
+                    List<string> nomes = new List<string>
+                    {
+                        GravadorEstado.NomePrincipal, GravadorEstado.NomeReserva
+                    };
+                    try
+                    {
+                        nomes.AddRange(await _armazenamento.ListarAsync(
+                            GravadorEstado.PrefixoTemporario));
+                    }
+                    catch (Exception) { }
+                    foreach (string nome in nomes)
+                    {
+                        byte[] dados = null;
+                        try { dados = await _armazenamento.LerAsync(nome); }
+                        catch (Exception) { }
+                        if (dados != null && dados.Length > 0)
+                            candidatos.Add(new GravadorEstado.CandidatoEstado
+                            {
+                                Nome = nome, Dados = dados
+                            });
+                    }
+                    fundido = await FundirCandidatosAsync(candidatos, estado);
+                    Consistencia.Reparar(fundido);
+                    fundido.Revisao = fundido.Revisao + 1;
+                    fundido.AtualizadoUtc = DateTime.UtcNow;
+                    fundido.VersaoEstado = 3;
+                    byte[] claros = Serializar(fundido);
                     UltimoSalvamentoCifrado = false;
                     try
                     {
@@ -86,15 +153,15 @@ namespace CorreioX.Servicos
                     }
                     catch (Exception excecao)
                     {
-                        // Sem fingir: grava sem cifra e avisa na tela de ajustes.
                         UltimoAviso = "A cifra local do Windows falhou (" + excecao.Message +
                             "); o espelho foi gravado sem cifra nesta vez. " +
                             "Senhas continuam so no cofre do sistema.";
                         return claros;
                     }
                 },
-                _assinaturaPrincipal);
+                null);
             _assinaturaPrincipal = novaAssinatura;
+            if (fundido != null) FusaoEstado.CopiarPara(estado, fundido);
         }
 
         private async Task<byte[]> TentarDecifrarAsync(byte[] bytes)

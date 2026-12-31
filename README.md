@@ -1,4 +1,4 @@
-# CorreioX 0.2.2 para Windows 10 Mobile
+# CorreioX 0.2.3 para Windows 10 Mobile
 
 Cliente de e-mail Metro para Lumia/Windows 10 Mobile (piso 14393, ARM).
 Uso pessoal e comunitário. Não está em loja,
@@ -8,6 +8,29 @@ O CorreioX nasceu com foco em desktop e, infelizmente, não funcionou bem
 naquele formato. Agora ele serve como ferramenta no Windows 10 Mobile, até
 quando der. Desenvolvedor sozinho e independente, por paixão em programar.
 Espero que a comunidade faça bons frutos disso.
+
+## O que mudou na 0.2.3
+
+- **Conta configurada nao some mais:** ate a 0.2.2, instancias divergentes
+  de estado (tela, sincronizacao manual, segundo plano, suspensao e
+  reabertura) podiam salvar um retrato velho por cima de um novo. A leitura
+  escolhia a primeira copia valida e ignorava reserva/temporario mais
+  completos, e uma releitura podia liberar o salvamento seguinte a
+  sobrescrever a conta recem-configurada. Agora toda leitura e todo
+  salvamento fundem principal, reserva, temporarios e memoria por entidade
+  e revisao: conta, pasta, mensagem e rascunho que existem em qualquer
+  copia valida voltam, e conflito vira fusao, nao perda.
+- **Exclusao so explicita:** excluir conta pede confirmacao e grava uma
+  lapide com revisao, para a conta excluida nao ressuscitar da reserva e
+  nenhuma outra rota apagar conta.
+- **Sincronizacao sem competicao:** segundo plano coalesce com
+  sincronizacao em andamento, toque manual espera a vez, falha nao apaga
+  conta/pasta/mensagem, pastas fundem por uniao e a marca de sincronizado
+  nunca regride. Salvar conta so confirma depois de gravar e conferir que
+  a conta esta no espelho.
+- **Nao publique a release 0.2.2.0 montada antes desta correcao.** Monte e
+  teste a 0.2.3.0; atualizar por cima com `-Atualizar` preserva conta,
+  senha no cofre, mensagens e rascunhos.
 
 ## O que mudou na 0.2.2
 

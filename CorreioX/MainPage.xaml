@@ -329,7 +329,7 @@
                                Text="O pacote e instalado por sideload com certificado local de teste, nao com assinatura de loja: confira o SHA-256 do ZIP antes de compilar. O Windows 10 Mobile esta fora de suporte e nao houve auditoria externa, entao isto nao e promessa de seguranca absoluta. Para testar, prefira conta secundaria ou senha de aplicativo revogavel e PIN forte no aparelho." />
                     <TextBlock Text="Sobre" Style="{StaticResource TituloSecao}" />
                     <TextBlock Style="{StaticResource TextoComum}"
-                               Text="CorreioX 0.2.2 para Windows 10 Mobile, de Gabriel Santos. Licenca GNU GPL v3. IMAP/POP3/SMTP somente com TLS e senha/senha de aplicativo; rede neural local classifica categorias e spam so no espelho local; senhas so no cofre do Windows." />
+                               Text="CorreioX 0.2.3 para Windows 10 Mobile, de Gabriel Santos. Licenca GNU GPL v3. IMAP/POP3/SMTP somente com TLS e senha/senha de aplicativo; rede neural local classifica categorias e spam so no espelho local; senhas so no cofre do Windows." />
                     <TextBlock x:Name="TextoSobreEstado" Style="{StaticResource TextoSecundario}" Margin="0,8,0,0" />
                     <TextBlock Style="{StaticResource TextoSecundario}" Margin="0,8,0,0"
                                Text="Em segundo plano ele baixa so cabecalhos recentes da caixa de entrada, com internet, no intervalo permitido pelo Windows (minimo de 15 minutos). Nao e push instantaneo. Toast e Live Tile avisam apos sincronizar." />

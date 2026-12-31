@@ -72,7 +72,8 @@ namespace CorreioX.Servicos
         private const string NomeTrava = "correiox-estado.trava";
 
         // Ajustaveis nos testes sinteticos; valores reais sao curtos.
-        public static int EsperaMaximaTravaMs = 10000;
+        public static int EsperaMaximaTravaMs = 30000;
+        public static int IntervaloBatimentoMs = 10000;
         public static int TravaOrfaSegundos = 30;
         public static Func<int, Task> Esperar = ms => Task.Delay(ms);
 
@@ -90,6 +91,48 @@ namespace CorreioX.Servicos
                 hash *= 1099511628211UL;
             }
             return dados.Length + ":" + hash.ToString("x16");
+        }
+
+        public sealed class CandidatoEstado
+        {
+            public string Nome;
+            public byte[] Dados;
+        }
+
+        /// <summary>
+        /// Le TODOS os candidatos (principal, reserva e temporarios) sob a
+        /// trava, para o chamador fundir as copias em vez de escolher a
+        /// primeira valida e descartar conta que so existe em outra copia.
+        /// </summary>
+        public static async Task<List<CandidatoEstado>> CarregarCandidatosAsync(
+            IArmazenamentoLocal armazenamento)
+        {
+            await TravaProcesso.WaitAsync();
+            try
+            {
+                return await ComTravaArquivoAsync(armazenamento, async () =>
+                {
+                    List<string> nomes = new List<string> { NomePrincipal, NomeReserva };
+                    List<string> temporarios =
+                        await armazenamento.ListarAsync(PrefixoTemporario);
+                    temporarios.Sort(StringComparer.OrdinalIgnoreCase);
+                    nomes.AddRange(temporarios);
+                    List<CandidatoEstado> candidatos = new List<CandidatoEstado>();
+                    foreach (string nome in nomes)
+                    {
+                        byte[] dados = null;
+                        try { dados = await armazenamento.LerAsync(nome); }
+                        catch (Exception) { }
+                        if (dados != null && dados.Length > 0)
+                            candidatos.Add(new CandidatoEstado
+                            {
+                                Nome = nome, Dados = dados
+                            });
+                    }
+                    return candidatos;
+                });
+            }
+            finally { TravaProcesso.Release(); }
         }
 
         /// <summary>
@@ -261,8 +304,14 @@ namespace CorreioX.Servicos
                     DateTime? modificado = null;
                     try { modificado = await armazenamento.ModificadoUtcAsync(NomeTrava); }
                     catch (Exception) { }
-                    if (modificado.HasValue &&
-                        (DateTime.UtcNow - modificado.Value).TotalSeconds > TravaOrfaSegundos)
+                    // Batimento do dono: salvamento legitimo longo nao e
+                    // trava orfa so porque o arquivo da trava envelheceu.
+                    DateTime? ultimoBatimento = await UltimoBatimentoAsync(armazenamento);
+                    DateTime? sinalDeVida = ultimoBatimento.HasValue &&
+                        (!modificado.HasValue || ultimoBatimento.Value > modificado.Value)
+                        ? ultimoBatimento : modificado;
+                    if (sinalDeVida.HasValue &&
+                        (DateTime.UtcNow - sinalDeVida.Value).TotalSeconds > TravaOrfaSegundos)
                     {
                         try { await armazenamento.ApagarAsync(NomeTrava); }
                         catch (Exception) { }
@@ -277,12 +326,19 @@ namespace CorreioX.Servicos
                     if (espera < 1000) espera *= 2;
                 }
             }
+            CancellationTokenSource pararBatimento = new CancellationTokenSource();
+            Task batimento = BaterCoracaoAsync(armazenamento, token,
+                pararBatimento.Token);
             try
             {
                 return await trabalho();
             }
             finally
             {
+                pararBatimento.Cancel();
+                try { await batimento; } catch (Exception) { }
+                pararBatimento.Dispose();
+                await LimparBatimentosAsync(armazenamento, token);
                 // So remove a propria trava.
                 try
                 {
@@ -293,6 +349,66 @@ namespace CorreioX.Servicos
                 }
                 catch (Exception) { /* vira orfa e expira sozinha */ }
             }
+        }
+
+        private static string PrefixoBatimento(string token)
+        {
+            return NomeTrava + ".batimento-" + token + "-";
+        }
+
+        private static async Task BaterCoracaoAsync(
+            IArmazenamentoLocal armazenamento, string token,
+            CancellationToken cancelamento)
+        {
+            int sequencia = 0;
+            while (!cancelamento.IsCancellationRequested)
+            {
+                try { await Task.Delay(IntervaloBatimentoMs, cancelamento); }
+                catch (Exception) { return; }
+                try
+                {
+                    sequencia++;
+                    await armazenamento.GravarNovoAsync(
+                        PrefixoBatimento(token) + sequencia + ".bin",
+                        System.Text.Encoding.UTF8.GetBytes(token));
+                }
+                catch (Exception) { /* batimento nunca derruba o salvamento */ }
+            }
+        }
+
+        private static async Task<DateTime?> UltimoBatimentoAsync(
+            IArmazenamentoLocal armazenamento)
+        {
+            DateTime? ultimo = null;
+            try
+            {
+                foreach (string nome in await armazenamento.ListarAsync(
+                             NomeTrava + ".batimento-"))
+                {
+                    DateTime? modificado =
+                        await armazenamento.ModificadoUtcAsync(nome);
+                    if (modificado.HasValue &&
+                        (!ultimo.HasValue || modificado.Value > ultimo.Value))
+                        ultimo = modificado;
+                }
+            }
+            catch (Exception) { }
+            return ultimo;
+        }
+
+        private static async Task LimparBatimentosAsync(
+            IArmazenamentoLocal armazenamento, string token)
+        {
+            try
+            {
+                foreach (string nome in await armazenamento.ListarAsync(
+                             PrefixoBatimento(token)))
+                {
+                    try { await armazenamento.ApagarAsync(nome); }
+                    catch (Exception) { }
+                }
+            }
+            catch (Exception) { }
         }
 
         // ---------- retry e utilidades ----------

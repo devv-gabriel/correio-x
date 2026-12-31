@@ -1,10 +1,22 @@
-# Roteiro de teste do CorreioX 0.2.2 no Lumia
+# Roteiro de teste do CorreioX 0.2.3 no Lumia
 
 ## Antes
 
 - [ ] Conferir o SHA-256 do ZIP.
 - [ ] Compilar: `powershell -ExecutionPolicy Bypass -File .\ferramentas\compilar.ps1`
 - [ ] Instalar/atualizar: `powershell -ExecutionPolicy Bypass -File .\ferramentas\instalar-no-lumia.ps1 -Atualizar`
+
+## Regressao 0.2.3 (conta configurada sumindo)
+
+- [ ] Atualizar por cima com `-Atualizar`, sem desinstalar; conta ja
+      configurada continua na tela inicial e em Ajustes.
+- [ ] Sincronizar manualmente, suspender/retomar e fechar/reabrir: conta,
+      Recentes, contadores e horario continuam batendo.
+- [ ] Deixar o segundo plano rodar e reabrir: conta nao some, mensagens
+      nao duplicam e rascunho em edicao nao se perde.
+- [ ] Falhar a sincronizacao (sem rede) nao apaga conta, pasta nem
+      mensagem; proxima sincronizacao recupera.
+- [ ] Excluir conta pede confirmacao; cancelar mantem a conta.
 
 ## Regressao 0.2.2 (diagnostico certo, e-mail nao carregava)
 

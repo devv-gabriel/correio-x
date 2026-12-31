@@ -121,6 +121,10 @@ namespace CorreioX.Servicos
                     servidor.CorpoBaixado = true;
                 }
                 if (local.Favorita) servidor.Favorita = true;
+                FusaoEstado.RegistrarExclusao(estado.MensagensExcluidas,
+                    FusaoEstado.ChaveMensagem(local), estado.Revisao + 1);
+                FusaoEstado.RegistrarExclusao(estado.MensagensExcluidas,
+                    local.IdLocal, estado.Revisao + 1);
                 estado.Mensagens.Remove(local);
                 reparos++;
             }

@@ -10,6 +10,7 @@ using Windows.Storage.Streams;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
 using Windows.UI.Xaml.Data;
+using Windows.UI.Popups;
 using CorreioX.Dominio;
 using CorreioX.Servicos;
 
@@ -89,17 +90,28 @@ namespace CorreioX
             App.RecarregarEstadoPedido = async () =>
             {
                 if (!_carregado || _sincronizando) return;
-                Estado recarregado = await _persistencia.CarregarAsync();
-                recarregado.GarantirListas();
-                Sincronizacao.LimparDemonstracao(recarregado);
-                Consistencia.Reparar(recarregado);
-                if (recarregado.AtualizadoUtc > _estado.AtualizadoUtc)
+                // Retomar funde disco e memoria; nunca troca por retrato
+                // escolhido so pelo relogio, que podia esconder a conta.
+                CapturarRascunhoDaTela();
+                string rascunhoId = _rascunhoAtual == null ? null : _rascunhoAtual.Id;
+                await _persistencia.RecarregarMesclandoAsync(_estado);
+                Sincronizacao.LimparDemonstracao(_estado);
+                Consistencia.Reparar(_estado);
+                if (rascunhoId != null)
                 {
-                    _estado = recarregado;
-                    AplicarAjustesNaTela();
-                    AtualizarInicio();
-                    if (VistaLista.Visibility == Visibility.Visible) AtualizarLista();
+                    Rascunho fundido = _estado.Rascunhos.FirstOrDefault(
+                        r => r.Id == rascunhoId);
+                    if (fundido != null) _rascunhoAtual = fundido;
                 }
+                if (_mensagemAberta != null)
+                {
+                    Mensagem fundida = _estado.Mensagens.FirstOrDefault(
+                        m => m.IdLocal == _mensagemAberta.IdLocal);
+                    if (fundida != null) _mensagemAberta = fundida;
+                }
+                AplicarAjustesNaTela();
+                AtualizarInicio();
+                if (VistaLista.Visibility == Visibility.Visible) AtualizarLista();
             };
             Loaded += AoCarregar;
         }
@@ -145,18 +157,27 @@ namespace CorreioX
             }
         }
 
-        private async Task SalvarAsync()
+        private async Task<bool> SalvarAsync()
         {
-            try { await _persistencia.SalvarAsync(_estado); }
+            try
+            {
+                await _persistencia.SalvarAsync(_estado);
+                return true;
+            }
             catch (Exception excecao)
             {
-                // ErroPersistencia ja traz etapa, arquivo logico e
-                // proxima acao, sem conteudo nem senha.
                 TextoEstadoInicio.Text = excecao is ErroPersistencia
                     ? excecao.Message
                     : "Nao consegui salvar o espelho local: " +
                       ConexaoSegura.Descrever(excecao);
+                return false;
             }
+        }
+
+        private static void TocarMensagem(Mensagem mensagem, Estado estado)
+        {
+            mensagem.Revisao = estado.Revisao + 1;
+            mensagem.AtualizadoLocalUtc = DateTime.UtcNow;
         }
 
         private void MostrarVista(string vista)
@@ -493,6 +514,7 @@ namespace CorreioX
             if (!mensagem.Lida)
             {
                 mensagem.Lida = true;
+                TocarMensagem(mensagem, _estado);
                 await SalvarAsync();
                 AtualizarBloco();
                 Conta conta = ContaDaMensagem(mensagem);
@@ -529,6 +551,7 @@ namespace CorreioX
                     else
                         await Protocolos.BaixarCorpoImapAsync(conta, segredo, mensagem);
                     Classificador.Aplicar(mensagem, _estado);
+                    TocarMensagem(mensagem, _estado);
                     await SalvarAsync();
                     MostrarMensagemAberta();
                 }
@@ -586,6 +609,7 @@ namespace CorreioX
             string categoria = Classificador.Categorias[indice];
             if (categoria == _mensagemAberta.Categoria) return;
             _mensagemAberta.Categoria = categoria;
+            TocarMensagem(_mensagemAberta, _estado);
             Classificador.Aprender(_mensagemAberta, categoria, _estado);
             await SalvarAsync();
             MostrarMensagemAberta();
@@ -618,6 +642,7 @@ namespace CorreioX
         {
             if (_mensagemAberta == null) return;
             _mensagemAberta.Favorita = !_mensagemAberta.Favorita;
+            TocarMensagem(_mensagemAberta, _estado);
             await SalvarAsync();
             MostrarMensagemAberta();
         }
@@ -652,16 +677,25 @@ namespace CorreioX
                     await Protocolos.AcaoImapAsync(conta, _persistencia.LerSegredo(conta.Id),
                         m, acao, destino);
                     if (!string.IsNullOrEmpty(destino)) m.PastaServidor = destino;
-                    else _estado.Mensagens.Remove(m);
+                    else
+                    {
+                        FusaoEstado.RegistrarExclusao(_estado.MensagensExcluidas,
+                            FusaoEstado.ChaveMensagem(m), _estado.Revisao + 1);
+                        _estado.Mensagens.Remove(m);
+                    }
                 }
                 else if (conta != null && conta.ProtocoloRecebimento == "pop3")
                 {
                     // POP3: nunca apaga do servidor por padrao; so sai do espelho.
+                    FusaoEstado.RegistrarExclusao(_estado.MensagensExcluidas,
+                        FusaoEstado.ChaveMensagem(m), _estado.Revisao + 1);
                     _estado.Mensagens.Remove(m);
                     TextoAcaoLeitura.Text = "Removida so deste aparelho; no servidor POP3 continua.";
                 }
                 else
                 {
+                    FusaoEstado.RegistrarExclusao(_estado.MensagensExcluidas,
+                        FusaoEstado.ChaveMensagem(m), _estado.Revisao + 1);
                     _estado.Mensagens.Remove(m);
                 }
                 await SalvarAsync();
@@ -696,7 +730,10 @@ namespace CorreioX
             _estado.RemetentesConfiaveis.Remove(remetenteEmail);
             Classificador.AprenderSpam(_mensagemAberta, true, _estado);
             foreach (Mensagem m in _estado.Mensagens)
+            {
                 Classificador.Aplicar(m, _estado);
+                TocarMensagem(m, _estado);
+            }
             await SalvarAsync();
             MostrarMensagemAberta();
             TextoAcaoLeitura.Text = "Marcado como spam so neste aparelho. Nada foi apagado nem movido no provedor.";
@@ -711,7 +748,10 @@ namespace CorreioX
             _estado.RemetentesSpam.Remove(remetenteEmail);
             Classificador.AprenderSpam(_mensagemAberta, false, _estado);
             foreach (Mensagem m in _estado.Mensagens)
+            {
                 Classificador.Aplicar(m, _estado);
+                TocarMensagem(m, _estado);
+            }
             await SalvarAsync();
             MostrarMensagemAberta();
             TextoAcaoLeitura.Text = "Remetente marcado como confiavel neste aparelho.";
@@ -841,6 +881,7 @@ namespace CorreioX
             if (indice >= 0 && indice < _estado.Contas.Count)
                 _rascunhoAtual.ContaId = _estado.Contas[indice].Id;
             _rascunhoAtual.AtualizadoUtc = DateTime.UtcNow;
+            _rascunhoAtual.Revisao = _estado.Revisao + 1;
         }
 
         private async Task SalvarRascunhoAutomaticoAsync()
@@ -868,7 +909,11 @@ namespace CorreioX
         private async void AoDescartarRascunho(object remetente, RoutedEventArgs argumentos)
         {
             if (_rascunhoAtual != null)
+            {
+                FusaoEstado.RegistrarExclusao(_estado.RascunhosExcluidos,
+                    _rascunhoAtual.Id, _estado.Revisao + 1);
                 _estado.Rascunhos.RemoveAll(r => r.Id == _rascunhoAtual.Id);
+            }
             _rascunhoAtual = null;
             await SalvarAsync();
             AtualizarInicio();
@@ -961,8 +1006,11 @@ namespace CorreioX
                 enviada.Previa = CampoCorpo.Text.Length > 140
                     ? CampoCorpo.Text.Substring(0, 140) : CampoCorpo.Text;
                 Classificador.Aplicar(enviada, _estado);
+                TocarMensagem(enviada, _estado);
                 _estado.Mensagens.Add(enviada);
                 Consistencia.Reparar(_estado);
+                FusaoEstado.RegistrarExclusao(_estado.RascunhosExcluidos,
+                    _rascunhoAtual.Id, _estado.Revisao + 1);
                 _estado.Rascunhos.RemoveAll(r => r.Id == _rascunhoAtual.Id);
                 _rascunhoAtual = null;
                 await SalvarAsync();
@@ -1052,9 +1100,16 @@ namespace CorreioX
         private Conta LerContaDaTela(out string erro)
         {
             erro = "";
-            Conta conta = _contaEmEdicao != null
-                ? _contaEmEdicao
-                : new Conta();
+            // Editar/diagnosticar trabalha numa copia: nada muda no estado
+            // antes de salvar, e diagnostico nao altera conta configurada.
+            Conta conta = new Conta();
+            if (_contaEmEdicao != null)
+            {
+                conta.Id = _contaEmEdicao.Id;
+                conta.UltimaSincronizacaoUtc = _contaEmEdicao.UltimaSincronizacaoUtc;
+                conta.UltimoErro = _contaEmEdicao.UltimoErro;
+                conta.Revisao = _contaEmEdicao.Revisao;
+            }
             conta.Provedor = ComboProvedor.SelectedItem as string ?? "Manual";
             conta.Nome = (CampoNomeConta.Text ?? "").Trim();
             conta.Email = (CampoEmailConta.Text ?? "").Trim();
@@ -1154,13 +1209,24 @@ namespace CorreioX
                 TextoErroConta.Text = "Digite a senha de aplicativo. " + Presets.DicaSenha(conta.Provedor);
                 return;
             }
-            if (!_estado.Contas.Any(c => c.Id == conta.Id))
-                _estado.Contas.Add(conta);
+            conta.Revisao = _estado.Revisao + 1;
+            conta.AtualizadoUtc = DateTime.UtcNow;
+            _estado.Contas.RemoveAll(c => c.Id == conta.Id);
+            _estado.Contas.Add(conta);
             _persistencia.GuardarSegredo(conta.Id, segredo);
+            if (!await SalvarAsync() ||
+                !_estado.Contas.Any(c => c.Id == conta.Id))
+            {
+                // Conta continua em memoria e no cofre; nao fingir sucesso.
+                TextoErroConta.Text =
+                    "A conta ficou neste aparelho, mas o espelho nao gravou agora. " +
+                    TextoEstadoInicio.Text + " Toque em Salvar conta de novo.";
+                AtualizarInicio();
+                return;
+            }
             CampoSenhaConta.Password = "";
-            await SalvarAsync();
             TextoSegundoPlano.Text = await Sincronizacao.RegistrarTarefaAsync(_estado);
-            _contaEmEdicao = conta;
+            _contaEmEdicao = _estado.Contas.First(c => c.Id == conta.Id);
             AtualizarInicio();
             TextoEstadoInicio.Text = "Conta " + conta.Email + " salva. Sincronizando...";
             MostrarVista("inicio");
@@ -1171,12 +1237,33 @@ namespace CorreioX
         {
             if (_contaEmEdicao == null) return;
             Conta conta = _contaEmEdicao;
+            MessageDialog confirmacao = new MessageDialog(
+                "Excluir a conta " + conta.Email + " deste aparelho? " +
+                "Mensagens locais dela somem do espelho. Nada e apagado no provedor.",
+                "Excluir conta");
+            confirmacao.Commands.Add(new UICommand("Excluir"));
+            confirmacao.Commands.Add(new UICommand("Cancelar"));
+            confirmacao.DefaultCommandIndex = 1;
+            confirmacao.CancelCommandIndex = 1;
+            IUICommand escolha = await confirmacao.ShowAsync();
+            if (escolha == null || escolha.Label != "Excluir") return;
+            long revisao = _estado.Revisao + 1;
+            FusaoEstado.RegistrarExclusao(_estado.ContasExcluidas, conta.Id, revisao);
+            foreach (Mensagem m in _estado.Mensagens.Where(m => m.ContaId == conta.Id))
+                FusaoEstado.RegistrarExclusao(_estado.MensagensExcluidas,
+                    FusaoEstado.ChaveMensagem(m), revisao);
             _estado.Contas.RemoveAll(c => c.Id == conta.Id);
             _estado.Pastas.RemoveAll(p => p.ContaId == conta.Id);
             _estado.Mensagens.RemoveAll(m => m.ContaId == conta.Id);
+            if (!await SalvarAsync())
+            {
+                TextoErroConta.Text =
+                    "Nao consegui gravar a exclusao agora. " + TextoEstadoInicio.Text;
+                AtualizarInicio();
+                return;
+            }
             _persistencia.RemoverSegredo(conta.Id);
             _contaEmEdicao = null;
-            await SalvarAsync();
             AtualizarInicio();
             TextoEstadoInicio.Text = "Conta " + conta.Email +
                 " removida deste aparelho. Nada foi apagado no provedor.";
@@ -1224,6 +1311,7 @@ namespace CorreioX
         {
             if (!_carregado) return;
             _estado.Ajustes.SincronizacaoSegundoPlano = InterruptorSegundoPlano.IsOn;
+            _estado.Ajustes.Revisao = _estado.Revisao + 1;
             await SalvarAsync();
             TextoSegundoPlano.Text = await Sincronizacao.RegistrarTarefaAsync(_estado);
         }
@@ -1235,6 +1323,7 @@ namespace CorreioX
             int indice = ComboIntervaloSegundoPlano.SelectedIndex;
             if (indice < 0 || indice >= intervalos.Length) return;
             _estado.Ajustes.IntervaloSegundoPlanoMinutos = intervalos[indice];
+            _estado.Ajustes.Revisao = _estado.Revisao + 1;
             await SalvarAsync();
             TextoSegundoPlano.Text = await Sincronizacao.RegistrarTarefaAsync(_estado);
         }
@@ -1243,6 +1332,7 @@ namespace CorreioX
         {
             if (!_carregado) return;
             _estado.Ajustes.ImagensRemotas = InterruptorImagens.IsOn;
+            _estado.Ajustes.Revisao = _estado.Revisao + 1;
             await SalvarAsync();
         }
 
@@ -1250,6 +1340,7 @@ namespace CorreioX
         {
             if (!_carregado) return;
             _estado.Ajustes.Notificacoes = InterruptorNotificacoes.IsOn;
+            _estado.Ajustes.Revisao = _estado.Revisao + 1;
             await SalvarAsync();
         }
 
@@ -1262,6 +1353,7 @@ namespace CorreioX
                 return;
             }
             _estado.Ajustes.TetoPorPasta = teto;
+            _estado.Ajustes.Revisao = _estado.Revisao + 1;
             await SalvarAsync();
             TextoEstadoAjustes.Text = "Ajustes salvos neste aparelho.";
             AplicarAjustesNaTela();

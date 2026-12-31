@@ -91,6 +91,7 @@
     <Compile Include="Servicos\Classificador.cs" />
     <Compile Include="Servicos\Consistencia.cs" />
     <Compile Include="Servicos\Persistencia.cs" />
+    <Compile Include="Servicos\FusaoEstado.cs" />
     <Compile Include="Servicos\GravacaoAtomica.cs" />
     <Compile Include="Servicos\Rede.cs" />
     <Compile Include="Servicos\Sincronizacao.cs" />

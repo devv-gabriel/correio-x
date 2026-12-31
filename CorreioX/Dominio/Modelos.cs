@@ -26,6 +26,8 @@ namespace CorreioX.Dominio
         // Autenticacao somente por senha. Quando o provedor exige, e a senha
         // de aplicativo revogavel; a senha principal pode ser recusada.
         [DataMember] public DateTime UltimaSincronizacaoUtc { get; set; }
+        [DataMember] public long Revisao { get; set; }
+        [DataMember] public DateTime AtualizadoUtc { get; set; }
         [DataMember] public string UltimoErro { get; set; }
 
         public Conta()
@@ -37,6 +39,7 @@ namespace CorreioX.Dominio
             ServidorEnvio = ""; PortaEnvio = 465; TlsImplicitoEnvio = true;
             UltimoErro = "";
             UltimaSincronizacaoUtc = DateTime.MinValue;
+            AtualizadoUtc = DateTime.UtcNow;
         }
     }
 
@@ -51,6 +54,7 @@ namespace CorreioX.Dominio
         [DataMember] public int TotalServidor { get; set; }
         [DataMember] public long UidValidade { get; set; }
         [DataMember] public long MaiorUid { get; set; }
+        [DataMember] public long Revisao { get; set; }
 
         public Pasta() { ContaId = ""; NomeServidor = ""; NomeExibicao = ""; }
     }
@@ -110,6 +114,8 @@ namespace CorreioX.Dominio
         [DataMember] public string MotivosSpam { get; set; }
         [DataMember] public bool SpamLocal { get; set; }
         [DataMember] public List<Anexo> Anexos { get; set; }
+        [DataMember] public long Revisao { get; set; }
+        [DataMember] public DateTime AtualizadoLocalUtc { get; set; }
 
         public Mensagem()
         {
@@ -120,6 +126,7 @@ namespace CorreioX.Dominio
             Previa = ""; CorpoTexto = ""; CorpoHtml = "";
             Categoria = "Gerais"; MotivosSpam = ""; IdMensagem = "";
             ResponderPara = ""; CabecalhosSeguranca = ""; MotivosCategoria = "";
+            AtualizadoLocalUtc = DateTime.UtcNow;
             Anexos = new List<Anexo>();
         }
 
@@ -153,6 +160,7 @@ namespace CorreioX.Dominio
         [DataMember] public string Corpo { get; set; }
         [DataMember] public List<Anexo> Anexos { get; set; }
         [DataMember] public DateTime AtualizadoUtc { get; set; }
+        [DataMember] public long Revisao { get; set; }
 
         public Rascunho()
         {
@@ -174,6 +182,7 @@ namespace CorreioX.Dominio
         [DataMember] public int TetoPorPasta { get; set; }
         [DataMember] public bool SincronizacaoSegundoPlano { get; set; }
         [DataMember] public int IntervaloSegundoPlanoMinutos { get; set; }
+        [DataMember] public long Revisao { get; set; }
 
         public Ajustes()
         {
@@ -184,6 +193,15 @@ namespace CorreioX.Dominio
             SincronizacaoSegundoPlano = true;
             IntervaloSegundoPlanoMinutos = 30;
         }
+    }
+
+    [DataContract]
+    public sealed class ExclusaoRegistro
+    {
+        [DataMember] public string Id { get; set; }
+        [DataMember] public long Revisao { get; set; }
+        [DataMember] public DateTime ExcluidoUtc { get; set; }
+        public ExclusaoRegistro() { Id = ""; ExcluidoUtc = DateTime.UtcNow; }
     }
 
     [DataContract]
@@ -202,6 +220,12 @@ namespace CorreioX.Dominio
         [DataMember] public CorreioX.Servicos.RedeNeuralEstado RedeNeural { get; set; }
         [DataMember] public string DiagnosticoUltimaSincronizacao { get; set; }
         [DataMember] public int VersaoEstado { get; set; }
+        [DataMember] public long Revisao { get; set; }
+        [DataMember] public long RevisaoClassificador { get; set; }
+        // Lapides: exclusao explicita nao ressuscita na fusao com reserva.
+        [DataMember] public List<ExclusaoRegistro> ContasExcluidas { get; set; }
+        [DataMember] public List<ExclusaoRegistro> MensagensExcluidas { get; set; }
+        [DataMember] public List<ExclusaoRegistro> RascunhosExcluidos { get; set; }
         [DataMember] public DateTime AtualizadoUtc { get; set; }
 
         public Estado()
@@ -215,7 +239,10 @@ namespace CorreioX.Dominio
             RemetentesSpam = new List<string>();
             RemetentesConfiaveis = new List<string>();
             DiagnosticoUltimaSincronizacao = "";
-            VersaoEstado = 2;
+            VersaoEstado = 3;
+            ContasExcluidas = new List<ExclusaoRegistro>();
+            MensagensExcluidas = new List<ExclusaoRegistro>();
+            RascunhosExcluidos = new List<ExclusaoRegistro>();
             AtualizadoUtc = DateTime.UtcNow;
         }
 
@@ -229,6 +256,9 @@ namespace CorreioX.Dominio
             if (PesosAprendidos == null) PesosAprendidos = new Dictionary<string, Dictionary<string, int>>();
             if (RemetentesSpam == null) RemetentesSpam = new List<string>();
             if (RemetentesConfiaveis == null) RemetentesConfiaveis = new List<string>();
+            if (ContasExcluidas == null) ContasExcluidas = new List<ExclusaoRegistro>();
+            if (MensagensExcluidas == null) MensagensExcluidas = new List<ExclusaoRegistro>();
+            if (RascunhosExcluidos == null) RascunhosExcluidos = new List<ExclusaoRegistro>();
             foreach (Mensagem m in Mensagens) if (m.Anexos == null) m.Anexos = new List<Anexo>();
             foreach (Rascunho r in Rascunhos) if (r.Anexos == null) r.Anexos = new List<Anexo>();
             if (DiagnosticoUltimaSincronizacao == null) DiagnosticoUltimaSincronizacao = "";
