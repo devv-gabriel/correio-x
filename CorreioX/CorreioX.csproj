@@ -89,6 +89,7 @@
     <Compile Include="Dominio\Modelos.cs" />
     <Compile Include="Servicos\Mime.cs" />
     <Compile Include="Servicos\Classificador.cs" />
+    <Compile Include="Servicos\Consistencia.cs" />
     <Compile Include="Servicos\Persistencia.cs" />
     <Compile Include="Servicos\GravacaoAtomica.cs" />
     <Compile Include="Servicos\Rede.cs" />

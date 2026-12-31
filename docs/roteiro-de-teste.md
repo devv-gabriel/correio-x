@@ -1,10 +1,38 @@
-# Roteiro de teste do CorreioX 0.2.0 no Lumia
+# Roteiro de teste do CorreioX 0.2.2 no Lumia
 
 ## Antes
 
 - [ ] Conferir o SHA-256 do ZIP.
 - [ ] Compilar: `powershell -ExecutionPolicy Bypass -File .\ferramentas\compilar.ps1`
 - [ ] Instalar/atualizar: `powershell -ExecutionPolicy Bypass -File .\ferramentas\instalar-no-lumia.ps1 -Atualizar`
+
+## Regressao 0.2.2 (diagnostico certo, e-mail nao carregava)
+
+- [ ] Atualizar por cima com `-Atualizar`, sem desinstalar.
+- [ ] A mensagem de teste que aparecia so na categoria Entregas agora conta
+      em Recentes e aparece em Enviados (neste aparelho), sem duplicar.
+- [ ] Contador de Recentes/categoria/conta e o total visivel; nao lidas
+      aparecem no detalhe da conta.
+- [ ] Tocar em sincronizar mostra linha de progresso com etapa, pasta,
+      cabecalhos baixados/total, novas, ja existentes, falhas e
+      salvamento, sem travar a tela; ao terminar vira resumo com novas,
+      total visivel em Recentes e horario; conta passa a
+      "sincronizou dd/MM HH:mm".
+- [ ] Diagnostico em Ajustes: faixa consultada, cabecalhos, importadas,
+      ja existentes, visiveis e conferencia no espelho gravado batem com
+      a tela inicial.
+- [ ] Fechar e reabrir mantem mensagens e horario; sincronizar de novo
+      nao duplica e marca horario novo mesmo sem novidades.
+
+## Regressão 0.2.1 (acesso negado ao salvar)
+
+- [ ] Atualizar por cima da 0.2.0 com `-Atualizar`, sem desinstalar.
+- [ ] Conta Gmail e senha de aplicativo continuam salvas.
+- [ ] Sincronizar termina sem "acesso negado" e o indicador para.
+- [ ] Conta passa a mostrar "sincronizou dd/MM HH:mm" e as mensagens
+      recentes aparecem em Recentes e na caixa de entrada.
+- [ ] Fechar e reabrir: mensagens continuam lá (gravou de verdade).
+- [ ] Sincronizar de novo não duplica mensagens.
 
 ## Primeira abertura após atualizar da 0.1.x
 

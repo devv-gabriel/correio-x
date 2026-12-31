@@ -1,17 +1,17 @@
 {
   "format": 1,
   "restore": {
-    "C:\\Users\\santo\\Downloads\\correiox-lumia532 (3)\\correiox-lumia\\CorreioX\\CorreioX.csproj": {}
+    "C:\\Users\\santo\\correio-x\\CorreioX\\CorreioX.csproj": {}
   },
   "projects": {
-    "C:\\Users\\santo\\Downloads\\correiox-lumia532 (3)\\correiox-lumia\\CorreioX\\CorreioX.csproj": {
+    "C:\\Users\\santo\\correio-x\\CorreioX\\CorreioX.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "C:\\Users\\santo\\Downloads\\correiox-lumia532 (3)\\correiox-lumia\\CorreioX\\CorreioX.csproj",
+        "projectUniqueName": "C:\\Users\\santo\\correio-x\\CorreioX\\CorreioX.csproj",
         "projectName": "CorreioX",
-        "projectPath": "C:\\Users\\santo\\Downloads\\correiox-lumia532 (3)\\correiox-lumia\\CorreioX\\CorreioX.csproj",
+        "projectPath": "C:\\Users\\santo\\correio-x\\CorreioX\\CorreioX.csproj",
         "packagesPath": "C:\\Users\\santo\\.nuget\\packages\\",
-        "outputPath": "C:\\Users\\santo\\Downloads\\correiox-lumia532 (3)\\correiox-lumia\\CorreioX\\obj\\",
+        "outputPath": "C:\\Users\\santo\\correio-x\\CorreioX\\obj\\",
         "projectStyle": "PackageReference",
         "skipContentFileWrite": true,
         "UsingMicrosoftNETSdk": false,

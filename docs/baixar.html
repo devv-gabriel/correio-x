@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Baixar e instalar — CorreioX para Windows 10 Mobile</title>
+<meta name="description" content="Baixe o CorreioX das Releases do GitHub e instale por sideload no Windows 10 Mobile.">
+<link rel="icon" href="assets/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="64x64" href="assets/favicon-64.png">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<meta property="og:image" content="assets/social-correiox.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<a class="pular" href="#conteudo">Pular para o conteúdo</a>
+<header class="topo">
+  <div class="topo-interno">
+    <a class="marca" href="index.html">
+      <img class="logo" src="assets/logo-correiox.png" width="512" height="512" alt="Ícone do CorreioX: envelope neon arco-íris com um coração no centro, sobre fundo escuro">
+      <span><strong>CorreioX</strong><span>e-mail para Windows Phone / Windows 10 Mobile</span></span>
+    </a>
+    <nav class="principal-nav" aria-label="Navegação principal">
+      <ul>
+        <li><a href="index.html">Início</a></li>
+        <li><a href="baixar.html" aria-current="page">Baixar e instalar</a></li>
+        <li><a href="provedores.html">Provedores</a></li>
+        <li><a href="instalacao.html">Compilar</a></li>
+        <li><a href="seguranca.html">Segurança</a></li>
+        <li><a href="privacidade.html">Privacidade</a></li>
+        <li><a href="termos.html">Termos</a></li>
+        <li><a href="roteiro.html">Roteiro</a></li>
+        <li><a href="https://github.com/devv-gabriel/correio-x" rel="noopener">GitHub do projeto</a></li>
+        <li><a href="https://github.com/devv-gabriel/correio-x/releases" rel="noopener">Releases</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+<main class="principal" id="conteudo">
+
+<h1>Baixar e instalar</h1>
+<p class="intro">Os binários prontos do CorreioX ficam nas
+<a href="https://github.com/devv-gabriel/correio-x/releases" rel="noopener">Releases do repositório no GitHub</a>, quando
+publicados por Gabriel. Se ainda não houver release, ou se você preferir conferir
+tudo, <a href="instalacao.html">compile a partir do código-fonte</a>.</p>
+<div class="botoes">
+  <a class="botao" href="https://github.com/devv-gabriel/correio-x/releases" rel="noopener">Ir para as Releases no GitHub</a>
+  <a class="botao secundario" href="https://github.com/devv-gabriel/correio-x" rel="noopener">Abrir o repositório do projeto</a>
+</div>
+<p>Código-fonte:</p>
+<pre><code>git clone https://github.com/devv-gabriel/correio-x.git</code></pre>
+
+<div class="aviso">
+<p><strong>Leia antes de instalar.</strong> O CorreioX não está em loja e não tem
+assinatura de loja. O pacote de sideload é assinado com um certificado próprio de
+teste do Gabriel. Para instalar, o Windows 10 Mobile precisa estar em modo de
+desenvolvedor e você precisa confiar manualmente nesse certificado. Não é
+instalação com um toque, e ninguém deve pedir sua senha, PIN de pareamento ou
+senha de aplicativo em chat, site ou e-mail.</p>
+</div>
+
+<h2>O que baixar</h2>
+<p>Na Release, baixe o ZIP ARM da versão desejada, por exemplo
+<code>CorreioX-v0.2.2.0-ARM.zip</code>. Dentro dele devem estar:</p>
+<ul>
+<li><code>CorreioX_0.2.2.0_ARM.appx</code> — o aplicativo;</li>
+<li><code>Dependencies\ARM\*.appx</code> — dependências ARM geradas junto
+(.NET Native/VCLibs, conforme a compilação);</li>
+<li><code>CorreioX.cer</code> — somente o certificado <strong>público</strong>;</li>
+<li><code>SHA256SUMS</code> — hashes para conferir os arquivos;</li>
+<li><code>LEIA-ME.txt</code> ou notas equivalentes, quando incluídos.</li>
+</ul>
+<p>Se o ZIP contiver <code>.pfx</code>, senha de certificado ou dados pessoais,
+não instale e avise o mantenedor: isso nunca deve ser publicado.</p>
+
+<h2>Conferir o download</h2>
+<p>No Windows, abra o PowerShell na pasta do download e confira o ZIP e, depois de
+extrair, os arquivos listados em <code>SHA256SUMS</code>:</p>
+<pre><code>Get-FileHash .\CorreioX-v0.2.2.0-ARM.zip -Algorithm SHA256
+Get-Content .\SHA256SUMS</code></pre>
+<p>O hash calculado precisa ser igual ao publicado na Release. Se diferir, apague
+o download e baixe de novo somente da Release oficial do repositório.</p>
+
+<h2>Preparar o aparelho</h2>
+<ol>
+<li>Use um aparelho com Windows 10 Mobile build 14393 ou mais novo. O pacote é
+ARM; não serve para Windows Phone 8.1 nem para PC x86/x64.</li>
+<li>Carregue a bateria, desbloqueie a tela e mantenha um PIN forte.</li>
+<li>No aparelho: <strong>Configurações → Atualização e segurança → Para
+desenvolvedores</strong>. Ative <strong>Modo de desenvolvedor</strong> e
+<strong>Descoberta de dispositivo</strong>. Os nomes podem variar um pouco por
+build/idioma.</li>
+<li>Para Device Portal ou Wi-Fi, ative também <strong>Portal do dispositivo</strong>
+e autenticação, somente na sua rede. Desligue depois se não for usar.</li>
+</ol>
+
+<h2>Instalar o certificado público</h2>
+<p>Baixe somente da Release oficial e confira o hash antes. O
+<code>WinAppDeployCmd</code> instala o <code>.appx</code>, mas <strong>não instala
+o certificado</strong>: o aparelho precisa estar em modo de desenvolvedor ou já
+confiar no certificado.</p>
+<ol>
+<li>Extraia o ZIP no PC.</li>
+<li>Abra o Device Portal do aparelho e, em <strong>Apps manager / Gerenciador de
+aplicativos</strong>, use <strong>Install Certificate</strong> para enviar
+<code>CorreioX.cer</code>; ou, na tela de implantação, selecione o
+<code>.appx</code> e o <code>.cer</code> quando o portal pedir.</li>
+<li>Confira se o certificado é do editor esperado e só confirme se você baixou da
+Release oficial e o hash bateu.</li>
+</ol>
+<p>Confiar num certificado de teste significa aceitar pacotes assinados por aquela
+chave. Faça isso só para este projeto, baixado do repositório oficial. Se um dia
+parar de usar, remova o aplicativo e, se souber onde ele foi instalado, o
+certificado correspondente.</p>
+
+<h2>Instalar por USB com WinAppDeployCmd</h2>
+<p>Requer um PC com Windows e o Windows 10 SDK, que traz o
+<code>WinAppDeployCmd.exe</code>. Conecte o Lumia por cabo de dados, desbloqueie a
+tela e, na pasta extraída, rode no PowerShell ou Prompt de Comando:</p>
+<pre><code>&amp; "C:\Program Files (x86)\Windows Kits\10\bin\x86\WinAppDeployCmd.exe" devices
+&amp; "C:\Program Files (x86)\Windows Kits\10\bin\x86\WinAppDeployCmd.exe" install -file .\CorreioX_0.2.2.0_ARM.appx -ip 127.0.0.1 -dependency .\Dependencies\ARM\Microsoft.NET.Native.Framework.1.7.appx .\Dependencies\ARM\Microsoft.NET.Native.Runtime.1.7.appx .\Dependencies\ARM\Microsoft.VCLibs.ARM.14.00.appx</code></pre>
+<p>Os nomes exatos das dependências são os que vierem dentro do ZIP; ajuste a lista
+para os arquivos reais da pasta <code>Dependencies\ARM</code>. Se não houver
+dependência no ZIP, omita <code>-dependency</code>.</p>
+
+<h2>Instalar por Wi-Fi</h2>
+<p>PC e Lumia na mesma rede local confiável, descoberta de dispositivo ligada.
+No Lumia, toque em <strong>Parear</strong> para ver o código; digite esse código
+somente no seu PC:</p>
+<pre><code>&amp; "C:\Program Files (x86)\Windows Kits\10\bin\x86\WinAppDeployCmd.exe" install -file .\CorreioX_0.2.2.0_ARM.appx -ip IP_DO_LUMIA -pin CODIGO_DO_APARELHO -dependency .\Dependencies\ARM\*.appx</code></pre>
+<p>Se o comando não aceitar curinga nas dependências na sua versão do SDK, liste
+cada arquivo de dependência separadamente, como no exemplo USB.</p>
+
+<h2>Instalar pelo Device Portal</h2>
+<ol>
+<li>Com modo de desenvolvedor, descoberta e portal ligados, conecte por USB e abra
+no PC <code>http://127.0.0.1:10080</code>; ou, na mesma rede, abra o endereço
+HTTPS mostrado no aparelho.</li>
+<li>Digite o código de pareamento mostrado no Lumia somente nessa página local.</li>
+<li>Em <strong>Apps manager</strong>, escolha implantar aplicativo, selecione o
+<code>.appx</code>, o <code>.cer</code> e as dependências ARM, e confirme.</li>
+<li>Se o navegador bloquear o portal antigo por segurança, prefira USB com
+WinAppDeployCmd. Não desative proteções do navegador para redes que você não
+controla.</li>
+</ol>
+
+<h2>Atualizar sem perder dados</h2>
+<p>Baixe a Release nova, confira o hash e instale por cima, sem desinstalar. Com
+WinAppDeployCmd, troque <code>install</code> por <code>update</code>:</p>
+<pre><code>&amp; "C:\Program Files (x86)\Windows Kits\10\bin\x86\WinAppDeployCmd.exe" update -file .\CorreioX_0.2.2.0_ARM.appx -ip 127.0.0.1 -dependency .\Dependencies\ARM\Microsoft.NET.Native.Framework.1.7.appx .\Dependencies\ARM\Microsoft.NET.Native.Runtime.1.7.appx .\Dependencies\ARM\Microsoft.VCLibs.ARM.14.00.appx</code></pre>
+<p>Atualizar por cima preserva conta, senha no cofre do Windows e espelho local
+quando identidade e editor do pacote continuam os mesmos. Desinstalar antes apaga
+os dados locais do aplicativo.</p>
+
+<h2>Desinstalar</h2>
+<p>Na lista de aplicativos do Windows 10 Mobile, toque e segure <strong>CorreioX</strong>
+e escolha desinstalar. Isso remove o aplicativo e seus dados locais; não apaga
+e-mails no provedor. Senhas de aplicativo continuam existindo no provedor até você
+revogá-las lá.</p>
+
+<h2>Se falhar</h2>
+<table>
+<caption>Erros comuns de sideload</caption>
+<tr><th>Sintoma</th><th>O que conferir</th></tr>
+<tr><td>Certificado não confiável / editor não confiável</td><td>Baixou da Release oficial? Hash bateu? Instalou o <code>.cer</code> público da mesma Release? Modo de desenvolvedor ligado? Não use certificado de outra origem.</td></tr>
+<tr><td>Pacote já existe</td><td>Use <code>update</code> em vez de <code>install</code>, sem desinstalar, para preservar dados.</td></tr>
+<tr><td>Identidade/editor diferente</td><td>O pacote novo foi assinado com outra chave ou identidade. Não force: avise o mantenedor. Trocar editor pode exigir desinstalar e perder dados locais.</td></tr>
+<tr><td>Dependência ausente ou arquitetura errada</td><td>Use o ZIP ARM completo e inclua todas as dependências de <code>Dependencies\ARM</code>. Pacote x86/x64 não instala no Lumia ARM.</td></tr>
+<tr><td>Aparelho não aparece / conexão recusada</td><td>Cabo de dados, tela desbloqueada, modo de desenvolvedor, descoberta ligada, mesmo Wi-Fi no método sem fio e serviço IP-over-USB do SDK. Rode <code>WinAppDeployCmd devices</code> e anote a mensagem exata.</td></tr>
+<tr><td>PIN recusado</td><td>Gere um novo código em Parear e digite só no seu PC/portal local. Nunca envie o PIN para ninguém.</td></tr>
+</table>
+
+<h2>Fontes oficiais</h2>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/previous-versions/windows/apps/mt203806(v=vs.140)?redirectedfrom=MSDN" rel="noopener">Microsoft — WinAppDeployCmd para Windows 10 Mobile</a></li>
+<li><a href="https://learn.microsoft.com/en-us/windows/advanced-settings/device-portal" rel="noopener">Microsoft — Windows Device Portal</a></li>
+<li><a href="https://learn.microsoft.com/en-us/windows/msix/package/sign-msix-package-guide" rel="noopener">Microsoft — assinatura de pacote e certificado autoassinado</a></li>
+</ul>
+
+</main>
+<footer class="rodape">
+  <div class="rodape-interno">
+    <nav aria-label="Navegação do rodapé">
+      <ul>
+        <li><a href="index.html">Início</a></li>
+        <li><a href="baixar.html">Baixar e instalar</a></li>
+        <li><a href="publicar-binarios.html">Publicar binários</a></li>
+        <li><a href="provedores.html">Provedores</a></li>
+        <li><a href="instalacao.html">Compilar</a></li>
+        <li><a href="seguranca.html">Segurança</a></li>
+        <li><a href="privacidade.html">Privacidade</a></li>
+        <li><a href="termos.html">Termos</a></li>
+        <li><a href="roteiro.html">Roteiro</a></li>
+        <li><a href="https://github.com/devv-gabriel/correio-x" rel="noopener">GitHub do projeto</a></li>
+        <li><a href="https://github.com/devv-gabriel/correio-x/releases" rel="noopener">Releases</a></li>
+      </ul>
+    </nav>
+    <div class="cartao codigo-fonte">
+      <p><strong>Código-fonte e binários:</strong>
+      <a href="https://github.com/devv-gabriel/correio-x" rel="noopener">repositório do CorreioX no GitHub</a> ·
+      <a href="https://github.com/devv-gabriel/correio-x/releases" rel="noopener">Releases (binários para sideload, quando publicados)</a> ·
+      <a href="baixar.html">como baixar e instalar</a></p>
+      <p>Clonar o código-fonte:</p>
+      <pre><code>git clone https://github.com/devv-gabriel/correio-x.git</code></pre>
+    </div>
+    <p>CorreioX é um projeto pessoal e comunitário de Gabriel Santos, desenvolvedor
+    sozinho e independente, publicado sob a licença GNU GPL v3. Não é um produto
+    comercial, não está em loja de aplicativos e não tem relação com a Microsoft
+    nem com os provedores de e-mail citados. Windows, Windows Phone e Windows 10
+    Mobile são marcas de seus respectivos donos.</p>
+    <p>Este site é estático: sem rastreadores, sem telemetria e sem requisições
+    externas além dos links que você clicar (GitHub/Releases).</p>
+  </div>
+</footer>
+</body>
+</html>

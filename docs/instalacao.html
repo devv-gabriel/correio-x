@@ -24,22 +24,29 @@
     <nav class="principal-nav" aria-label="Navegação principal">
       <ul>
         <li><a href="index.html">Início</a></li>
+        <li><a href="baixar.html">Baixar e instalar</a></li>
         <li><a href="provedores.html">Provedores</a></li>
-        <li><a href="instalacao.html" aria-current="page">Instalação</a></li>
+        <li><a href="instalacao.html" aria-current="page">Compilar</a></li>
         <li><a href="seguranca.html">Segurança</a></li>
         <li><a href="privacidade.html">Privacidade</a></li>
         <li><a href="termos.html">Termos</a></li>
         <li><a href="roteiro.html">Roteiro</a></li>
+        <li><a href="https://github.com/devv-gabriel/correio-x" rel="noopener">GitHub do projeto</a></li>
+        <li><a href="https://github.com/devv-gabriel/correio-x/releases" rel="noopener">Releases</a></li>
       </ul>
     </nav>
   </div>
 </header>
 <main class="principal" id="conteudo">
-<h1>Instalação</h1>
-<p class="intro">Não há loja nem instalador oficial. O CorreioX é instalado
-por você, a partir do código-fonte, no seu próprio aparelho. Isso exige um
-computador com Windows e alguma paciência — e é também a garantia de que o
-que roda no aparelho é o código que você pode ler.</p>
+<h1>Compilar e instalar a partir do código-fonte</h1>
+<p class="intro">Não há loja. Você pode <a href="baixar.html">baixar o binário da
+Release e fazer sideload</a> ou compilar a partir do código-fonte no seu próprio
+aparelho. Compilar exige um computador com Windows e alguma paciência — e é também
+a garantia de que o que roda no aparelho é o código que você pode ler.</p>
+<p>Repositório: <a href="https://github.com/devv-gabriel/correio-x" rel="noopener">github.com/devv-gabriel/correio-x</a> ·
+Binários: <a href="https://github.com/devv-gabriel/correio-x/releases" rel="noopener">Releases</a> (quando publicados por Gabriel).</p>
+<pre><code>git clone https://github.com/devv-gabriel/correio-x.git
+cd correio-x</code></pre>
 
 <div class="aviso">
   <p><strong>Antes de começar:</strong> o Windows 10 Mobile está fora de
@@ -54,7 +61,7 @@ que roda no aparelho é o código que você pode ler.</p>
   <li>Um aparelho com Windows 10 Mobile funcionando.</li>
   <li>Um computador com Windows e as ferramentas de compilação de aplicativos
   UWP em C# (Visual Studio ou Build Tools) com um SDK do Windows 10.</li>
-  <li>O código-fonte do CorreioX, obtido do repositório do projeto.</li>
+  <li>O código-fonte do CorreioX, clonado de <a href="https://github.com/devv-gabriel/correio-x" rel="noopener">github.com/devv-gabriel/correio-x</a>.</li>
   <li>Internet na primeira compilação, para restaurar pacotes.</li>
 </ul>
 
@@ -82,7 +89,7 @@ funcionou” não ajuda ninguém a corrigir, mas a mensagem exata ajuda.</p>
 <h2>O que não existe</h2>
 <ul>
   <li>Não há publicação em loja de aplicativos, nem promessa de que haverá.</li>
-  <li>Não há instalador de um clique nem atualização automática.</li>
+  <li>Não há instalador de um clique nem atualização automática. Mesmo com binário pronto, o Windows pode exigir modo de desenvolvedor e confiança manual no certificado de teste.</li>
   <li>Não há suporte comercial. Relatos de erro honestos e bem descritos são
   bem-vindos; exigências de prazo, não — sou uma pessoa só.</li>
 </ul>
@@ -98,21 +105,33 @@ num sistema fora de suporte, nenhuma migração é garantida.</p>
     <nav aria-label="Navegação do rodapé">
       <ul>
         <li><a href="index.html">Início</a></li>
+        <li><a href="baixar.html">Baixar e instalar</a></li>
+        <li><a href="publicar-binarios.html">Publicar binários</a></li>
         <li><a href="provedores.html">Provedores</a></li>
-        <li><a href="instalacao.html">Instalação</a></li>
+        <li><a href="instalacao.html">Compilar</a></li>
         <li><a href="seguranca.html">Segurança</a></li>
         <li><a href="privacidade.html">Privacidade</a></li>
         <li><a href="termos.html">Termos</a></li>
         <li><a href="roteiro.html">Roteiro</a></li>
+        <li><a href="https://github.com/devv-gabriel/correio-x" rel="noopener">GitHub do projeto</a></li>
+        <li><a href="https://github.com/devv-gabriel/correio-x/releases" rel="noopener">Releases</a></li>
       </ul>
     </nav>
+    <div class="cartao codigo-fonte">
+      <p><strong>Código-fonte e binários:</strong>
+      <a href="https://github.com/devv-gabriel/correio-x" rel="noopener">repositório do CorreioX no GitHub</a> ·
+      <a href="https://github.com/devv-gabriel/correio-x/releases" rel="noopener">Releases (binários para sideload, quando publicados)</a> ·
+      <a href="baixar.html">como baixar e instalar</a></p>
+      <p>Clonar o código-fonte:</p>
+      <pre><code>git clone https://github.com/devv-gabriel/correio-x.git</code></pre>
+    </div>
     <p>CorreioX é um projeto pessoal e comunitário de Gabriel Santos, desenvolvedor
     sozinho e independente, publicado sob a licença GNU GPL v3. Não é um produto
     comercial, não está em loja de aplicativos e não tem relação com a Microsoft
     nem com os provedores de e-mail citados. Windows, Windows Phone e Windows 10
     Mobile são marcas de seus respectivos donos.</p>
     <p>Este site é estático: sem rastreadores, sem telemetria e sem requisições
-    a serviços externos.</p>
+    externas além dos links que você clicar (GitHub/Releases).</p>
   </div>
 </footer>
 </body>

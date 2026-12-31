@@ -1,8 +1,8 @@
 {
   "version": 2,
-  "dgSpecHash": "XolmvWCq03Q=",
+  "dgSpecHash": "g3i6TB1OVbU=",
   "success": true,
-  "projectFilePath": "C:\\Users\\santo\\Downloads\\correiox-lumia532 (3)\\correiox-lumia\\CorreioX\\CorreioX.csproj",
+  "projectFilePath": "C:\\Users\\santo\\correio-x\\CorreioX\\CorreioX.csproj",
   "expectedPackageFiles": [
     "C:\\Program Files (x86)\\Microsoft SDKs\\UWPNuGetPackages\\microsoft.csharp\\4.0.1\\microsoft.csharp.4.0.1.nupkg.sha512",
     "C:\\Program Files (x86)\\Microsoft SDKs\\UWPNuGetPackages\\microsoft.net.native.compiler\\1.7.6\\microsoft.net.native.compiler.1.7.6.nupkg.sha512",

@@ -46,6 +46,7 @@ namespace CorreioX
         private Estado _estado = new Estado();
         private bool _carregado;
         private bool _sincronizando;
+        private bool _sincronizarNovamente;
         private string _filtroTipo = "pasta";
         private string _filtroContaId = "";
         private string _filtroChave = "INBOX";
@@ -91,6 +92,7 @@ namespace CorreioX
                 Estado recarregado = await _persistencia.CarregarAsync();
                 recarregado.GarantirListas();
                 Sincronizacao.LimparDemonstracao(recarregado);
+                Consistencia.Reparar(recarregado);
                 if (recarregado.AtualizadoUtc > _estado.AtualizadoUtc)
                 {
                     _estado = recarregado;
@@ -123,7 +125,8 @@ namespace CorreioX
                 _estado = await _persistencia.CarregarAsync();
                 _estado.GarantirListas();
                 int demonstracaoRemovida = Sincronizacao.LimparDemonstracao(_estado);
-                if (demonstracaoRemovida > 0) await SalvarAsync();
+                int reparos = Consistencia.Reparar(_estado);
+                if (demonstracaoRemovida > 0 || reparos > 0) await SalvarAsync();
                 AplicarAjustesNaTela();
                 AtualizarInicio();
                 MostrarVista("inicio");
@@ -169,9 +172,10 @@ namespace CorreioX
 
         // ---------------- inicio / navegacao ----------------
 
-        private int ContarNaoLidas(Func<Mensagem, bool> filtro)
+        private string DetalheNaoLidas(string tipo, string contaId, string chave)
         {
-            return _estado.Mensagens.Count(m => !m.Lida && filtro(m));
+            int naoLidas = Consistencia.NaoLidasVisiveis(_estado, tipo, contaId, chave);
+            return naoLidas > 0 ? " - " + naoLidas + " nao lida(s)" : "";
         }
 
         private void AtualizarInicio()
@@ -185,8 +189,9 @@ namespace CorreioX
                     Detalhe = conta.Provedor + " - " + conta.ProtocoloRecebimento.ToUpperInvariant() +
                         (conta.UltimaSincronizacaoUtc == DateTime.MinValue
                             ? " - nunca sincronizou"
-                            : " - sincronizou " + conta.UltimaSincronizacaoUtc.ToLocalTime().ToString("dd/MM HH:mm")),
-                    Contador = ContarNaoLidas(m => m.ContaId == conta.Id).ToString(),
+                            : " - sincronizou " + conta.UltimaSincronizacaoUtc.ToLocalTime().ToString("dd/MM HH:mm")) +
+                        DetalheNaoLidas("conta", conta.Id, "INBOX"),
+                    Contador = Consistencia.TotalVisivel(_estado, "conta", conta.Id, "INBOX").ToString(),
                     Tipo = "conta", ContaId = conta.Id, Chave = "INBOX"
                 });
                 foreach (Pasta pasta in _estado.Pastas.Where(p => p.ContaId == conta.Id))
@@ -195,8 +200,8 @@ namespace CorreioX
                     {
                         Titulo = "    " + pasta.NomeExibicao,
                         Detalhe = conta.Email,
-                        Contador = ContarNaoLidas(m => m.ContaId == conta.Id &&
-                            m.PastaServidor == pasta.NomeServidor).ToString(),
+                        Contador = Consistencia.TotalVisivel(_estado, "pasta", conta.Id,
+                            pasta.NomeServidor).ToString(),
                         Tipo = "pasta", ContaId = conta.Id, Chave = pasta.NomeServidor
                     });
                 }
@@ -204,13 +209,13 @@ namespace CorreioX
             itens.Add(new ItemNavegacao
             {
                 Titulo = "Recentes", Detalhe = "Todas as contas, neste aparelho",
-                Contador = ContarNaoLidas(m => true).ToString(),
+                Contador = Consistencia.TotalVisivel(_estado, "recentes", "", "").ToString(),
                 Tipo = "recentes", ContaId = "", Chave = ""
             });
             itens.Add(new ItemNavegacao
             {
                 Titulo = "Favoritas", Detalhe = "Marcadas por voce",
-                Contador = _estado.Mensagens.Count(m => m.Favorita).ToString(),
+                Contador = Consistencia.TotalVisivel(_estado, "favoritas", "", "").ToString(),
                 Tipo = "favoritas", ContaId = "", Chave = ""
             });
             foreach (string categoria in Classificador.Categorias)
@@ -219,14 +224,14 @@ namespace CorreioX
                 {
                     Titulo = NomeCategoria(categoria),
                     Detalhe = "Categoria local",
-                    Contador = ContarNaoLidas(m => m.Categoria == categoria && !m.SpamLocal).ToString(),
+                    Contador = Consistencia.TotalVisivel(_estado, "categoria", "", categoria).ToString(),
                     Tipo = "categoria", ContaId = "", Chave = categoria
                 });
             }
             itens.Add(new ItemNavegacao
             {
                 Titulo = "Spam local", Detalhe = "So neste aparelho; nada apagado no servidor",
-                Contador = ContarNaoLidas(m => m.SpamLocal).ToString(),
+                Contador = Consistencia.TotalVisivel(_estado, "spam", "", "").ToString(),
                 Tipo = "spam", ContaId = "", Chave = ""
             });
             itens.Add(new ItemNavegacao
@@ -272,58 +277,31 @@ namespace CorreioX
 
         private List<Mensagem> MensagensDoFiltro()
         {
-            IEnumerable<Mensagem> consulta;
-            switch (_filtroTipo)
+            if (_filtroTipo == "rascunhos")
             {
-                case "categoria":
-                    consulta = _estado.Mensagens.Where(m => m.Categoria == _filtroChave && !m.SpamLocal);
-                    break;
-                case "spam":
-                    consulta = _estado.Mensagens.Where(m => m.SpamLocal);
-                    break;
-                case "favoritas":
-                    consulta = _estado.Mensagens.Where(m => m.Favorita);
-                    break;
-                case "recentes":
-                    consulta = _estado.Mensagens.Where(m => !m.SpamLocal);
-                    break;
-                case "rascunhos":
-                    return _estado.Rascunhos.OrderByDescending(r => r.AtualizadoUtc)
-                        .Select(r => new Mensagem
-                        {
-                            IdLocal = r.Id,
-                            ContaId = r.ContaId,
-                            Remetente = string.IsNullOrEmpty(r.Para) ? "(sem destinatario)" : r.Para,
-                            Assunto = string.IsNullOrEmpty(r.Assunto) ? "(sem assunto)" : r.Assunto,
-                            Previa = r.Corpo,
-                            DataUtc = r.AtualizadoUtc,
-                            Lida = true,
-                            Categoria = "Rascunho"
-                        }).ToList();
-                default:
-                    consulta = _estado.Mensagens.Where(m => m.ContaId == _filtroContaId &&
-                        m.PastaServidor == _filtroChave);
-                    break;
+                return _estado.Rascunhos.OrderByDescending(r => r.AtualizadoUtc)
+                    .Select(r => new Mensagem
+                    {
+                        IdLocal = r.Id,
+                        ContaId = r.ContaId,
+                        Remetente = string.IsNullOrEmpty(r.Para) ? "(sem destinatario)" : r.Para,
+                        Assunto = string.IsNullOrEmpty(r.Assunto) ? "(sem assunto)" : r.Assunto,
+                        Previa = r.Corpo,
+                        DataUtc = r.AtualizadoUtc,
+                        Lida = true,
+                        Categoria = "Rascunho"
+                    }).ToList();
             }
+            List<Mensagem> visiveis = Consistencia.Visiveis(
+                _estado, _filtroTipo, _filtroContaId, _filtroChave);
             string busca = Classificador.Normalizar(CampoBusca.Text ?? "");
             if (busca.Length > 0)
             {
-                consulta = consulta.Where(m => Classificador.Normalizar(
+                visiveis = visiveis.Where(m => Classificador.Normalizar(
                     m.Remetente + " " + m.RemetenteEmail + " " + m.Assunto + " " +
-                    m.Previa + " " + m.CorpoTexto).Contains(busca));
+                    m.Previa + " " + m.CorpoTexto).Contains(busca)).ToList();
             }
-            List<Mensagem> ordenadas = consulta.OrderByDescending(m => m.DataUtc).ToList();
-            if (_filtroTipo == "recentes" || _filtroTipo == "categoria" ||
-                _filtroTipo == "favoritas" || _filtroTipo == "spam")
-            {
-                HashSet<string> vistos = new HashSet<string>();
-                ordenadas = ordenadas.Where(m =>
-                {
-                    if (string.IsNullOrEmpty(m.IdMensagem)) return true;
-                    return vistos.Add(m.ContaId + "|" + m.IdMensagem);
-                }).ToList();
-            }
-            return ordenadas.Take(300).ToList();
+            return visiveis.Take(300).ToList();
         }
 
         private void AtualizarLista()
@@ -396,7 +374,18 @@ namespace CorreioX
 
         private async Task SincronizarAsync(bool manual)
         {
-            if (_sincronizando) return;
+            if (_sincronizando)
+            {
+                // Toque manual durante sincronizacao automatica nao some:
+                // roda de novo assim que a atual terminar.
+                if (manual)
+                {
+                    _sincronizarNovamente = true;
+                    TextoEstadoInicio.Text =
+                        "Ja estou sincronizando; ao terminar, sincronizo de novo.";
+                }
+                return;
+            }
             if (_estado.Contas.Count == 0)
             {
                 if (manual)
@@ -404,6 +393,9 @@ namespace CorreioX
                 return;
             }
             _sincronizando = true;
+            PainelProgressoSincronizacao.Visibility = Visibility.Visible;
+            TextoProgressoSincronizacao.Text = "Sincronizando: preparando...";
+            BarraProgressoSincronizacao.Value = 0;
             AnelProgresso.IsActive = true;
             AnelProgresso.Visibility = Visibility.Visible;
             BotaoSincronizar.IsEnabled = false;
@@ -412,12 +404,26 @@ namespace CorreioX
             try
             {
                 importacao = await Sincronizacao.SincronizarTodasAsync(
-                    _estado, _persistencia, false, null);
+                    _estado, _persistencia, false, null, prog =>
+                    {
+                        // Numeros reais, sem travar a tela: so atualiza o texto.
+                        string texto = prog.Texto();
+                        double fracao = prog.ABaixar > 0
+                            ? Math.Min(1.0, (double)prog.Baixados / prog.ABaixar) : 0;
+                        var ignorado = Dispatcher.RunAsync(
+                            Windows.UI.Core.CoreDispatcherPriority.Normal, () =>
+                            {
+                                TextoProgressoSincronizacao.Text = texto;
+                                BarraProgressoSincronizacao.Value = fracao;
+                            });
+                    });
             }
             catch (Exception excecao)
             {
                 TextoEstadoInicio.Text = "Sincronizacao falhou: " + MensagemErro(excecao) +
                     " O espelho local continua aqui.";
+                TextoProgressoSincronizacao.Text =
+                    "Sincronizacao falhou: " + MensagemErro(excecao);
             }
             finally
             {
@@ -426,10 +432,27 @@ namespace CorreioX
                 AnelProgresso.Visibility = Visibility.Collapsed;
                 BotaoSincronizar.IsEnabled = true;
             }
+            Consistencia.Reparar(_estado);
             AtualizarInicio();
             if (VistaLista.Visibility == Visibility.Visible) AtualizarLista();
+            if (_sincronizarNovamente)
+            {
+                _sincronizarNovamente = false;
+                await SincronizarAsync(true);
+                return;
+            }
             if (importacao != null)
             {
+                BarraProgressoSincronizacao.Value = 1;
+                TextoProgressoSincronizacao.Text = importacao.Avisos.Count > 0
+                    ? "Terminou com aviso: " + importacao.Novas + " nova(s), " +
+                      importacao.JaExistentes + " ja existente(s), total visivel em Recentes " +
+                      Consistencia.TotalVisivel(_estado, "recentes", "", "") +
+                      " as " + DateTime.Now.ToString("HH:mm") + "."
+                    : "Sincronizado as " + DateTime.Now.ToString("HH:mm") + ": " +
+                      importacao.Novas + " nova(s), " + importacao.JaExistentes +
+                      " ja existente(s), total visivel em Recentes " +
+                      Consistencia.TotalVisivel(_estado, "recentes", "", "") + ".";
                 if (importacao.Avisos.Count > 0)
                     TextoEstadoInicio.Text = string.Join("\n", importacao.Avisos.ToArray()) +
                         "\n" + importacao.Diagnostico;
@@ -437,6 +460,9 @@ namespace CorreioX
                     TextoEstadoInicio.Text = (importacao.Novas == 0
                         ? "Sincronizado. Nenhuma mensagem nova. "
                         : "Sincronizado. " + importacao.Novas + " mensagem(ns) nova(s). ") +
+                        "Total visivel em Recentes: " +
+                        Consistencia.TotalVisivel(_estado, "recentes", "", "") +
+                        " as " + DateTime.Now.ToString("HH:mm") + ".\n" +
                         importacao.Diagnostico;
             }
         }
@@ -923,7 +949,7 @@ namespace CorreioX
 
                 Mensagem enviada = new Mensagem();
                 enviada.ContaId = conta.Id;
-                enviada.PastaServidor = "Enviados locais";
+                enviada.PastaServidor = Consistencia.PastaEnviadosLocais;
                 enviada.Remetente = conta.Nome;
                 enviada.RemetenteEmail = conta.Email;
                 enviada.Destinatarios = CampoPara.Text;
@@ -936,6 +962,7 @@ namespace CorreioX
                     ? CampoCorpo.Text.Substring(0, 140) : CampoCorpo.Text;
                 Classificador.Aplicar(enviada, _estado);
                 _estado.Mensagens.Add(enviada);
+                Consistencia.Reparar(_estado);
                 _estado.Rascunhos.RemoveAll(r => r.Id == _rascunhoAtual.Id);
                 _rascunhoAtual = null;
                 await SalvarAsync();

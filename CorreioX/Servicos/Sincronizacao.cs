@@ -33,14 +33,19 @@ namespace CorreioX.Servicos
 
         public static async Task<ResultadoImportacao> SincronizarTodasAsync(
             Estado estado, Persistencia persistencia, bool segundoPlano,
-            CancellationToken? cancelamento)
+            CancellationToken? cancelamento,
+            Action<ProgressoSincronizacao> progresso = null)
         {
             ResultadoImportacao importacao = new ResultadoImportacao();
-            if (!await Trava.WaitAsync(0))
+            // Espera a sincronizacao em andamento em vez de ignorar o toque:
+            // ignorar em silencio era parte do "diagnostico certo, nada carrega".
+            if (!await Trava.WaitAsync(TimeSpan.FromSeconds(120)))
             {
-                importacao.Avisos.Add("Ja ha uma sincronizacao em andamento; esta foi ignorada.");
+                importacao.Avisos.Add("Outra sincronizacao nao terminou em 2 minutos; " +
+                    "toque em sincronizar de novo.");
                 return importacao;
             }
+            Consistencia.Reparar(estado);
             try
             {
                 List<string> diagnosticos = new List<string>();
@@ -80,11 +85,17 @@ namespace CorreioX.Servicos
                         int teto = segundoPlano
                             ? Math.Min(20, estado.Ajustes.TetoPorPasta)
                             : estado.Ajustes.TetoPorPasta;
+                        ProgressoSincronizacao ultimoProg = null;
+                        Action<ProgressoSincronizacao> repassar = prog =>
+                        {
+                            ultimoProg = prog;
+                            if (progresso != null) progresso(prog);
+                        };
                         ResultadoSincronizacao resultado =
                             conta.ProtocoloRecebimento == "pop3"
-                                ? await Protocolos.SincronizarPop3Async(conta, segredo, teto)
+                                ? await Protocolos.SincronizarPop3Async(conta, segredo, teto, repassar)
                                 : await Protocolos.SincronizarImapAsync(conta, segredo, teto,
-                                    conhecidas, segundoPlano, cancelamento);
+                                    conhecidas, segundoPlano, cancelamento, repassar);
 
                         // Pastas: preserva MaiorUid/UIDVALIDITY conhecidos.
                         foreach (Pasta novaPasta in resultado.Pastas)
@@ -97,7 +108,8 @@ namespace CorreioX.Servicos
                         }
                         if (!segundoPlano)
                         {
-                            estado.Pastas.RemoveAll(p => p.ContaId == conta.Id);
+                            estado.Pastas.RemoveAll(p => p.ContaId == conta.Id &&
+                                !p.SomenteLocal);
                             estado.Pastas.AddRange(resultado.Pastas);
                         }
                         else
@@ -136,19 +148,57 @@ namespace CorreioX.Servicos
                                 existente.Remetente = nova.Remetente;
                                 existente.RemetenteEmail = nova.RemetenteEmail;
                                 existente.DataUtc = nova.DataUtc;
+                                existente.PastaServidor = nova.PastaServidor;
                                 if (string.IsNullOrEmpty(existente.IdMensagem))
                                     existente.IdMensagem = nova.IdMensagem;
+                                if (string.IsNullOrEmpty(existente.Categoria))
+                                    Classificador.Aplicar(existente, estado);
                             }
                         }
                         resultado.Importadas = novasConta;
                         resultado.JaExistentes = existentesConta;
+                        if (ultimoProg != null)
+                        {
+                            ultimoProg.Etapa = "Importando para o espelho";
+                            ultimoProg.Importadas = novasConta;
+                            ultimoProg.JaExistentes = existentesConta;
+                            ultimoProg.Falhas = resultado.FalhasParsing;
+                            if (progresso != null) progresso(ultimoProg);
+                        }
                         importacao.JaExistentes += existentesConta;
-                        diagnosticos.Add(conta.Email + " - " + resultado.ResumoDiagnostico());
+                        Consistencia.Reparar(estado);
+                        diagnosticos.Add(conta.Email + " - " + resultado.ResumoDiagnostico() +
+                            "; " + Consistencia.ResumoVisivel(estado, conta));
                         if (!string.IsNullOrEmpty(resultado.PrimeiraFalha))
                             importacao.Avisos.Add(conta.Email + ": sincronizacao parcial. " +
                                 resultado.PrimeiraFalha);
-                        conta.UltimaSincronizacaoUtc = DateTime.UtcNow;
-                        conta.UltimoErro = resultado.PrimeiraFalha ?? "";
+                        if (resultado.CaixaEntradaOk)
+                        {
+                            conta.UltimaSincronizacaoUtc = DateTime.UtcNow;
+                            conta.UltimoErro = resultado.PrimeiraFalha ?? "";
+                        }
+                        else
+                        {
+                            conta.UltimoErro = string.IsNullOrEmpty(resultado.PrimeiraFalha)
+                                ? "Caixa de entrada nao foi sincronizada."
+                                : resultado.PrimeiraFalha;
+                            importacao.Avisos.Add(conta.Email +
+                                ": caixa de entrada nao sincronizou. " + conta.UltimoErro);
+                        }
+                        // Grava ja por conta: pasta/conta seguinte lenta nao
+                        // pode segurar a marca nem as mensagens desta conta.
+                        estado.AtualizadoUtc = DateTime.UtcNow;
+                        if (ultimoProg != null)
+                        {
+                            ultimoProg.Etapa = "Salvando espelho local";
+                            if (progresso != null) progresso(ultimoProg);
+                        }
+                        await persistencia.SalvarAsync(estado);
+                        if (ultimoProg != null)
+                        {
+                            ultimoProg.Etapa = "Espelho salvo";
+                            if (progresso != null) progresso(ultimoProg);
+                        }
                     }
                     catch (ErroRede erro)
                     {
@@ -211,6 +261,38 @@ namespace CorreioX.Servicos
                     return importacao;
                 }
 
+                // Conferencia ponta a ponta: reler do disco e comparar com
+                // o que a tela vai mostrar. Diagnostico certo = numeros batem.
+                try
+                {
+                    Estado relido = await persistencia.CarregarAsync();
+                    relido.GarantirListas();
+                    Consistencia.Reparar(relido);
+                    foreach (Conta conta in estado.Contas)
+                    {
+                        Conta contaRelida = relido.Contas.FirstOrDefault(c => c.Id == conta.Id);
+                        string resumo = Consistencia.ResumoVisivel(relido, contaRelida);
+                        importacao.Diagnostico += "\nConferencia no espelho gravado (" +
+                            conta.Email + "): " + resumo + ".";
+                        int recentesTela = Consistencia.TotalVisivel(estado, "recentes", "", "");
+                        int recentesDisco = Consistencia.TotalVisivel(relido, "recentes", "", "");
+                        if (recentesTela != recentesDisco ||
+                            (contaRelida != null &&
+                             contaRelida.UltimaSincronizacaoUtc < conta.UltimaSincronizacaoUtc))
+                            importacao.Avisos.Add(conta.Email +
+                                ": espelho gravado nao confere com a tela (Recentes tela " +
+                                recentesTela + ", disco " + recentesDisco +
+                                "). Toque em sincronizar de novo.");
+                    }
+                    estado.DiagnosticoUltimaSincronizacao =
+                        DateTime.Now.ToString("dd/MM/yyyy HH:mm") + "\n" + importacao.Diagnostico;
+                    await persistencia.SalvarAsync(estado);
+                }
+                catch (Exception excecaoConferencia)
+                {
+                    importacao.Avisos.Add("Nao consegui conferir o espelho gravado: " +
+                        ConexaoSegura.Descrever(excecaoConferencia));
+                }
                 if (importacao.Novas > 0 && estado.Ajustes.Notificacoes)
                     Notificacoes.AvisarNovas(importacao.Novas, importacao.MaisRecenteNova);
                 List<Mensagem> naoLidas = estado.Mensagens.Where(m => !m.Lida)

@@ -216,6 +216,30 @@ namespace CorreioX.Servicos
         }
     }
 
+    /// <summary>Linha de progresso com numeros reais da sincronizacao.</summary>
+    public sealed class ProgressoSincronizacao
+    {
+        public string Etapa = "";
+        public string Pasta = "";
+        public int TotalServidor;
+        public int ABaixar;
+        public int Baixados;
+        public int Importadas;
+        public int JaExistentes;
+        public int Falhas;
+
+        public string Texto()
+        {
+            string texto = Etapa;
+            if (!string.IsNullOrEmpty(Pasta)) texto += " - " + Pasta;
+            texto += ": " + Baixados + "/" + ABaixar + " cabecalho(s)";
+            if (TotalServidor > 0) texto += " de " + TotalServidor + " no servidor";
+            texto += "; novas " + Importadas + "; ja existentes " + JaExistentes +
+                     "; falhas " + Falhas + ".";
+            return texto;
+        }
+    }
+
     public sealed class ResultadoSincronizacao
     {
         public List<Pasta> Pastas = new List<Pasta>();
@@ -231,12 +255,15 @@ namespace CorreioX.Servicos
         public int JaExistentes;
         public int FalhasParsing;
         public string PrimeiraFalha = "";
+        public string FaixaConsultada = "";
+        public bool CaixaEntradaOk;
 
         public string ResumoDiagnostico()
         {
             return "Pastas encontradas: " + PastasEncontradas +
                 "; pasta principal: " + (string.IsNullOrEmpty(PastaSelecionada) ? "(nenhuma)" : PastaSelecionada) +
                 "; total no servidor: " + TotalServidor +
+                "; faixa consultada: " + (string.IsNullOrEmpty(FaixaConsultada) ? "(nenhuma)" : FaixaConsultada) +
                 "; UIDs recentes: " + UidsRecentes +
                 "; cabecalhos baixados: " + CabecalhosBaixados +
                 "; importadas: " + Importadas +
@@ -419,9 +446,14 @@ namespace CorreioX.Servicos
         public static async Task<ResultadoSincronizacao> SincronizarImapAsync(
             Conta conta, string segredo, int tetoPorPasta,
             IDictionary<string, Pasta> pastasConhecidas, bool somenteCaixaEntrada,
-            CancellationToken? cancelamento)
+            CancellationToken? cancelamento,
+            Action<ProgressoSincronizacao> progresso = null)
         {
             ResultadoSincronizacao resultado = new ResultadoSincronizacao();
+            ProgressoSincronizacao prog = new ProgressoSincronizacao
+                { Etapa = "Conectando e autenticando" };
+            if (progresso != null) progresso(prog);
+            DateTime inicioSync = DateTime.UtcNow;
             using (SessaoImap sessao = new SessaoImap())
             {
                 await sessao.AbrirAsync(conta, segredo);
@@ -462,6 +494,16 @@ namespace CorreioX.Servicos
 
                 foreach (Pasta pasta in resultado.Pastas)
                 {
+                    // Caixa de entrada primeiro e com prazo: pasta secundaria
+                    // do Gmail nao pode segurar a marca de sincronizado.
+                    if (pasta.NomeServidor != "INBOX" && resultado.CaixaEntradaOk &&
+                        (DateTime.UtcNow - inicioSync).TotalSeconds > 60)
+                    {
+                        RegistrarFalha(resultado,
+                            "Pastas secundarias adiadas para a proxima sincronizacao " +
+                            "(caixa de entrada ja sincronizada).");
+                        break;
+                    }
                     if (cancelamento.HasValue && cancelamento.Value.IsCancellationRequested)
                     {
                         RegistrarFalha(resultado, "Sincronizacao interrompida pelo limite de tempo; " +
@@ -473,7 +515,8 @@ namespace CorreioX.Servicos
                     try
                     {
                         await SincronizarPastaImapAsync(sessao, conta, pasta, tetoPasta,
-                            pastasConhecidas, resultado, cancelamento);
+                            pastasConhecidas, resultado, cancelamento, progresso, prog);
+                        if (pasta.NomeServidor == "INBOX") resultado.CaixaEntradaOk = true;
                     }
                     catch (ErroRede erro)
                     {
@@ -505,8 +548,11 @@ namespace CorreioX.Servicos
         private static async Task SincronizarPastaImapAsync(
             SessaoImap sessao, Conta conta, Pasta pasta, int teto,
             IDictionary<string, Pasta> pastasConhecidas,
-            ResultadoSincronizacao resultado, CancellationToken? cancelamento)
+            ResultadoSincronizacao resultado, CancellationToken? cancelamento,
+            Action<ProgressoSincronizacao> progresso, ProgressoSincronizacao prog)
         {
+            prog.Etapa = "Abrindo pasta"; prog.Pasta = pasta.NomeExibicao;
+            if (progresso != null) progresso(prog);
             List<string> selecao = await sessao.ComandoAsync("SELECT " + Citar(pasta.NomeServidor));
             sessao.ConferirOk(sessao.UltimaTag, selecao,
                 "Nao consegui abrir a pasta " + pasta.NomeExibicao + ".");
@@ -520,6 +566,11 @@ namespace CorreioX.Servicos
             }
             if (info.Total <= 0)
             {
+                if (pasta.NomeServidor == "INBOX")
+                {
+                    resultado.FaixaConsultada = "INBOX vazia";
+                    resultado.CaixaEntradaOk = true;
+                }
                 resultado.Registro.Add(pasta.NomeExibicao + ": 0 no servidor.");
                 return;
             }
@@ -552,7 +603,14 @@ namespace CorreioX.Servicos
                 seqInicio = Math.Max(1, info.Total - teto + 1);
                 for (long seq = seqInicio; seq <= seqFim; seq++) uids.Add(seq);
             }
-            if (pasta.NomeServidor == "INBOX") resultado.UidsRecentes = uids.Count;
+            if (pasta.NomeServidor == "INBOX")
+            {
+                resultado.UidsRecentes = uids.Count;
+                resultado.FaixaConsultada = porSequencia
+                    ? "sequencias " + seqInicio + "-" + seqFim + " de " + info.Total
+                    : "UIDs acima de " + (conhecida != null ? conhecida.MaiorUid : 0) +
+                      " (" + uids.Count + " novo(s))";
+            }
 
             const string itens = "(UID FLAGS INTERNALDATE RFC822.SIZE BODYSTRUCTURE " +
                 "BODY.PEEK[HEADER.FIELDS (FROM TO CC SUBJECT DATE MESSAGE-ID CONTENT-TYPE " +
@@ -607,8 +665,16 @@ namespace CorreioX.Servicos
                     baixadasPasta++;
                     AtualizarMaiorUid(pasta, m);
                 }
+                prog.Etapa = "Baixando cabecalhos"; prog.Pasta = pasta.NomeExibicao;
+                prog.TotalServidor = info.Total; prog.ABaixar = uids.Count;
+                prog.Baixados = baixadasPasta; prog.Falhas = resultado.FalhasParsing;
+                if (progresso != null) progresso(prog);
             }
             resultado.CabecalhosBaixados += baixadasPasta;
+            prog.Etapa = "Cabecalhos baixados"; prog.Pasta = pasta.NomeExibicao;
+            prog.TotalServidor = info.Total; prog.ABaixar = uids.Count;
+            prog.Baixados = baixadasPasta; prog.Falhas = resultado.FalhasParsing;
+            if (progresso != null) progresso(prog);
             resultado.Registro.Add(pasta.NomeExibicao + ": " + info.Total +
                 " no servidor, " + uids.Count + " recentes, " + baixadasPasta +
                 " cabecalho(s) baixado(s).");
@@ -715,9 +781,13 @@ namespace CorreioX.Servicos
         // ---------------- POP3 ----------------
 
         public static async Task<ResultadoSincronizacao> SincronizarPop3Async(
-            Conta conta, string segredo, int teto)
+            Conta conta, string segredo, int teto,
+            Action<ProgressoSincronizacao> progresso = null)
         {
             ResultadoSincronizacao resultado = new ResultadoSincronizacao();
+            ProgressoSincronizacao prog = new ProgressoSincronizacao
+                { Etapa = "Conectando e autenticando", Pasta = "Caixa de entrada" };
+            if (progresso != null) progresso(prog);
             resultado.Pastas.Add(new Pasta { ContaId = conta.Id, NomeServidor = "INBOX", NomeExibicao = "Caixa de entrada" });
             using (ConexaoSegura conexao = new ConexaoSegura())
             {
@@ -780,6 +850,8 @@ namespace CorreioX.Servicos
                 resultado.PastaSelecionada = "INBOX";
                 resultado.TotalServidor = total;
                 resultado.UidsRecentes = Math.Max(0, total - inicio + 1);
+                resultado.FaixaConsultada = "mensagens " + inicio + "-" + total + " de " + total;
+                resultado.CaixaEntradaOk = true;
                 resultado.CabecalhosBaixados = resultado.Mensagens.Count;
                 resultado.Registro.AddRange(conexao.Registro);
                 resultado.Registro.Add("POP3: " + resultado.Mensagens.Count +
@@ -1077,7 +1149,10 @@ namespace CorreioX.Servicos
             }
 
             relatorio.AppendLine();
-            relatorio.AppendLine("Tudo certo: recebimento e envio autenticados com TLS.");
+            relatorio.AppendLine("Conexao e autenticacao OK. Isto NAO prova a sincronizacao: " +
+                "toque em Sincronizar agora e confira novas, total visivel em Recentes e horario. " +
+                "Se o total visivel nao bater com a tela inicial, o diagnostico de sincronizacao " +
+                "em Ajustes mostra onde a cadeia parou.");
             return relatorio.ToString();
         }
     }

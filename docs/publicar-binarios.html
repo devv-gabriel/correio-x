@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Publicar binários — CorreioX para Windows 10 Mobile</title>
+<meta name="description" content="Guia do mantenedor para publicar binários do CorreioX nas Releases do GitHub.">
+<link rel="icon" href="assets/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="64x64" href="assets/favicon-64.png">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<meta property="og:image" content="assets/social-correiox.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<a class="pular" href="#conteudo">Pular para o conteúdo</a>
+<header class="topo">
+  <div class="topo-interno">
+    <a class="marca" href="index.html">
+      <img class="logo" src="assets/logo-correiox.png" width="512" height="512" alt="Ícone do CorreioX: envelope neon arco-íris com um coração no centro, sobre fundo escuro">
+      <span><strong>CorreioX</strong><span>e-mail para Windows Phone / Windows 10 Mobile</span></span>
+    </a>
+    <nav class="principal-nav" aria-label="Navegação principal">
+      <ul>
+        <li><a href="index.html">Início</a></li>
+        <li><a href="baixar.html">Baixar e instalar</a></li>
+        <li><a href="provedores.html">Provedores</a></li>
+        <li><a href="instalacao.html">Compilar</a></li>
+        <li><a href="seguranca.html">Segurança</a></li>
+        <li><a href="privacidade.html">Privacidade</a></li>
+        <li><a href="termos.html">Termos</a></li>
+        <li><a href="roteiro.html">Roteiro</a></li>
+        <li><a href="https://github.com/devv-gabriel/correio-x" rel="noopener">GitHub do projeto</a></li>
+        <li><a href="https://github.com/devv-gabriel/correio-x/releases" rel="noopener">Releases</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+<main class="principal" id="conteudo">
+
+<h1>Publicar binários nas Releases</h1>
+<p class="intro">Guia do mantenedor para colocar o binário do CorreioX no GitHub de
+um jeito que qualquer pessoa consiga fazer sideload — sem publicar chave privada,
+sem prometer loja e sem esconder o passo de confiar no certificado.</p>
+<div class="botoes">
+  <a class="botao" href="https://github.com/devv-gabriel/correio-x/releases" rel="noopener">Releases do CorreioX</a>
+  <a class="botao secundario" href="https://github.com/devv-gabriel/correio-x" rel="noopener">Repositório no GitHub</a>
+</div>
+<pre><code>git clone https://github.com/devv-gabriel/correio-x.git
+cd correio-x</code></pre>
+
+<div class="aviso">
+<p><strong>Regra de ouro:</strong> publique <code>.appx</code>, dependências ARM,
+<code>.cer</code> público, <code>SHA256SUMS</code> e notas. Nunca publique
+<code>.pfx</code>, senha do certificado, chave privada, tokens, dados do aparelho
+ou pasta <code>saida</code> inteira sem auditar.</p>
+</div>
+
+<h2>1. Gerar o pacote Release ARM</h2>
+<p>Na raiz do código-fonte, em pasta curta fora do OneDrive:</p>
+<pre><code>powershell -ExecutionPolicy Bypass -File .\ferramentas\compilar.ps1</code></pre>
+<p>O script compila Release|ARM, piso 14393, e assina com o certificado local
+<code>CN=Gabriel Santos</code> guardado no seu Windows. Reutilize sempre o mesmo
+certificado/identidade entre versões: trocar a chave quebra atualização por cima
+para quem já instalou.</p>
+
+<h2>2. Exportar só o certificado público</h2>
+<p>Depois de compilar, exporte o <code>.cer</code> público do mesmo certificado que
+assinou o pacote:</p>
+<pre><code>$certificado = Get-ChildItem Cert:\CurrentUser\My |
+  Where-Object { $_.Subject -eq "CN=Gabriel Santos" -and $_.HasPrivateKey } |
+  Sort-Object NotAfter -Descending |
+  Select-Object -First 1
+$certificado | Format-List Subject, Thumbprint, NotAfter
+Export-Certificate -Cert $certificado -FilePath .\CorreioX.cer -Type CERT</code></pre>
+<p>Confira assunto, validade e impressão digital. O <code>.cer</code> não contém
+chave privada. Não exporte <code>.pfx</code> para a Release.</p>
+
+<h2>3. Montar o ZIP da Release</h2>
+<p>Nomeie por versão e arquitetura. Exemplo para a 0.2.2.0:</p>
+<pre><code>CorreioX-v0.2.2.0-ARM.zip
+  CorreioX_0.2.2.0_ARM.appx
+  CorreioX.cer
+  SHA256SUMS
+  LEIA-ME.txt
+  Dependencies\ARM\Microsoft.NET.Native.Framework.1.7.appx
+  Dependencies\ARM\Microsoft.NET.Native.Runtime.1.7.appx
+  Dependencies\ARM\Microsoft.VCLibs.ARM.14.00.appx</code></pre>
+<p>Inclua exatamente as dependências ARM que a compilação gerou em
+<code>saida\...\Dependencies\ARM</code>; se os nomes/versões forem outros, use os
+reais. Não inclua <code>compilacao.log</code>, símbolos, dados, certificado
+privado nem arquivos de outras arquiteturas.</p>
+<p>Exemplo de montagem no PowerShell, ajustando os caminhos reais da sua
+<code>saida</code>:</p>
+<pre><code>$versao = "0.2.2.0"
+$destino = ".\release\CorreioX-v$versao-ARM"
+New-Item -ItemType Directory -Path "$destino\Dependencies\ARM" -Force | Out-Null
+$pacote = Get-ChildItem .\saida -Recurse -Filter "*.appx" |
+  Where-Object { $_.FullName -notmatch "\\Dependencies\\" } |
+  Sort-Object LastWriteTime -Descending | Select-Object -First 1
+Copy-Item $pacote.FullName "$destino\CorreioX_${versao}_ARM.appx"
+Copy-Item .\saida\*\Dependencies\ARM\*.appx "$destino\Dependencies\ARM\" -ErrorAction SilentlyContinue
+Copy-Item .\CorreioX.cer "$destino\CorreioX.cer"</code></pre>
+<p>Se o caminho das dependências não bater, localize-as antes de continuar:</p>
+<pre><code>Get-ChildItem .\saida -Recurse -Filter "*.appx" | Select-Object FullName</code></pre>
+
+<h2>4. Gerar e conferir hashes</h2>
+<pre><code>Push-Location $destino
+Get-ChildItem -Recurse -File |
+  Where-Object { $_.Name -ne "SHA256SUMS" } |
+  ForEach-Object {
+    $relativo = $_.FullName.Substring((Get-Location).Path.Length + 1)
+    $hash = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower()
+    "$hash  $relativo"
+  } | Set-Content .\SHA256SUMS -Encoding ascii
+Pop-Location
+Compress-Archive -Path "$destino\*" -DestinationPath ".\release\CorreioX-v$versao-ARM.zip" -Force
+Get-FileHash ".\release\CorreioX-v$versao-ARM.zip" -Algorithm SHA256</code></pre>
+<p>Publique o hash do ZIP nas notas da Release e mantenha o
+<code>SHA256SUMS</code> dentro do ZIP para os arquivos internos.</p>
+
+<h2>5. Testar antes de publicar</h2>
+<ol>
+<li>Extraia o ZIP numa pasta limpa e confira <code>SHA256SUMS</code>.</li>
+<li>Instale/atualize no seu Lumia usando somente os arquivos do ZIP.</li>
+<li>Confira abertura, conta, sincronização, envio e atualização por cima.</li>
+<li>Se possível, teste também remover e instalar do zero num aparelho de teste,
+sabendo que isso apaga dados locais.</li>
+</ol>
+
+<h2>6. Criar tag e Release pela interface do GitHub</h2>
+<ol>
+<li>Faça commit e push do código-fonte correspondente. A tag precisa apontar para
+o commit exato que gerou o binário.</li>
+<li>No repositório, abra <strong>Releases → Draft a new release</strong>.</li>
+<li>Crie/escolha a tag, por exemplo <code>v0.2.2.0</code>, mirando o commit certo.</li>
+<li>Título: <code>CorreioX 0.2.2.0 para Windows 10 Mobile (ARM)</code>.</li>
+<li>Arraste <code>CorreioX-v0.2.2.0-ARM.zip</code> para os binários da Release.
+O GitHub também oferece código-fonte da tag automaticamente.</li>
+<li>Marque pré-release se ainda for teste. Salve como rascunho, confira arquivos e
+notas, e só então publique.</li>
+</ol>
+
+<h2>7. Criar tag e Release com gh CLI</h2>
+<pre><code>git status
+git add .
+git commit -m "CorreioX 0.2.2.0 para Windows 10 Mobile"
+git push origin main
+git tag -a v0.2.2.0 -m "CorreioX 0.2.2.0 para Windows 10 Mobile"
+git push origin v0.2.2.0
+gh release create v0.2.2.0 .\release\CorreioX-v0.2.2.0-ARM.zip --repo devv-gabriel/correio-x --title "CorreioX 0.2.2.0 para Windows 10 Mobile (ARM)" --notes-file .\release\notas-v0.2.2.0.md</code></pre>
+<p>Para revisar antes de tornar público, acrescente <code>--draft</code> e publique
+depois pela interface ou com <code>gh release edit v0.2.2.0 --draft=false</code>.
+Se a tag já existir, não recrie nem mova a tag de uma Release publicada; corrija
+com uma versão nova.</p>
+
+<h2>8. Notas de Release honestas</h2>
+<p>Modelo curto:</p>
+<pre><code>CorreioX 0.2.2.0 para Windows 10 Mobile (ARM, piso 14393).
+
+Baixe CorreioX-v0.2.2.0-ARM.zip, confira o SHA-256 e siga a página
+"Baixar e instalar" do site. Nao esta em loja. O pacote usa certificado
+proprio de teste: o aparelho precisa estar em modo de desenvolvedor e
+voce precisa confiar manualmente no CorreioX.cer publico da Release.
+
+Provedores: Gmail/Yahoo/iCloud com senha de aplicativo; Outlook/Microsoft
+nao funciona somente com senha. Windows 10 Mobile esta fora de suporte.
+Sem auditoria externa e sem promessa de seguranca absoluta.
+
+SHA-256 do ZIP: COLE_O_HASH_AQUI</code></pre>
+
+<h2>9. Conferir depois de publicar</h2>
+<ol>
+<li>Abra a Release como visitante, baixe o ZIP de volta e confira o SHA-256.</li>
+<li>Extraia e confira <code>SHA256SUMS</code>, nomes, dependências e ausência de
+<code>.pfx</code>/segredos.</li>
+<li>Confira se a tag aponta para o commit do código correspondente.</li>
+<li>Atualize o site somente se versão, nomes de arquivo ou instruções mudarem.</li>
+</ol>
+
+<h2>Fontes oficiais</h2>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/previous-versions/windows/apps/mt203806(v=vs.140)?redirectedfrom=MSDN" rel="noopener">Microsoft — WinAppDeployCmd</a></li>
+<li><a href="https://learn.microsoft.com/en-us/windows/msix/package/sign-msix-package-guide" rel="noopener">Microsoft — assinatura e certificado autoassinado</a></li>
+<li><a href="https://cli.github.com/manual/gh_release_create" rel="noopener">GitHub CLI — gh release create</a></li>
+</ul>
+
+</main>
+<footer class="rodape">
+  <div class="rodape-interno">
+    <nav aria-label="Navegação do rodapé">
+      <ul>
+        <li><a href="index.html">Início</a></li>
+        <li><a href="baixar.html">Baixar e instalar</a></li>
+        <li><a href="publicar-binarios.html" aria-current="page">Publicar binários</a></li>
+        <li><a href="provedores.html">Provedores</a></li>
+        <li><a href="instalacao.html">Compilar</a></li>
+        <li><a href="seguranca.html">Segurança</a></li>
+        <li><a href="privacidade.html">Privacidade</a></li>
+        <li><a href="termos.html">Termos</a></li>
+        <li><a href="roteiro.html">Roteiro</a></li>
+        <li><a href="https://github.com/devv-gabriel/correio-x" rel="noopener">GitHub do projeto</a></li>
+        <li><a href="https://github.com/devv-gabriel/correio-x/releases" rel="noopener">Releases</a></li>
+      </ul>
+    </nav>
+    <div class="cartao codigo-fonte">
+      <p><strong>Código-fonte e binários:</strong>
+      <a href="https://github.com/devv-gabriel/correio-x" rel="noopener">repositório do CorreioX no GitHub</a> ·
+      <a href="https://github.com/devv-gabriel/correio-x/releases" rel="noopener">Releases (binários para sideload, quando publicados)</a> ·
+      <a href="baixar.html">como baixar e instalar</a></p>
+      <p>Clonar o código-fonte:</p>
+      <pre><code>git clone https://github.com/devv-gabriel/correio-x.git</code></pre>
+    </div>
+    <p>CorreioX é um projeto pessoal e comunitário de Gabriel Santos, desenvolvedor
+    sozinho e independente, publicado sob a licença GNU GPL v3. Não é um produto
+    comercial, não está em loja de aplicativos e não tem relação com a Microsoft
+    nem com os provedores de e-mail citados. Windows, Windows Phone e Windows 10
+    Mobile são marcas de seus respectivos donos.</p>
+    <p>Este site é estático: sem rastreadores, sem telemetria e sem requisições
+    externas além dos links que você clicar (GitHub/Releases).</p>
+  </div>
+</footer>
+</body>
+</html>

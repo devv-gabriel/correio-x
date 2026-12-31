@@ -1,12 +1,59 @@
-# CorreioX 0.2.0 para Windows 10 Mobile
+# CorreioX 0.2.2 para Windows 10 Mobile
 
-Cliente de e-mail Metro para Lumia/Windows 10 Mobile (piso 14393, ARM) de uso pessoal e comunitário. Não está em loja,
+Cliente de e-mail Metro para Lumia/Windows 10 Mobile (piso 14393, ARM),
+de Gabriel Santos, GNU GPL v3. Uso pessoal e comunitário. Não está em loja,
 não tem telemetria nem nuvem própria.
 
 O CorreioX nasceu com foco em desktop e, infelizmente, não funcionou bem
 naquele formato. Agora ele serve como ferramenta no Windows 10 Mobile, até
 quando der. Desenvolvedor sozinho e independente, por paixão em programar.
 Espero que a comunidade faça bons frutos disso.
+
+## O que mudou na 0.2.2
+
+- **Contadores, Recentes e conta consistentes:** ate a 0.2.1 o contador da
+  tela inicial contava so mensagens nao lidas (sem dizer), e a mensagem
+  enviada pelo app morava numa pasta sem item na tela, aparecendo so dentro
+  da categoria. Resultado: tela dizendo 0 com mensagem dentro e conta
+  "nunca sincronizou". Agora lista, contador, Recentes, conta e categoria
+  usam a mesma fonte de verdade: contador e o total visivel daquele filtro
+  e as nao lidas vao no detalhe. Enviados locais ganham pasta navegavel e
+  a copia local funde com a copia do servidor quando ela sincroniza, sem
+  duplicar. Estado ja gravado no aparelho e reparado na abertura, sem
+  apagar conta, mensagem real nem rascunho.
+- **Sincronizacao nao some em silencio:** toque manual durante uma
+  sincronizacao automatica enfileira e roda de novo; caixa de entrada tem
+  prazo e prioridade, pastas secundarias do Gmail sao adiadas em vez de
+  segurar a marca de sincronizado; grava por conta e so marca
+  "sincronizou" se a caixa de entrada realmente sincronizou e gravou.
+- **Diagnostico honesto de ponta a ponta:** total da caixa de entrada,
+  faixa/UIDs consultados, cabecalhos baixados, importadas, ja existentes,
+  falhas, visiveis em Recentes/caixa de entrada e horario marcado, com
+  conferencia relendo o espelho gravado. O diagnostico de conexao nao diz
+  mais "tudo certo" sem sincronizar: ele prova conexao/autenticacao e manda
+  conferir o resultado da sincronizacao. O botao de sincronizar mostra
+  novas, total visivel em Recentes e horario. Durante a sincronizacao, uma
+  linha de progresso visivel em todas as telas mostra etapa, pasta,
+  cabecalhos baixados/total, novas, ja existentes, falhas e salvamento,
+  virando resumo final ao terminar; em segundo plano o resumo fica no
+  diagnostico da proxima abertura.
+
+## O que mudou na 0.2.1
+
+- **Correção urgente do salvamento (acesso negado 0x80070005 no Lumia):**
+  até a 0.2.0 cada salvamento usava o mesmo arquivo temporário, sem trava,
+  e trocava o espelho com substituição sobre arquivo existente. Tela,
+  rascunho automático, suspensão do app e segundo plano disputando o
+  salvamento colidiam e o Windows respondia acesso negado; a conta nunca
+  marcava como sincronizada. Agora há trava entre tela/sincronização/
+  segundo plano, temporário único conferido, troca só por renomear para
+  destino ausente, cópia de reserva com o estado anterior bom, nova
+  tentativa curta para arquivo em uso e recusa de sobrescrever espelho
+  atualizado por outra sincronização. Se gravar falhar, as mensagens
+  importadas continuam visíveis na sessão, a conta **não** é marcada como
+  sincronizada e o erro mostra etapa, arquivo lógico e próxima ação, sem
+  conteúdo nem senha. Atualize por cima (`-Atualizar`), sem desinstalar:
+  conta, senha de aplicativo no cofre e espelho ficam.
 
 ## O que mudou na 0.2.0
 
@@ -25,6 +72,31 @@ Espero que a comunidade faça bons frutos disso.
   original sem alteração). Nas variantes do app, o envelope e o coração foram
   centralizados e o texto “Email” foi retirado para legibilidade em tamanho
   pequeno.
+
+## Código-fonte, binários e sideload
+
+- Repositório: <https://github.com/devv-gabriel/correio-x>
+- Binários prontos: <https://github.com/devv-gabriel/correio-x/releases>
+  (quando publicados por Gabriel; se não houver release, compile do código-fonte)
+- Clone:
+
+```powershell
+git clone https://github.com/devv-gabriel/correio-x.git
+cd correio-x
+```
+
+Quem só quer usar baixa o ZIP ARM da Release, confere o SHA-256, ativa modo de
+desenvolvedor/descoberta no Windows 10 Mobile, confia manualmente no `.cer`
+público da Release e instala `.appx` + dependências ARM por USB/Wi-Fi/Device
+Portal. Não é assinatura de loja nem instalação com um toque garantida.
+Atualizar por cima preserva dados; desinstalar apaga dados locais.
+
+Para publicar binários: compile Release ARM, exporte somente o `.cer` público,
+monte `CorreioX-vVERSAO-ARM.zip` com `.appx`, `Dependencies\ARM`, `.cer`,
+`SHA256SUMS` e notas, teste o ZIP extraído, crie tag/Release apontando para o
+commit exato e baixe de volta para conferir o hash. Nunca publique `.pfx`, senha
+do certificado, segredos ou dados. Guia completo no site em
+`publicar-binarios.html`.
 
 ## Compilar e instalar
 

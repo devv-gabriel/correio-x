@@ -1,1 +1,1 @@
-C:\Users\santo\Downloads\correiox-lumia532 (3)\correiox-lumia\CorreioX\CorreioX.csproj;arm
+C:\Users\santo\correio-x\CorreioX\CorreioX.csproj;arm
