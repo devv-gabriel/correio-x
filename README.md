@@ -1,4 +1,4 @@
-# CorreioX 0.3.0.0 para Windows 10 Mobile
+# CorreioX 0.3.1.0 para Windows 10 Mobile
 
 Cliente de e-mail **UWP** com interface **Metro** para Lumia/Windows 10
 Mobile (piso 14393, ARM), de Gabriel Santos, sob a licença **GNU GPL v3**.
@@ -59,6 +59,20 @@ Windows. Espelho, registro de contas, journal, cache de imagens permitidas
 e pesos da rede neural ficam no armazenamento local cifrado pelo Windows.
 Categorias/spam não reorganizam o provedor. Diagnóstico registra etapas e
 números, sem senha e sem conteúdo de e-mail.
+
+## O que mudou na 0.3.1
+
+- Leitura/releitura nunca falha por arquivo já existente: trava órfã de
+  processo morto, quarentena repetida e destino ocupado são recuperáveis.
+- Conta é recuperada de registro, reserva, temporários e quarentena
+  válidos e volta a sincronizar ao abrir, sem readicionar do zero. Se só
+  houver credencial no cofre, salvar o mesmo e-mail/provedor reaproveita
+  a credencial guardada, sem duplicar.
+- Conta, progresso, lote baixado e preferências são gravados no
+  armazenamento local cifrado com flush antes de publicar na tela e no
+  checkpoint de suspensão/troca de app. RAM é só cópia de trabalho.
+- HTML no tema escuro com cartão de contraste mínimo: sem texto branco
+  sobre branco nem preto sobre preto, script sempre removido.
 
 ## O que mudou na 0.3.0
 
@@ -159,7 +173,7 @@ números, sem senha e sem conteúdo de e-mail.
   com `FlushAsync` antes de fechar/renomear; o UWP 14393 nao expoe
   fsync de arquivo, entao esse e o checkpoint mais forte disponivel.
 - **Nao publique releases 0.2.2.0-0.2.6.0 como correcao completa.**
-  Monte e teste a 0.3.0.0; atualizar por cima preserva conta, senha
+  Monte e teste a 0.3.1.0; atualizar por cima preserva conta, senha
   no cofre, mensagens e rascunhos, inclusive duplicata antiga.
 
 ## O que mudou na 0.2.6
@@ -198,7 +212,7 @@ números, sem senha e sem conteúdo de e-mail.
   ressuscita a conta. Readicionar depois da exclusao continua
   possivel.
 - **Nao publique releases 0.2.2.0-0.2.5.0 como correcao completa.**
-  Monte e teste a 0.3.0.0; atualizar por cima preserva conta, senha
+  Monte e teste a 0.3.1.0; atualizar por cima preserva conta, senha
   no cofre, mensagens e rascunhos, inclusive se houver duplicata
   antiga da mesma caixa.
 
@@ -225,7 +239,7 @@ números, sem senha e sem conteúdo de e-mail.
 - Progresso mostra "baixando mensagem X de Y do escopo", reconexao e
   os numeros de sempre; diagnostico registra reconexoes por pasta.
 - **Nao publique releases 0.2.2.0-0.2.4.0 como sincronizacao
-  completa.** Monte e teste a 0.3.0.0; atualizar por cima preserva
+  completa.** Monte e teste a 0.3.1.0; atualizar por cima preserva
   conta, senha no cofre, mensagens e rascunhos.
 
 ## O que mudou na 0.2.4
@@ -270,7 +284,7 @@ números, sem senha e sem conteúdo de e-mail.
   falhar ou nao conferir na ida-e-volta, nada e gravado sem cifra e o
   espelho anterior fica intacto.
 - **Nao publique releases 0.2.2.0/0.2.3.0 montadas antes desta correcao
-  como se sincronizassem completo.** Monte e teste a 0.3.0.0; atualizar
+  como se sincronizassem completo.** Monte e teste a 0.3.1.0; atualizar
   por cima com `-Atualizar` preserva conta, senha no cofre, mensagens,
   rascunhos e completa os cabecalhos antigos dentro do escopo.
 
