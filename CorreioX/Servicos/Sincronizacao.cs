@@ -20,6 +20,10 @@ namespace CorreioX.Servicos
         public Mensagem MaisRecenteNova;
         public List<string> Avisos = new List<string>();
         public string Diagnostico = "";
+        // Falso quando importou mas nao conseguiu gravar o espelho:
+        // as mensagens ficam visiveis na sessao, mas a conta NAO e
+        // marcada como sincronizada.
+        public bool Persistiu = true;
     }
 
     public static class Sincronizacao
@@ -40,6 +44,18 @@ namespace CorreioX.Servicos
             try
             {
                 List<string> diagnosticos = new List<string>();
+                // Retrato para desfazer a marca de sincronizado se a
+                // gravacao do espelho falhar no fim.
+                Dictionary<string, DateTime> sincronizacaoAnterior =
+                    new Dictionary<string, DateTime>();
+                Dictionary<string, string> erroAnterior =
+                    new Dictionary<string, string>();
+                foreach (Conta conta in estado.Contas)
+                {
+                    sincronizacaoAnterior[conta.Id] = conta.UltimaSincronizacaoUtc;
+                    erroAnterior[conta.Id] = conta.UltimoErro ?? "";
+                }
+                DateTime atualizadoAnterior = estado.AtualizadoUtc;
                 foreach (Conta conta in estado.Contas.ToList())
                 {
                     if (cancelamento.HasValue && cancelamento.Value.IsCancellationRequested)
@@ -163,7 +179,37 @@ namespace CorreioX.Servicos
                             estado.Mensagens.Remove(velha);
                 }
                 estado.AtualizadoUtc = DateTime.UtcNow;
-                await persistencia.SalvarAsync(estado);
+                try
+                {
+                    await persistencia.SalvarAsync(estado);
+                }
+                catch (Exception excecaoSalvar)
+                {
+                    // Importou, mas nao gravou: mensagens continuam
+                    // visiveis nesta sessao e a proxima sincronizacao
+                    // baixa de novo o que faltar, porque a marca de
+                    // sincronizado volta ao valor anterior.
+                    importacao.Persistiu = false;
+                    foreach (Conta conta in estado.Contas)
+                    {
+                        DateTime anterior;
+                        if (sincronizacaoAnterior.TryGetValue(conta.Id, out anterior))
+                            conta.UltimaSincronizacaoUtc = anterior;
+                        string erroAntes;
+                        if (erroAnterior.TryGetValue(conta.Id, out erroAntes))
+                            conta.UltimoErro = erroAntes;
+                    }
+                    estado.AtualizadoUtc = atualizadoAnterior;
+                    string detalhe = excecaoSalvar is ErroPersistencia
+                        ? excecaoSalvar.Message
+                        : "Nao consegui salvar o espelho local: " +
+                          ConexaoSegura.Descrever(excecaoSalvar);
+                    importacao.Avisos.Add(detalhe +
+                        " As mensagens importadas continuam visiveis nesta sessao, " +
+                        "mas a conta nao foi marcada como sincronizada.");
+                    importacao.Diagnostico += "\nGravacao do espelho: FALHOU. " + detalhe;
+                    return importacao;
+                }
 
                 if (importacao.Novas > 0 && estado.Ajustes.Notificacoes)
                     Notificacoes.AvisarNovas(importacao.Novas, importacao.MaisRecenteNova);

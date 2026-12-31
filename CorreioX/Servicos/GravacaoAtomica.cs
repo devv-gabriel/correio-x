@@ -1,0 +1,386 @@
+// CorreioX para Lumia - Gabriel Santos - GNU GPL v3
+// Gravacao atomica do espelho local, sem depender de API do Windows:
+// a logica fica separada para ser testada com armazenamento simulado
+// (acesso negado transitorio, salvamentos concorrentes, falha no meio
+// da troca, temporario orfao e recuperacao da reserva).
+//
+// Correcao da 0.2.1: ate a 0.2.0 cada salvamento usava o MESMO nome
+// temporario, sem nenhuma trava, e trocava o arquivo com
+// RenameAsync/CopyAsync ReplaceExisting sobre destino existente.
+// Salvamentos concorrentes (tela, rascunho automatico, suspensao do
+// app e tarefa em segundo plano) colidiam no mesmo temporario e na
+// mesma reserva, e o Windows 10 Mobile respondia acesso negado
+// (0x80070005). Agora:
+//  - trava de processo + trava de arquivo com prazo (exclusao mutua
+//    entre tela, sincronizacao manual e segundo plano);
+//  - temporario unico por salvamento, conferido apos gravar;
+//  - troca somente por renomear para destino AUSENTE (sem
+//    ReplaceExisting), com a reserva guardando o estado anterior bom;
+//  - nova tentativa curta com espera crescente para acesso
+//    negado/arquivo em uso;
+//  - em nenhum instante o unico espelho valido some: antes da troca
+//    vale o principal, durante a troca vale a reserva (e o
+//    temporario novo), depois vale o principal novo;
+//  - se o arquivo mudou desde a leitura desta instancia, o
+//    salvamento e recusado em vez de sobrescrever mudanca alheia.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace CorreioX.Servicos
+{
+    /// <summary>Operacoes minimas de arquivo na pasta local do app.</summary>
+    public interface IArmazenamentoLocal
+    {
+        /// <summary>Bytes do arquivo, ou null se nao existe.</summary>
+        Task<byte[]> LerAsync(string nome);
+        /// <summary>Cria arquivo novo (falha se ja existir) e grava.</summary>
+        Task GravarNovoAsync(string nome, byte[] dados);
+        /// <summary>Renomeia para destino que NAO existe.</summary>
+        Task RenomearAsync(string origem, string destino);
+        /// <summary>Apaga se existir; ausencia nao e erro.</summary>
+        Task ApagarAsync(string nome);
+        Task<bool> ExisteAsync(string nome);
+        Task<DateTime?> ModificadoUtcAsync(string nome);
+        Task<List<string>> ListarAsync(string prefixo);
+    }
+
+    /// <summary>Erro de persistencia com etapa e proxima acao, sem segredo.</summary>
+    public sealed class ErroPersistencia : Exception
+    {
+        public string Etapa { get; private set; }
+        public string ArquivoLogico { get; private set; }
+
+        public ErroPersistencia(string etapa, string arquivoLogico, string motivo,
+            string proximaAcao, Exception interna)
+            : base("Nao consegui salvar o espelho local (etapa " + etapa +
+                   ", arquivo " + arquivoLogico + "): " + motivo + " " + proximaAcao,
+                   interna)
+        {
+            Etapa = etapa;
+            ArquivoLogico = arquivoLogico;
+        }
+    }
+
+    public static class GravadorEstado
+    {
+        public const string NomePrincipal = "correiox-estado.bin";
+        public const string NomeReserva = "correiox-estado.reserva";
+        public const string PrefixoTemporario = "correiox-estado.tmp-";
+        private const string NomeTrava = "correiox-estado.trava";
+
+        // Ajustaveis nos testes sinteticos; valores reais sao curtos.
+        public static int EsperaMaximaTravaMs = 10000;
+        public static int TravaOrfaSegundos = 30;
+        public static Func<int, Task> Esperar = ms => Task.Delay(ms);
+
+        private static readonly SemaphoreSlim TravaProcesso = new SemaphoreSlim(1, 1);
+        private static readonly int[] EsperasRetryMs = { 100, 250, 500, 1000, 2000 };
+
+        /// <summary>Assinatura barata para detectar mudanca do arquivo.</summary>
+        public static string Assinatura(byte[] dados)
+        {
+            if (dados == null) return "";
+            ulong hash = 14695981039346656037UL;
+            foreach (byte b in dados)
+            {
+                hash ^= b;
+                hash *= 1099511628211UL;
+            }
+            return dados.Length + ":" + hash.ToString("x16");
+        }
+
+        /// <summary>
+        /// Carrega o primeiro candidato que o chamador aceitar
+        /// (principal, reserva, temporarios do mais novo ao mais velho).
+        /// Devolve o nome logico usado, ou null se nenhum serviu.
+        /// </summary>
+        public static async Task<string> CarregarAsync(IArmazenamentoLocal armazenamento,
+            Func<byte[], Task<bool>> aceitar)
+        {
+            await TravaProcesso.WaitAsync();
+            try
+            {
+                return await ComTravaArquivoAsync(armazenamento, async () =>
+                {
+                    List<string> candidatos = new List<string> { NomePrincipal, NomeReserva };
+                    List<string> temporarios = await armazenamento.ListarAsync(PrefixoTemporario);
+                    List<KeyValuePair<DateTime, string>> ordenados =
+                        new List<KeyValuePair<DateTime, string>>();
+                    foreach (string nome in temporarios)
+                    {
+                        DateTime? modificado = await armazenamento.ModificadoUtcAsync(nome);
+                        ordenados.Add(new KeyValuePair<DateTime, string>(
+                            modificado ?? DateTime.MinValue, nome));
+                    }
+                    ordenados.Sort((a, b) => b.Key.CompareTo(a.Key));
+                    foreach (KeyValuePair<DateTime, string> par in ordenados)
+                        candidatos.Add(par.Value);
+
+                    foreach (string nome in candidatos)
+                    {
+                        byte[] dados;
+                        try { dados = await armazenamento.LerAsync(nome); }
+                        catch (Exception) { continue; }
+                        if (dados == null || dados.Length == 0) continue;
+                        if (await aceitar(dados)) return nome;
+                    }
+                    return null;
+                });
+            }
+            finally { TravaProcesso.Release(); }
+        }
+
+        /// <summary>
+        /// Salva com exclusao mutua e troca atomica compativel com o
+        /// Windows 10 Mobile. produzirDados roda dentro da trava, para
+        /// serializar um retrato coerente do estado. assinaturaEsperada
+        /// e a assinatura do principal quando esta instancia leu/salvou
+        /// por ultimo ("" = nao existia, null = nao conferir).
+        /// Devolve a assinatura do novo principal.
+        /// </summary>
+        public static async Task<string> SalvarAsync(IArmazenamentoLocal armazenamento,
+            Func<Task<byte[]>> produzirDados, string assinaturaEsperada)
+        {
+            await TravaProcesso.WaitAsync();
+            try
+            {
+                return await ComTravaArquivoAsync(armazenamento, async () =>
+                {
+                    // Conflito: outra instancia (segundo plano) gravou
+                    // depois da nossa leitura. Recusar e melhor que
+                    // sobrescrever a mudanca dela com estado velho.
+                    if (assinaturaEsperada != null)
+                    {
+                        byte[] atual = await LerComRetryAsync(armazenamento, NomePrincipal);
+                        if (Assinatura(atual) != assinaturaEsperada)
+                            throw new ErroPersistencia("conflito", NomePrincipal,
+                                "o espelho foi atualizado por outra sincronizacao " +
+                                "enquanto esta trabalhava.",
+                                "Toque em sincronizar de novo; nada foi sobrescrito.", null);
+                    }
+
+                    byte[] dados = await produzirDados();
+                    if (dados == null || dados.Length == 0)
+                        throw new ErroPersistencia("serializacao", NomePrincipal,
+                            "o estado serializado veio vazio.",
+                            "Feche e abra o app e tente sincronizar de novo.", null);
+
+                    await LimparTemporariosAsync(armazenamento);
+
+                    string temporario = PrefixoTemporario +
+                        Guid.NewGuid().ToString("N") + ".bin";
+                    try
+                    {
+                        await ComRetryAsync("gravar-temporario", temporario,
+                            () => armazenamento.GravarNovoAsync(temporario, dados));
+                        byte[] conferido = await LerComRetryAsync(armazenamento, temporario);
+                        if (Assinatura(conferido) != Assinatura(dados))
+                            throw new ErroPersistencia("conferencia", temporario,
+                                "o temporario gravado nao confere com o estado.",
+                                "O espelho anterior continua intacto; " +
+                                "toque em sincronizar de novo.", null);
+
+                        bool tinhaPrincipal = await armazenamento.ExisteAsync(NomePrincipal);
+                        if (tinhaPrincipal)
+                        {
+                            // Reserva passa a ser o principal atual (bom).
+                            // Renomear so para destino ausente: nada de
+                            // ReplaceExisting sobre arquivo existente.
+                            await ComRetryAsync("preparar-reserva", NomeReserva,
+                                () => armazenamento.ApagarAsync(NomeReserva));
+                            await ComRetryAsync("guardar-reserva", NomeReserva,
+                                () => armazenamento.RenomearAsync(NomePrincipal, NomeReserva));
+                        }
+                        try
+                        {
+                            await ComRetryAsync("troca", NomePrincipal,
+                                () => armazenamento.RenomearAsync(temporario, NomePrincipal));
+                        }
+                        catch (Exception excecaoTroca)
+                        {
+                            // Volta o estado anterior para o principal.
+                            // Se nem isso der, a reserva continua valida
+                            // e a proxima abertura recupera dela.
+                            bool restaurou = false;
+                            if (tinhaPrincipal)
+                            {
+                                try
+                                {
+                                    await ComRetryAsync("restaurar-reserva", NomePrincipal,
+                                        () => armazenamento.RenomearAsync(NomeReserva, NomePrincipal));
+                                    restaurou = true;
+                                }
+                                catch (Exception) { }
+                            }
+                            throw new ErroPersistencia("troca", NomePrincipal,
+                                Descrever(excecaoTroca),
+                                restaurou
+                                    ? "O espelho anterior foi restaurado; " +
+                                      "toque em sincronizar de novo."
+                                    : "A copia de reserva continua valida e sera " +
+                                      "recuperada na proxima abertura; " +
+                                      "toque em sincronizar de novo.",
+                                excecaoTroca);
+                        }
+                        return Assinatura(dados);
+                    }
+                    finally
+                    {
+                        try { await armazenamento.ApagarAsync(temporario); }
+                        catch (Exception) { /* orfao e limpo no proximo salvamento */ }
+                    }
+                });
+            }
+            finally { TravaProcesso.Release(); }
+        }
+
+        // ---------- trava de arquivo (outro contexto/processo) ----------
+
+        private static async Task<T> ComTravaArquivoAsync<T>(
+            IArmazenamentoLocal armazenamento, Func<Task<T>> trabalho)
+        {
+            string token = Guid.NewGuid().ToString("N");
+            DateTime limite = DateTime.UtcNow.AddMilliseconds(EsperaMaximaTravaMs);
+            int espera = 100;
+            while (true)
+            {
+                try
+                {
+                    await armazenamento.GravarNovoAsync(NomeTrava,
+                        System.Text.Encoding.UTF8.GetBytes(token));
+                    break;
+                }
+                catch (Exception excecao)
+                {
+                    if (!EhConflito(excecao) && !EhAcessoNegado(excecao)) throw;
+                    // Trava orfa de app morto no meio do salvamento:
+                    // velha demais, pode remover e tentar de novo.
+                    DateTime? modificado = null;
+                    try { modificado = await armazenamento.ModificadoUtcAsync(NomeTrava); }
+                    catch (Exception) { }
+                    if (modificado.HasValue &&
+                        (DateTime.UtcNow - modificado.Value).TotalSeconds > TravaOrfaSegundos)
+                    {
+                        try { await armazenamento.ApagarAsync(NomeTrava); }
+                        catch (Exception) { }
+                        continue;
+                    }
+                    if (DateTime.UtcNow >= limite)
+                        throw new ErroPersistencia("trava", NomeTrava,
+                            "outro salvamento esta em andamento ha tempo demais.",
+                            "Aguarde alguns segundos e toque em sincronizar de novo.",
+                            excecao);
+                    await Esperar(espera);
+                    if (espera < 1000) espera *= 2;
+                }
+            }
+            try
+            {
+                return await trabalho();
+            }
+            finally
+            {
+                // So remove a propria trava.
+                try
+                {
+                    byte[] conteudo = await armazenamento.LerAsync(NomeTrava);
+                    if (conteudo != null &&
+                        System.Text.Encoding.UTF8.GetString(conteudo, 0, conteudo.Length) == token)
+                        await armazenamento.ApagarAsync(NomeTrava);
+                }
+                catch (Exception) { /* vira orfa e expira sozinha */ }
+            }
+        }
+
+        // ---------- retry e utilidades ----------
+
+        private static async Task ComRetryAsync(string etapa, string arquivo,
+            Func<Task> operacao)
+        {
+            Exception ultima = null;
+            for (int tentativa = 0; tentativa <= EsperasRetryMs.Length; tentativa++)
+            {
+                try { await operacao(); return; }
+                catch (Exception excecao)
+                {
+                    ultima = excecao;
+                    if (!EhAcessoNegado(excecao) || tentativa == EsperasRetryMs.Length)
+                        break;
+                    await Esperar(EsperasRetryMs[tentativa]);
+                }
+            }
+            throw new ErroPersistencia(etapa, arquivo, Descrever(ultima),
+                "Toque em sincronizar de novo; se repetir, feche e abra o app " +
+                "(nao desinstale: a conta e o espelho ficam).", ultima);
+        }
+
+        private static async Task<byte[]> LerComRetryAsync(
+            IArmazenamentoLocal armazenamento, string nome)
+        {
+            Exception ultima = null;
+            for (int tentativa = 0; tentativa <= EsperasRetryMs.Length; tentativa++)
+            {
+                try { return await armazenamento.LerAsync(nome); }
+                catch (Exception excecao)
+                {
+                    ultima = excecao;
+                    if (!EhAcessoNegado(excecao) || tentativa == EsperasRetryMs.Length)
+                        break;
+                    await Esperar(EsperasRetryMs[tentativa]);
+                }
+            }
+            throw new ErroPersistencia("leitura", nome, Descrever(ultima),
+                "Toque em sincronizar de novo.", ultima);
+        }
+
+        private static async Task LimparTemporariosAsync(IArmazenamentoLocal armazenamento)
+        {
+            try
+            {
+                foreach (string nome in await armazenamento.ListarAsync(PrefixoTemporario))
+                {
+                    try { await armazenamento.ApagarAsync(nome); }
+                    catch (Exception) { }
+                }
+                // Temporario fixo das versoes ate 0.2.0.
+                try { await armazenamento.ApagarAsync("correiox-estado.tmp"); }
+                catch (Exception) { }
+            }
+            catch (Exception) { /* limpeza nunca bloqueia o salvamento */ }
+        }
+
+        private static bool EhAcessoNegado(Exception excecao)
+        {
+            if (excecao is UnauthorizedAccessException) return true;
+            int hr = excecao.HResult;
+            // 0x80070005 acesso negado, 0x80070020 arquivo em uso,
+            // 0x800704C8 operacao cancelada pelo usuario/sistema.
+            return hr == unchecked((int)0x80070005) ||
+                   hr == unchecked((int)0x80070020) ||
+                   hr == unchecked((int)0x800704C8);
+        }
+
+        private static bool EhConflito(Exception excecao)
+        {
+            // Arquivo ja existe (trava ocupada): 0x80070050 / 0x800700B7.
+            int hr = excecao.HResult;
+            return excecao is IOException &&
+                   (hr == unchecked((int)0x80070050) ||
+                    hr == unchecked((int)0x800700B7) ||
+                    excecao.Message.IndexOf("exist", StringComparison.OrdinalIgnoreCase) >= 0);
+        }
+
+        private static string Descrever(Exception excecao)
+        {
+            if (excecao == null) return "erro desconhecido.";
+            ErroPersistencia erro = excecao as ErroPersistencia;
+            if (erro != null && erro.InnerException != null)
+                excecao = erro.InnerException;
+            return excecao.Message + " [0x" +
+                   excecao.HResult.ToString("X8") + "].";
+        }
+    }
+}

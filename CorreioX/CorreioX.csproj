@@ -90,6 +90,7 @@
     <Compile Include="Servicos\Mime.cs" />
     <Compile Include="Servicos\Classificador.cs" />
     <Compile Include="Servicos\Persistencia.cs" />
+    <Compile Include="Servicos\GravacaoAtomica.cs" />
     <Compile Include="Servicos\Rede.cs" />
     <Compile Include="Servicos\Sincronizacao.cs" />
     <Compile Include="Servicos\RedeNeural.cs" />

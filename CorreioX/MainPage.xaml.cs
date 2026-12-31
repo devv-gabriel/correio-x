@@ -147,8 +147,12 @@ namespace CorreioX
             try { await _persistencia.SalvarAsync(_estado); }
             catch (Exception excecao)
             {
-                TextoEstadoInicio.Text = "Nao consegui salvar o espelho local: " +
-                    ConexaoSegura.Descrever(excecao);
+                // ErroPersistencia ja traz etapa, arquivo logico e
+                // proxima acao, sem conteudo nem senha.
+                TextoEstadoInicio.Text = excecao is ErroPersistencia
+                    ? excecao.Message
+                    : "Nao consegui salvar o espelho local: " +
+                      ConexaoSegura.Descrever(excecao);
             }
         }
 

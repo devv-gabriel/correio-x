@@ -2,15 +2,23 @@
 // Persistencia local atomica e recuperavel. O estado (mensagens, rascunhos,
 // ajustes) e cifrado com DataProtectionProvider LOCAL=user do Windows;
 // a senha fica somente no PasswordVault, nunca neste arquivo.
+//
+// A troca do arquivo e feita por GravadorEstado (GravacaoAtomica.cs):
+// trava entre tela/sincronizacao/segundo plano, temporario unico,
+// renomear somente para destino ausente e reserva com o estado
+// anterior bom. Ate a 0.2.0 o salvamento usava temporario fixo sem
+// trava e ReplaceExisting sobre destino existente, o que no Lumia
+// gerava acesso negado (0x80070005) com salvamentos concorrentes.
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Runtime.Serialization.Json;
-using System.Text;
 using System.Threading.Tasks;
 using Windows.Security.Credentials;
 using Windows.Security.Cryptography;
 using Windows.Security.Cryptography.DataProtection;
 using Windows.Storage;
+using Windows.Storage.FileProperties;
 using Windows.Storage.Streams;
 using CorreioX.Dominio;
 
@@ -18,10 +26,12 @@ namespace CorreioX.Servicos
 {
     public sealed class Persistencia
     {
-        private const string NomeArquivo = "correiox-estado.bin";
-        private const string NomeTemporario = "correiox-estado.tmp";
-        private const string NomeReserva = "correiox-estado.reserva";
         private const string RecursoCofre = "CorreioX";
+
+        private readonly ArmazenamentoWinRt _armazenamento = new ArmazenamentoWinRt();
+        // Assinatura do principal na ultima leitura/salvamento desta
+        // instancia; null = ainda nao leu, "" = nao existia.
+        private string _assinaturaPrincipal;
 
         public bool UltimoSalvamentoCifrado { get; private set; }
         public string UltimoAviso { get; private set; }
@@ -29,73 +39,62 @@ namespace CorreioX.Servicos
         public async Task<Estado> CarregarAsync()
         {
             UltimoAviso = "";
-            StorageFolder pasta = ApplicationData.Current.LocalFolder;
-            foreach (string nome in new[] { NomeArquivo, NomeReserva })
-            {
-                try
+            Estado carregado = null;
+            string usado = await GravadorEstado.CarregarAsync(_armazenamento,
+                async bytes =>
                 {
-                    StorageFile arquivo = await pasta.GetFileAsync(nome);
-                    IBuffer buffer = await FileIO.ReadBufferAsync(arquivo);
-                    byte[] bytes = new byte[buffer.Length];
-                    using (DataReader leitor = DataReader.FromBuffer(buffer))
-                        leitor.ReadBytes(bytes);
-                    if (bytes.Length == 0) continue;
-
                     byte[] claros = await TentarDecifrarAsync(bytes);
                     Estado estado = Desserializar(claros ?? bytes);
-                    if (estado != null)
-                    {
-                        estado.GarantirListas();
-                        if (nome == NomeReserva)
-                            UltimoAviso = "O arquivo principal estava danificado; recuperei a copia de reserva.";
-                        return estado;
-                    }
-                }
-                catch (FileNotFoundException) { /* primeira abertura */ }
-                catch (Exception excecao)
-                {
-                    UltimoAviso = "Nao consegui ler " + nome + ": " + excecao.Message;
-                }
-            }
-            return new Estado();
+                    if (estado == null) return false;
+                    estado.GarantirListas();
+                    carregado = estado;
+                    return true;
+                });
+            byte[] principal = null;
+            try { principal = await _armazenamento.LerAsync(GravadorEstado.NomePrincipal); }
+            catch (Exception) { }
+            _assinaturaPrincipal = GravadorEstado.Assinatura(principal);
+            if (carregado == null) return new Estado();
+            if (usado == GravadorEstado.NomeReserva)
+                UltimoAviso = "O arquivo principal estava danificado; recuperei a copia de reserva.";
+            else if (usado != null && usado != GravadorEstado.NomePrincipal)
+                UltimoAviso = "Recuperei o espelho de um salvamento interrompido.";
+            return carregado;
         }
 
         public async Task SalvarAsync(Estado estado)
         {
-            byte[] claros = Serializar(estado);
-            byte[] paraGravar = claros;
-            UltimoSalvamentoCifrado = false;
-            try
-            {
-                DataProtectionProvider provedor = new DataProtectionProvider("LOCAL=user");
-                IBuffer protegido = await provedor.ProtectAsync(
-                    CryptographicBuffer.CreateFromByteArray(claros));
-                paraGravar = new byte[protegido.Length];
-                using (DataReader leitor = DataReader.FromBuffer(protegido))
-                    leitor.ReadBytes(paraGravar);
-                UltimoSalvamentoCifrado = true;
-            }
-            catch (Exception excecao)
-            {
-                // Sem fingir: grava sem cifra e avisa na tela de ajustes.
-                UltimoAviso = "A cifra local do Windows falhou (" + excecao.Message +
-                    "); o espelho foi gravado sem cifra nesta vez. Senhas continuam so no cofre do sistema.";
-            }
-
-            StorageFolder pasta = ApplicationData.Current.LocalFolder;
-            StorageFile temporario = await pasta.CreateFileAsync(NomeTemporario,
-                CreationCollisionOption.ReplaceExisting);
-            await FileIO.WriteBytesAsync(temporario, paraGravar);
-
-            // Reserva = estado anterior bom, para recuperar de queda no meio.
-            try
-            {
-                StorageFile atual = await pasta.GetFileAsync(NomeArquivo);
-                await atual.CopyAsync(pasta, NomeReserva, NameCollisionOption.ReplaceExisting);
-            }
-            catch (FileNotFoundException) { }
-
-            await temporario.RenameAsync(NomeArquivo, NameCollisionOption.ReplaceExisting);
+            // Serializar e cifrar dentro da trava do gravador, para o
+            // retrato gravado ser coerente mesmo com sincronizacao e
+            // rascunho automatico disputando o salvamento.
+            string novaAssinatura = await GravadorEstado.SalvarAsync(_armazenamento,
+                async () =>
+                {
+                    byte[] claros = Serializar(estado);
+                    UltimoSalvamentoCifrado = false;
+                    try
+                    {
+                        DataProtectionProvider provedor =
+                            new DataProtectionProvider("LOCAL=user");
+                        IBuffer protegido = await provedor.ProtectAsync(
+                            CryptographicBuffer.CreateFromByteArray(claros));
+                        byte[] paraGravar = new byte[protegido.Length];
+                        using (DataReader leitor = DataReader.FromBuffer(protegido))
+                            leitor.ReadBytes(paraGravar);
+                        UltimoSalvamentoCifrado = true;
+                        return paraGravar;
+                    }
+                    catch (Exception excecao)
+                    {
+                        // Sem fingir: grava sem cifra e avisa na tela de ajustes.
+                        UltimoAviso = "A cifra local do Windows falhou (" + excecao.Message +
+                            "); o espelho foi gravado sem cifra nesta vez. " +
+                            "Senhas continuam so no cofre do sistema.";
+                        return claros;
+                    }
+                },
+                _assinaturaPrincipal);
+            _assinaturaPrincipal = novaAssinatura;
         }
 
         private async Task<byte[]> TentarDecifrarAsync(byte[] bytes)
@@ -177,6 +176,96 @@ namespace CorreioX.Servicos
                 }
             }
             catch (Exception) { }
+        }
+
+        /// <summary>Adaptador WinRT do armazenamento local (LocalFolder).</summary>
+        private sealed class ArmazenamentoWinRt : IArmazenamentoLocal
+        {
+            private static StorageFolder Pasta
+            {
+                get { return ApplicationData.Current.LocalFolder; }
+            }
+
+            public async Task<byte[]> LerAsync(string nome)
+            {
+                try
+                {
+                    StorageFile arquivo = await Pasta.GetFileAsync(nome);
+                    IBuffer buffer = await FileIO.ReadBufferAsync(arquivo);
+                    byte[] bytes = new byte[buffer.Length];
+                    using (DataReader leitor = DataReader.FromBuffer(buffer))
+                        leitor.ReadBytes(bytes);
+                    return bytes;
+                }
+                catch (FileNotFoundException)
+                {
+                    return null;
+                }
+            }
+
+            public async Task GravarNovoAsync(string nome, byte[] dados)
+            {
+                StorageFile arquivo = await Pasta.CreateFileAsync(nome,
+                    CreationCollisionOption.FailIfExists);
+                try
+                {
+                    await FileIO.WriteBytesAsync(arquivo, dados);
+                }
+                catch (Exception)
+                {
+                    try { await arquivo.DeleteAsync(); } catch (Exception) { }
+                    throw;
+                }
+            }
+
+            public async Task RenomearAsync(string origem, string destino)
+            {
+                StorageFile arquivo = await Pasta.GetFileAsync(origem);
+                // Sem NameCollisionOption: destino precisa estar ausente.
+                // ReplaceExisting sobre destino existente era parte do
+                // acesso negado no Windows 10 Mobile.
+                await arquivo.RenameAsync(destino);
+            }
+
+            public async Task ApagarAsync(string nome)
+            {
+                try
+                {
+                    StorageFile arquivo = await Pasta.GetFileAsync(nome);
+                    await arquivo.DeleteAsync();
+                }
+                catch (FileNotFoundException) { }
+            }
+
+            public async Task<bool> ExisteAsync(string nome)
+            {
+                return await Pasta.TryGetItemAsync(nome) != null;
+            }
+
+            public async Task<DateTime?> ModificadoUtcAsync(string nome)
+            {
+                try
+                {
+                    StorageFile arquivo = await Pasta.GetFileAsync(nome);
+                    BasicProperties propriedades = await arquivo.GetBasicPropertiesAsync();
+                    return propriedades.DateModified.UtcDateTime;
+                }
+                catch (FileNotFoundException)
+                {
+                    return null;
+                }
+            }
+
+            public async Task<List<string>> ListarAsync(string prefixo)
+            {
+                List<string> nomes = new List<string>();
+                foreach (StorageFile arquivo in await Pasta.GetFilesAsync())
+                {
+                    if (arquivo.Name.StartsWith(prefixo, StringComparison.OrdinalIgnoreCase))
+                        nomes.Add(arquivo.Name);
+                }
+                return nomes;
+            }
         }
     }
 }
