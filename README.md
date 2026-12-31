@@ -1,7 +1,6 @@
 # CorreioX 0.2.0 para Windows 10 Mobile
 
-Cliente de e-mail Metro para Lumia/Windows 10 Mobile (piso 14393, ARM),
-de Gabriel Santos, GNU GPL v3. Uso pessoal e comunitário. Não está em loja,
+Cliente de e-mail Metro para Lumia/Windows 10 Mobile (piso 14393, ARM) de uso pessoal e comunitário. Não está em loja,
 não tem telemetria nem nuvem própria.
 
 O CorreioX nasceu com foco em desktop e, infelizmente, não funcionou bem
