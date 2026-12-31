@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Segurança — CorreioX para Windows 10 Mobile</title>
+<meta name="description" content="Segurança do CorreioX: somente TLS, senha no PasswordVault, estado local cifrado, HTML sem script e limites do Windows 10 Mobile.">
+<link rel="icon" href="assets/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="64x64" href="assets/favicon-64.png">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<meta property="og:image" content="assets/social-correiox.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<a class="pular" href="#conteudo">Pular para o conteúdo</a>
+<header class="topo">
+  <div class="topo-interno">
+    <a class="marca" href="index.html">
+      <img class="logo" src="assets/logo-correiox.png" width="512" height="512" alt="Ícone do CorreioX: envelope neon arco-íris com um coração no centro, sobre fundo escuro">
+      <span><strong>CorreioX</strong><span>e-mail para Windows Phone / Windows 10 Mobile</span></span>
+    </a>
+    <nav class="principal-nav" aria-label="Navegação principal">
+      <ul>
+        <li><a href="index.html">Início</a></li>
+        <li><a href="provedores.html">Provedores</a></li>
+        <li><a href="instalacao.html">Instalação</a></li>
+        <li><a href="seguranca.html" aria-current="page">Segurança</a></li>
+        <li><a href="privacidade.html">Privacidade</a></li>
+        <li><a href="termos.html">Termos</a></li>
+        <li><a href="roteiro.html">Roteiro</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+<main class="principal" id="conteudo">
+<h1>Segurança</h1>
+<p class="intro">Segurança, para mim, não é uma palavra bonita na página:
+é o aplicativo se comportar do jeito combinado, sem surpresa. Abaixo está o
+que o CorreioX faz — e o que ele não pode fazer.</p>
+
+<h2>O que o aplicativo faz</h2>
+<ul>
+  <li><strong>Somente TLS.</strong> Recebimento e envio só por conexão cifrada,
+  sem retorno para conexão aberta e sem aceitar certificado inválido. Não há
+  botão para “ignorar e continuar”.</li>
+  <li><strong>Autenticação somente por senha</strong>, de preferência senha de
+  aplicativo revogável. Sem OAuth, sem token, sem cadastro de aplicativo.</li>
+  <li><strong>Senha no cofre do Windows.</strong> A senha fica no
+  <code>PasswordVault</code> do sistema, nunca em arquivo comum, registro ou
+  diagnóstico.</li>
+  <li><strong>Estado local cifrado.</strong> O espelho de mensagens, os
+  rascunhos e os ajustes ficam cifrados no aparelho pela proteção de dados do
+  Windows para o usuário do dispositivo.</li>
+  <li><strong>HTML sem script.</strong> E-mail em HTML nunca executa script;
+  a leitura padrão é em texto seguro, e imagens remotas vêm desligadas, para
+  não avisar ao remetente que você abriu a mensagem.</li>
+  <li><strong>Classificação local.</strong> Categorias e spam são decididos no
+  aparelho, com motivos que você pode ver e corrigir. Seu e-mail não é enviado
+  a terceiro para classificar, e nada muda na organização do provedor.</li>
+  <li><strong>Sem telemetria e sem nuvem própria.</strong> O aplicativo conversa
+  com o seu provedor de e-mail e com mais ninguém.</li>
+  <li><strong>Diagnóstico sem senha.</strong> O relatório de conexão mostra a
+  etapa que falhou, sem expor a senha, para você poder compartilhá-lo ao pedir
+  ajuda.</li>
+</ul>
+
+<h2>Os limites, ditos com clareza</h2>
+<ul>
+  <li>O <strong>Windows 10 Mobile está fora de suporte</strong>: não recebe
+  correções de segurança do sistema. Nenhum aplicativo compensa isso por
+  completo.</li>
+  <li><strong>Não houve auditoria externa</strong> de segurança. O código é
+  aberto justamente para poder ser conferido — mas “aberto” não é sinônimo de
+  “auditado”.</li>
+  <li>A cifra local é a do Windows para o usuário do aparelho, não um cofre
+  com senha própria. Um PIN forte no aparelho continua sendo essencial.</li>
+  <li>O TLS antigo do sistema pode não acompanhar exigências novas dos
+  provedores. Quando isso acontece, a conexão falha — e falhar é melhor do
+  que conectar de forma insegura.</li>
+  <li>Senha de aplicativo é uma credencial de verdade: quem tiver a senha e o
+  aparelho desbloqueado pode ler seu e-mail. Revogue a senha no provedor se
+  perder o aparelho.</li>
+</ul>
+
+<h2>Cuidados que dependem de você</h2>
+<ul>
+  <li>Use senha de aplicativo revogável, uma só para este aparelho.</li>
+  <li>Mantenha PIN forte e tela bloqueada.</li>
+  <li>Nunca digite sua senha fora do aparelho, nem a envie para pedir ajuda.</li>
+  <li>Desconfie de anexos e links mesmo dentro do aplicativo: nenhum cliente
+  de e-mail torna um link malicioso seguro.</li>
+  <li>Para testar, comece por uma conta secundária.</li>
+</ul>
+
+</main>
+<footer class="rodape">
+  <div class="rodape-interno">
+    <nav aria-label="Navegação do rodapé">
+      <ul>
+        <li><a href="index.html">Início</a></li>
+        <li><a href="provedores.html">Provedores</a></li>
+        <li><a href="instalacao.html">Instalação</a></li>
+        <li><a href="seguranca.html">Segurança</a></li>
+        <li><a href="privacidade.html">Privacidade</a></li>
+        <li><a href="termos.html">Termos</a></li>
+        <li><a href="roteiro.html">Roteiro</a></li>
+      </ul>
+    </nav>
+    <p>CorreioX é um projeto pessoal e comunitário de Gabriel Santos, desenvolvedor
+    sozinho e independente, publicado sob a licença GNU GPL v3. Não é um produto
+    comercial, não está em loja de aplicativos e não tem relação com a Microsoft
+    nem com os provedores de e-mail citados. Windows, Windows Phone e Windows 10
+    Mobile são marcas de seus respectivos donos.</p>
+    <p>Este site é estático: sem rastreadores, sem telemetria e sem requisições
+    a serviços externos.</p>
+  </div>
+</footer>
+</body>
+</html>

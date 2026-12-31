@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Instalação — CorreioX para Windows 10 Mobile</title>
+<meta name="description" content="Como compilar e instalar o CorreioX num aparelho com Windows 10 Mobile, sem loja de aplicativos.">
+<link rel="icon" href="assets/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="64x64" href="assets/favicon-64.png">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<meta property="og:image" content="assets/social-correiox.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<a class="pular" href="#conteudo">Pular para o conteúdo</a>
+<header class="topo">
+  <div class="topo-interno">
+    <a class="marca" href="index.html">
+      <img class="logo" src="assets/logo-correiox.png" width="512" height="512" alt="Ícone do CorreioX: envelope neon arco-íris com um coração no centro, sobre fundo escuro">
+      <span><strong>CorreioX</strong><span>e-mail para Windows Phone / Windows 10 Mobile</span></span>
+    </a>
+    <nav class="principal-nav" aria-label="Navegação principal">
+      <ul>
+        <li><a href="index.html">Início</a></li>
+        <li><a href="provedores.html">Provedores</a></li>
+        <li><a href="instalacao.html" aria-current="page">Instalação</a></li>
+        <li><a href="seguranca.html">Segurança</a></li>
+        <li><a href="privacidade.html">Privacidade</a></li>
+        <li><a href="termos.html">Termos</a></li>
+        <li><a href="roteiro.html">Roteiro</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+<main class="principal" id="conteudo">
+<h1>Instalação</h1>
+<p class="intro">Não há loja nem instalador oficial. O CorreioX é instalado
+por você, a partir do código-fonte, no seu próprio aparelho. Isso exige um
+computador com Windows e alguma paciência — e é também a garantia de que o
+que roda no aparelho é o código que você pode ler.</p>
+
+<div class="aviso">
+  <p><strong>Antes de começar:</strong> o Windows 10 Mobile está fora de
+  suporte. Ativar modo de desenvolvedor e instalar pacotes por conta própria
+  (sideload) é uma decisão sua, no seu aparelho. Faça isso só se você entende
+  o que está fazendo, mantenha um PIN forte no aparelho e, para os primeiros
+  testes, prefira uma conta secundária ou uma senha de aplicativo revogável.</p>
+</div>
+
+<h2>O que você precisa</h2>
+<ul>
+  <li>Um aparelho com Windows 10 Mobile funcionando.</li>
+  <li>Um computador com Windows e as ferramentas de compilação de aplicativos
+  UWP em C# (Visual Studio ou Build Tools) com um SDK do Windows 10.</li>
+  <li>O código-fonte do CorreioX, obtido do repositório do projeto.</li>
+  <li>Internet na primeira compilação, para restaurar pacotes.</li>
+</ul>
+
+<h2>Passo a passo, em linhas gerais</h2>
+<ol>
+  <li>Baixe ou clone o código-fonte e confira o que você baixou. Se o pacote
+  vier acompanhado de um arquivo de hashes (SHA-256), confira o hash antes de
+  compilar.</li>
+  <li>Compile em modo Release para a arquitetura do aparelho (ARM, nos Lumia
+  com Windows 10 Mobile), seguindo as instruções que acompanham o código.</li>
+  <li>No aparelho, ative o modo de desenvolvedor e a descoberta de dispositivo
+  nas configurações voltadas a desenvolvedores, e mantenha a tela desbloqueada
+  durante a instalação.</li>
+  <li>Instale o pacote gerado pela ferramenta de implantação do SDK, por USB
+  ou pela rede local, conforme as instruções do código. O pacote é assinado
+  com um certificado local de teste gerado no seu computador — não é assinatura
+  de loja, e nenhum certificado meu vai junto.</li>
+  <li>Abra o aplicativo, explore primeiro sem conta e só depois adicione uma
+  conta real, com senha de aplicativo digitada direto no aparelho.</li>
+</ol>
+<p>Os comandos exatos ficam junto do código-fonte, porque mudam conforme a
+versão. Se algo falhar, anote a etapa e a mensagem exata de erro: “não
+funcionou” não ajuda ninguém a corrigir, mas a mensagem exata ajuda.</p>
+
+<h2>O que não existe</h2>
+<ul>
+  <li>Não há publicação em loja de aplicativos, nem promessa de que haverá.</li>
+  <li>Não há instalador de um clique nem atualização automática.</li>
+  <li>Não há suporte comercial. Relatos de erro honestos e bem descritos são
+  bem-vindos; exigências de prazo, não — sou uma pessoa só.</li>
+</ul>
+
+<h2>Atualizar</h2>
+<p>Atualizar é compilar a versão nova e instalar por cima, mantendo os dados
+quando o sistema permitir. Antes de atualizar, guarde o que for importante:
+num sistema fora de suporte, nenhuma migração é garantida.</p>
+
+</main>
+<footer class="rodape">
+  <div class="rodape-interno">
+    <nav aria-label="Navegação do rodapé">
+      <ul>
+        <li><a href="index.html">Início</a></li>
+        <li><a href="provedores.html">Provedores</a></li>
+        <li><a href="instalacao.html">Instalação</a></li>
+        <li><a href="seguranca.html">Segurança</a></li>
+        <li><a href="privacidade.html">Privacidade</a></li>
+        <li><a href="termos.html">Termos</a></li>
+        <li><a href="roteiro.html">Roteiro</a></li>
+      </ul>
+    </nav>
+    <p>CorreioX é um projeto pessoal e comunitário de Gabriel Santos, desenvolvedor
+    sozinho e independente, publicado sob a licença GNU GPL v3. Não é um produto
+    comercial, não está em loja de aplicativos e não tem relação com a Microsoft
+    nem com os provedores de e-mail citados. Windows, Windows Phone e Windows 10
+    Mobile são marcas de seus respectivos donos.</p>
+    <p>Este site é estático: sem rastreadores, sem telemetria e sem requisições
+    a serviços externos.</p>
+  </div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Provedores — CorreioX para Windows 10 Mobile</title>
+<meta name="description" content="Como o CorreioX se conecta a Gmail, Outlook, Yahoo, iCloud e servidores manuais, somente com senha e TLS.">
+<link rel="icon" href="assets/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="64x64" href="assets/favicon-64.png">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<meta property="og:image" content="assets/social-correiox.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<a class="pular" href="#conteudo">Pular para o conteúdo</a>
+<header class="topo">
+  <div class="topo-interno">
+    <a class="marca" href="index.html">
+      <img class="logo" src="assets/logo-correiox.png" width="512" height="512" alt="Ícone do CorreioX: envelope neon arco-íris com um coração no centro, sobre fundo escuro">
+      <span><strong>CorreioX</strong><span>e-mail para Windows Phone / Windows 10 Mobile</span></span>
+    </a>
+    <nav class="principal-nav" aria-label="Navegação principal">
+      <ul>
+        <li><a href="index.html">Início</a></li>
+        <li><a href="provedores.html" aria-current="page">Provedores</a></li>
+        <li><a href="instalacao.html">Instalação</a></li>
+        <li><a href="seguranca.html">Segurança</a></li>
+        <li><a href="privacidade.html">Privacidade</a></li>
+        <li><a href="termos.html">Termos</a></li>
+        <li><a href="roteiro.html">Roteiro</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+<main class="principal" id="conteudo">
+<h1>Provedores</h1>
+<p class="intro">O CorreioX traz configurações prontas para alguns provedores
+conhecidos e um modo manual para o resto. Em todos os casos: somente senha
+(ou senha de aplicativo) e somente TLS.</p>
+
+<div class="aviso">
+  <p><strong>Uma cautela importante:</strong> as regras de cada provedor mudam
+  com o tempo, e eu não vou inventar requisito que não conferi. As orientações
+  abaixo são gerais. Antes de configurar, confira a ajuda oficial do seu
+  provedor sobre acesso por IMAP/POP3/SMTP e senhas de aplicativo — é ela que
+  vale, não esta página.</p>
+</div>
+
+<h2>Regra geral, para qualquer provedor</h2>
+<ul>
+  <li>A autenticação é <strong>somente por senha</strong>. Não há OAuth, token
+  colado nem cadastro de aplicativo nesta versão — esse caminho não funciona
+  bem no Windows Phone, e eu preferi um caminho simples e claro.</li>
+  <li>Quando o provedor oferece <strong>senha de aplicativo</strong>, gere uma
+  só para o CorreioX e digite-a direto no aparelho. Se algo der errado, você
+  revoga aquela senha sem trocar a senha principal da conta.</li>
+  <li>Alguns provedores recusam a senha principal em clientes de e-mail
+  tradicionais. Se o login for recusado mesmo com a senha certa, a causa mais
+  provável é essa: procure a opção de senha de aplicativo na conta.</li>
+  <li>A conexão é <strong>somente com TLS</strong>. Se o servidor não oferecer
+  conexão cifrada válida, o CorreioX não conecta — sem botão para ignorar
+  certificado inválido.</li>
+  <li>Nunca envie sua senha ou senha de aplicativo para ninguém, nem para mim.
+  Ela é digitada só no aparelho e fica no cofre do Windows.</li>
+</ul>
+
+<h2>Gmail — funciona com senha de aplicativo</h2>
+<p>Conta pessoal do Gmail: ligue a verificação em duas etapas e gere uma
+senha de aplicativo de 16 dígitos só para o CorreioX. A senha principal é
+recusada neste tipo de cliente. O IMAP do Gmail já vem ligado; o POP3 precisa
+ser ligado nas configurações do Gmail na web, se você preferir POP3. Trocar a
+senha principal revoga as senhas de aplicativo. Em contas de trabalho/escola
+(Google Workspace), o administrador pode restringir esse acesso.</p>
+
+<h2>Outlook / contas Microsoft — não funciona só com senha</h2>
+<p>Preciso ser direto: Outlook.com, Hotmail, Live, MSN e Microsoft 365 não
+aceitam mais IMAP/POP3/SMTP só com senha ou senha de aplicativo. A Microsoft
+desligou a autenticação básica e exige autenticação moderna (OAuth2), que o
+CorreioX não usa. Não adianta gerar senha de aplicativo para essas contas
+neste aplicativo. O preset continua no app só para mostrar esse aviso com
+clareza, sem coletar senha à toa.</p>
+
+<h2>Yahoo — funciona com senha de aplicativo</h2>
+<p>Gere uma senha de aplicativo nas configurações de segurança da conta Yahoo;
+a senha principal é recusada. Se a opção de gerar não aparecer, o Yahoo pode
+estar exigindo uso habitual da conta por alguns dias no navegador de sempre.
+Atenção: no Yahoo, a senha de aplicativo continua valendo mesmo depois de
+trocar a senha principal — revogue manualmente quando não usar mais.</p>
+
+<h2>iCloud — funciona com senha específica de app, sem POP3</h2>
+<p>A Apple exige verificação em duas etapas e uma senha específica de
+aplicativo. Não há POP3 no iCloud, só IMAP. No IMAP, o usuário costuma ser só
+o nome antes do @; no SMTP, o endereço completo. Trocar a senha principal
+revoga as senhas específicas de app.</p>
+
+<h2>Manual (outros provedores e servidores próprios)</h2>
+<p>Se o seu e-mail é de um provedor menor, de um domínio próprio ou de um
+servidor que você mesmo mantém, peça ao provedor os dados de IMAP ou POP3
+(para receber) e SMTP (para enviar), sempre nas opções com TLS. Sem TLS
+válido, o CorreioX recusa a conexão — isso é de propósito.</p>
+<ul>
+  <li><strong>IMAP</strong> mantém pastas sincronizadas com o servidor; é a
+  opção recomendada quando disponível.</li>
+  <li><strong>POP3</strong> baixa mensagens para o aparelho; no CorreioX, ele
+  não apaga nada do servidor.</li>
+  <li><strong>SMTP</strong> é o envio, autenticado com a mesma conta.</li>
+</ul>
+
+<h2>Se não conectar</h2>
+<p>Use o diagnóstico de conexão dentro do aplicativo: ele mostra em que etapa
+parou — configuração, rede, TLS/certificado ou senha recusada — sem mostrar a
+senha. Com essa informação dá para saber se o problema é senha de aplicativo,
+regra do provedor ou limite do aparelho. O TLS de um sistema fora de suporte
+pode falhar com provedores que passaram a exigir cifras mais novas; quando
+isso acontece, não há ajuste no aplicativo que resolva, e eu prefiro dizer
+isso a fingir o contrário.</p>
+
+</main>
+<footer class="rodape">
+  <div class="rodape-interno">
+    <nav aria-label="Navegação do rodapé">
+      <ul>
+        <li><a href="index.html">Início</a></li>
+        <li><a href="provedores.html">Provedores</a></li>
+        <li><a href="instalacao.html">Instalação</a></li>
+        <li><a href="seguranca.html">Segurança</a></li>
+        <li><a href="privacidade.html">Privacidade</a></li>
+        <li><a href="termos.html">Termos</a></li>
+        <li><a href="roteiro.html">Roteiro</a></li>
+      </ul>
+    </nav>
+    <p>CorreioX é um projeto pessoal e comunitário de Gabriel Santos, desenvolvedor
+    sozinho e independente, publicado sob a licença GNU GPL v3. Não é um produto
+    comercial, não está em loja de aplicativos e não tem relação com a Microsoft
+    nem com os provedores de e-mail citados. Windows, Windows Phone e Windows 10
+    Mobile são marcas de seus respectivos donos.</p>
+    <p>Este site é estático: sem rastreadores, sem telemetria e sem requisições
+    a serviços externos.</p>
+  </div>
+</footer>
+</body>
+</html>

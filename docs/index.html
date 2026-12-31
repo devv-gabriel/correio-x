@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Início — CorreioX para Windows 10 Mobile</title>
+<meta name="description" content="CorreioX: cliente de e-mail pessoal e comunitário para Windows Phone e Windows 10 Mobile, feito por Gabriel Santos.">
+<link rel="icon" href="assets/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="64x64" href="assets/favicon-64.png">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<meta property="og:image" content="assets/social-correiox.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<a class="pular" href="#conteudo">Pular para o conteúdo</a>
+<header class="topo">
+  <div class="topo-interno">
+    <a class="marca" href="index.html">
+      <img class="logo" src="assets/logo-correiox.png" width="512" height="512" alt="Ícone do CorreioX: envelope neon arco-íris com um coração no centro, sobre fundo escuro">
+      <span><strong>CorreioX</strong><span>e-mail para Windows Phone / Windows 10 Mobile</span></span>
+    </a>
+    <nav class="principal-nav" aria-label="Navegação principal">
+      <ul>
+        <li><a href="index.html" aria-current="page">Início</a></li>
+        <li><a href="provedores.html">Provedores</a></li>
+        <li><a href="instalacao.html">Instalação</a></li>
+        <li><a href="seguranca.html">Segurança</a></li>
+        <li><a href="privacidade.html">Privacidade</a></li>
+        <li><a href="termos.html">Termos</a></li>
+        <li><a href="roteiro.html">Roteiro</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+<main class="principal" id="conteudo">
+<h1>Um cliente de e-mail para um aparelho que o mercado deixou para trás</h1>
+<p class="intro">O CorreioX é um cliente de e-mail em visual Metro para Windows
+Phone e Windows 10 Mobile. Uso pessoal e comunitário, código aberto sob a
+GNU GPL v3, sem telemetria e sem nuvem própria.</p>
+
+<figure class="hero-icone">
+  <img src="assets/hero-correiox.png" width="1024" height="1024" alt="Envelope neon arco-íris com coração no centro, ícone oficial do CorreioX enviado por Gabriel">
+  <figcaption>Ícone oficial do projeto, enviado por Gabriel. Nas variantes do app e do site, o envelope e o coração foram centralizados e o texto “Email” do original foi retirado para continuar legível nos tamanhos pequenos.</figcaption>
+</figure>
+
+<div class="tiles">
+  <a class="tile t1" href="provedores.html"><strong>Provedores</strong><span>Gmail, Outlook, Yahoo, iCloud e configuração manual</span></a>
+  <a class="tile t2" href="instalacao.html"><strong>Instalação</strong><span>Compilar e instalar por conta própria, sem loja</span></a>
+  <a class="tile t6" href="seguranca.html"><strong>Segurança</strong><span>Somente TLS, senha no cofre do Windows</span></a>
+  <a class="tile t3" href="privacidade.html"><strong>Privacidade</strong><span>Tudo local, nada enviado para classificação</span></a>
+  <a class="tile t5" href="roteiro.html"><strong>Roteiro</strong><span>O que existe, o que falta, sem promessa de data</span></a>
+  <a class="tile t4" href="termos.html"><strong>Termos</strong><span>GPL v3 e os limites ditos com clareza</span></a>
+</div>
+
+<h2>Por que este projeto mudou de rumo</h2>
+<p>Eu sou o Gabriel Santos. O CorreioX nasceu como um projeto com foco em
+computador, e eu preciso ser honesto: infelizmente, ele não funcionou bem
+naquele formato. Em vez de insistir numa direção que não estava dando certo,
+decidi dar ao projeto um destino mais simples e mais útil para mim: servir
+como ferramenta no Windows 10 Mobile, até quando der.</p>
+<p>Sou um desenvolvedor sozinho e independente. Faço isto por paixão em
+programar — não por uma empresa, não por um investidor, não por uma equipe.
+O mercado fechou as portas para mim antes mesmo do boom dos últimos anos, e
+eu também sou professor, mas ainda não estou em sala de aula por falta de
+network, o que torna tudo mais difícil. Não escrevo isso para pedir pena:
+escrevo porque é a verdade sobre quem faz este software, e porque quem usa
+merece saber de onde ele vem.</p>
+<p>Se este código ajudar alguém a continuar usando um Lumia com dignidade,
+ou servir de base para outra pessoa aprender e construir algo melhor, já
+valeu. Espero, de verdade, que a comunidade faça bons frutos disso.</p>
+
+<h2>O que o CorreioX faz</h2>
+<ul>
+  <li>Lê e envia e-mail por IMAP, POP3 e SMTP, sempre com TLS.</li>
+  <li>Autenticação somente por senha — de preferência uma senha de aplicativo
+  revogável, gerada no provedor. Não há OAuth nem token nesta versão.</li>
+  <li>A senha fica no cofre do Windows (<code>PasswordVault</code>), não em
+  arquivo comum.</li>
+  <li>Mensagens, rascunhos e ajustes ficam num espelho local cifrado no
+  próprio aparelho.</li>
+  <li>Categorias e spam são classificados localmente, sem mandar seu e-mail
+  para terceiro e sem mexer na organização do provedor.</li>
+  <li>E-mail em HTML nunca executa script, e imagens remotas vêm desligadas.</li>
+  <li>Sem rede, o aplicativo abre no espelho local e nos rascunhos.</li>
+</ul>
+
+<div class="aviso">
+  <p><strong>Sem promessas que eu não posso cumprir.</strong> O Windows 10
+  Mobile está fora de suporte há anos. Não prometo loja de aplicativos, não
+  prometo número de usuários, não prometo que todo provedor vai aceitar a
+  conexão para sempre. Provedores mudam regras, certificados vencem, e um
+  sistema sem atualizações tem limites reais. O que eu posso prometer é
+  honestidade sobre o estado do projeto — e o código aberto para você
+  conferir.</p>
+</div>
+
+<h2>Para quem é</h2>
+<p>Para quem ainda tem um aparelho com Windows 10 Mobile funcionando e quer
+ler e-mail nele sem depender de um navegador lento. Para quem gosta de
+software livre e quer estudar, corrigir ou adaptar o código. Não é um
+produto com suporte comercial: é um projeto pessoal, mantido no tempo que
+eu tenho.</p>
+
+</main>
+<footer class="rodape">
+  <div class="rodape-interno">
+    <nav aria-label="Navegação do rodapé">
+      <ul>
+        <li><a href="index.html">Início</a></li>
+        <li><a href="provedores.html">Provedores</a></li>
+        <li><a href="instalacao.html">Instalação</a></li>
+        <li><a href="seguranca.html">Segurança</a></li>
+        <li><a href="privacidade.html">Privacidade</a></li>
+        <li><a href="termos.html">Termos</a></li>
+        <li><a href="roteiro.html">Roteiro</a></li>
+      </ul>
+    </nav>
+    <p>CorreioX é um projeto pessoal e comunitário de Gabriel Santos, desenvolvedor
+    sozinho e independente, publicado sob a licença GNU GPL v3. Não é um produto
+    comercial, não está em loja de aplicativos e não tem relação com a Microsoft
+    nem com os provedores de e-mail citados. Windows, Windows Phone e Windows 10
+    Mobile são marcas de seus respectivos donos.</p>
+    <p>Este site é estático: sem rastreadores, sem telemetria e sem requisições
+    a serviços externos.</p>
+  </div>
+</footer>
+</body>
+</html>
