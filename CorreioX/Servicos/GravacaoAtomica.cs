@@ -9,7 +9,10 @@
 // para destino ausente, sem ReplaceExisting.
 // Limites: trava de processo mais trava de arquivo com batimento; temporário
 // único por salvamento, conferido após gravar.
-// Falhas: acesso negado/arquivo em uso tem nova tentativa curta; conflito de
+// Falhas (0.3.1): "arquivo ja existe" (0x800700B7) nunca derruba leitura
+// nem salvar conta: trava ocupada/orfa, quarentena repetida e destino de
+// renomeacao existente sao recuperaveis, com nomes unicos e preservacao.
+// acesso negado/arquivo em uso tem nova tentativa curta; conflito de
 // assinatura recusa em vez de sobrescrever mudança alheia. Cópia ilegível
 // indicada pela guarda de leitura vai para quarentena (renomeada), nunca
 // apagada em silêncio; journal ilegível pode ser rotacionado assim antes
@@ -161,13 +164,21 @@ namespace CorreioX.Servicos
             await TravaProcesso.WaitAsync();
             try
             {
-                return await ComTravaArquivoAsync(armazenamento, nomeTrava, async () =>
+                return await ComTravaLeituraAsync(armazenamento, nomeTrava, async () =>
                 {
                     List<string> nomes = new List<string> { nomePrincipal, nomeReserva };
                     try
                     {
+                        // Recuperacao (0.3.1): quarentena tambem e copia
+                        // candidata. Conta que so sobrou num arquivo
+                        // ".ilegivel-..." valido volta para a tela e
+                        // volta a sincronizar, sem readicionar do zero.
                         List<string> temporarios =
                             await armazenamento.ListarAsync(prefixoTemporario);
+                        temporarios.AddRange(await armazenamento.ListarAsync(
+                            nomePrincipal + ".ilegivel-"));
+                        temporarios.AddRange(await armazenamento.ListarAsync(
+                            nomeReserva + ".ilegivel-"));
                         temporarios.Sort(StringComparer.OrdinalIgnoreCase);
                         nomes.AddRange(temporarios);
                     }
@@ -213,7 +224,7 @@ namespace CorreioX.Servicos
             await TravaProcesso.WaitAsync();
             try
             {
-                return await ComTravaArquivoAsync(armazenamento, nomeTrava,
+                return await ComTravaLeituraAsync(armazenamento, nomeTrava,
                     () => LerCandidatoAsync(armazenamento, nome));
             }
             finally { TravaProcesso.Release(); }
@@ -254,7 +265,7 @@ namespace CorreioX.Servicos
             await TravaProcesso.WaitAsync();
             try
             {
-                return await ComTravaArquivoAsync(armazenamento, NomeTrava, async () =>
+                return await ComTravaLeituraAsync(armazenamento, NomeTrava, async () =>
                 {
                     List<string> candidatos = new List<string> { NomePrincipal, NomeReserva };
                     List<string> temporarios = await armazenamento.ListarAsync(PrefixoTemporario);
@@ -350,12 +361,27 @@ namespace CorreioX.Servicos
                     // processo morrer aqui, um temporário pode ser a
                     // única cópia válida (conta só nele). Limpeza só
                     // depois que o novo principal estiver confirmado.
-                    string temporario = prefixoTemporario +
-                        Guid.NewGuid().ToString("N") + ".bin";
+                    string temporario = null;
                     try
                     {
-                        await ComRetryAsync("gravar-temporario", temporario,
-                            () => armazenamento.GravarNovoAsync(temporario, dados));
+                        // Nome unico por tentativa: colisao de temporario
+                        // nao pode derrubar salvar conta/sincronizar.
+                        for (int tentativa = 0; tentativa < 5; tentativa++)
+                        {
+                            temporario = prefixoTemporario +
+                                Guid.NewGuid().ToString("N") + ".bin";
+                            try
+                            {
+                                await armazenamento.GravarNovoAsync(
+                                    temporario, dados);
+                                break;
+                            }
+                            catch (Exception excecao)
+                            {
+                                if (!EhConflito(excecao) || tentativa == 4)
+                                    throw;
+                            }
+                        }
                         byte[] conferido = await LerComRetryAsync(armazenamento, temporario);
                         if (Assinatura(conferido) != Assinatura(dados))
                             throw new ErroPersistencia("conferencia", temporario,
@@ -382,13 +408,15 @@ namespace CorreioX.Servicos
                                 await ComRetryAsync("preparar-reserva", nomeReserva,
                                     () => armazenamento.ApagarAsync(nomeReserva));
                             }
-                            await ComRetryAsync("guardar-reserva", nomeReserva,
-                                () => armazenamento.RenomearAsync(nomePrincipal, nomeReserva));
+                            await RenomearPreservandoDestinoAsync(
+                                armazenamento, nomePrincipal, nomeReserva,
+                                prefixoTemporario);
                         }
                         try
                         {
-                            await ComRetryAsync("troca", nomePrincipal,
-                                () => armazenamento.RenomearAsync(temporario, nomePrincipal));
+                            await RenomearPreservandoDestinoAsync(
+                                armazenamento, temporario, nomePrincipal,
+                                prefixoTemporario);
                         }
                         catch (Exception excecaoTroca)
                         {
@@ -400,8 +428,9 @@ namespace CorreioX.Servicos
                             {
                                 try
                                 {
-                                    await ComRetryAsync("restaurar-reserva", nomePrincipal,
-                                        () => armazenamento.RenomearAsync(nomeReserva, nomePrincipal));
+                                    await RenomearPreservandoDestinoAsync(
+                                        armazenamento, nomeReserva,
+                                        nomePrincipal, prefixoTemporario);
                                     restaurou = true;
                                 }
                                 catch (Exception) { }
@@ -435,9 +464,20 @@ namespace CorreioX.Servicos
 
         // Trava de arquivo com batimento: dono vivo renova o sinal; trava velha
         // sem batimento é órfã de processo morto e pode ser removida com prazo.
-        private static async Task<T> ComTravaArquivoAsync<T>(
+        // Leitura com trava tolerante (0.3.1): se a trava ja existe
+        // (outro salvamento ou orfa de processo morto), le o retrato
+        // atomico sem falhar com "arquivo ja existe".
+        private static Task<T> ComTravaLeituraAsync<T>(
             IArmazenamentoLocal armazenamento, string nomeTrava,
             Func<Task<T>> trabalho)
+        {
+            return ComTravaArquivoAsync(armazenamento, nomeTrava, trabalho,
+                true);
+        }
+
+        private static async Task<T> ComTravaArquivoAsync<T>(
+            IArmazenamentoLocal armazenamento, string nomeTrava,
+            Func<Task<T>> trabalho, bool leitura = false)
         {
             string token = Guid.NewGuid().ToString("N");
             DateTime limite = DateTime.UtcNow.AddMilliseconds(EsperaMaximaTravaMs);
@@ -453,6 +493,14 @@ namespace CorreioX.Servicos
                 catch (Exception excecao)
                 {
                     if (!EhConflito(excecao) && !EhAcessoNegado(excecao)) throw;
+                    // Leitura/releitura nunca falha por trava ja
+                    // existente (0.3.1, foto do Lumia: 0x800700B7 ao
+                    // salvar conta): a troca e atomica por renomeacao,
+                    // entao ler o retrato principal/reserva/temporarios/
+                    // quarentena sem a trava de arquivo e seguro e a
+                    // fusao descarta copia incompleta. Quem grava
+                    // continua exigindo a trava.
+                    if (leitura) return await trabalho();
                     // Trava órfã de app morto no meio do salvamento:
                     // velha demais, pode remover e tentar de novo.
                     DateTime? modificado = null;
@@ -612,14 +660,81 @@ namespace CorreioX.Servicos
         // fixos/prefixo temporário. Se nem renomear der, o arquivo fica
         // onde está (nunca apagar como plano B silencioso) e a troca
         // seguinte falha de forma explícita em vez de destruir evidência.
+        // Renomeia para destino fixo sem falhar se ele ja existir:
+        // o destino antigo e preservado como temporario fundivel
+        // (principal/reserva/temporarios/quarentena sao relidos na
+        // recuperacao), nunca apagado nem sobrescrito.
+        private static async Task RenomearPreservandoDestinoAsync(
+            IArmazenamentoLocal armazenamento, string origem,
+            string destino, string prefixoTemporario)
+        {
+            for (int tentativa = 0; tentativa < 5; tentativa++)
+            {
+                if (!await armazenamento.ExisteAsync(origem)) return;
+                if (await armazenamento.ExisteAsync(destino))
+                {
+                    string preservado = prefixoTemporario +
+                        "preservado-" + Guid.NewGuid().ToString("N") +
+                        ".bin";
+                    try
+                    {
+                        await armazenamento.RenomearAsync(destino,
+                            preservado);
+                    }
+                    catch (Exception excecao)
+                    {
+                        if (!EhConflito(excecao) &&
+                            !EhAcessoNegado(excecao)) throw;
+                        await Esperar(100 * (tentativa + 1));
+                        continue;
+                    }
+                }
+                try
+                {
+                    await armazenamento.RenomearAsync(origem, destino);
+                    return;
+                }
+                catch (Exception excecao)
+                {
+                    if (!EhConflito(excecao) &&
+                        !EhAcessoNegado(excecao)) throw;
+                    await Esperar(100 * (tentativa + 1));
+                }
+            }
+            if (!await armazenamento.ExisteAsync(origem)) return;
+            throw new ErroPersistencia("troca", destino,
+                "o destino local continuava ocupado.",
+                "Toque em Salvar conta de novo; nada foi apagado.", null);
+        }
+
         private static async Task QuarentenarAsync(
             IArmazenamentoLocal armazenamento, string nome)
         {
+            // Idempotente e repetivel (0.3.1): origem ausente ja esta
+            // quarentenada; destino ocupado gera outro nome unico,
+            // nunca apaga a copia anterior nem falha por ja existir.
+            for (int tentativa = 0; tentativa < 5; tentativa++)
+            {
+                if (!await armazenamento.ExisteAsync(nome)) return;
+                string destino = GuardaLeitura.NomeQuarentena(nome,
+                    DateTime.UtcNow.ToString("yyyyMMddHHmmss") + "-" +
+                    Guid.NewGuid().ToString("N"));
+                try
+                {
+                    await armazenamento.RenomearAsync(nome, destino);
+                    return;
+                }
+                catch (Exception excecao)
+                {
+                    if (!EhConflito(excecao) &&
+                        !EhAcessoNegado(excecao)) throw;
+                    await Esperar(100 * (tentativa + 1));
+                }
+            }
             if (!await armazenamento.ExisteAsync(nome)) return;
-            string destino = GuardaLeitura.NomeQuarentena(nome,
-                Guid.NewGuid().ToString("N"));
-            await ComRetryAsync("quarentena", nome,
-                () => armazenamento.RenomearAsync(nome, destino));
+            throw new ErroPersistencia("quarentena", nome,
+                "nao consegui preservar a copia ilegivel agora.",
+                "Toque em Salvar conta de novo; nada foi apagado.", null);
         }
 
         private static async Task LimparTemporariosAsync(
@@ -668,10 +783,16 @@ namespace CorreioX.Servicos
         {
             // Arquivo já existe (trava ocupada): 0x80070050 / 0x800700B7.
             int hr = excecao.HResult;
-            return excecao is IOException &&
-                   (hr == unchecked((int)0x80070050) ||
-                    hr == unchecked((int)0x800700B7) ||
-                    excecao.Message.IndexOf("exist", StringComparison.OrdinalIgnoreCase) >= 0);
+            // WinRT/.NET Native nem sempre entrega IOException: na foto
+            // do Lumia veio excecao generica com 0x800700B7 e a trava
+            // ocupada/orfa derrubava a releitura. O codigo e a mensagem
+            // bastam, qualquer que seja o tipo.
+            return hr == unchecked((int)0x80070050) ||
+                   hr == unchecked((int)0x800700B7) ||
+                   excecao.Message.IndexOf("already exists",
+                       StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   excecao.Message.IndexOf("ja existe",
+                       StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
         private static string Descrever(Exception excecao)
@@ -680,8 +801,13 @@ namespace CorreioX.Servicos
             ErroPersistencia erro = excecao as ErroPersistencia;
             if (erro != null && erro.InnerException != null)
                 excecao = erro.InnerException;
-            return excecao.Message + " [0x" +
-                   excecao.HResult.ToString("X8") + "].";
+            if (EhConflito(excecao))
+                return "um arquivo local ja existia e foi tratado " +
+                       "como recuperavel.";
+            if (EhAcessoNegado(excecao))
+                return "o armazenamento local estava ocupado ou " +
+                       "sem permissao naquele instante.";
+            return "falha local inesperada ao acessar o espelho.";
         }
     }
 }

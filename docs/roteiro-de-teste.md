@@ -1,4 +1,4 @@
-# Roteiro de teste do CorreioX 0.3.0 no Lumia
+# Roteiro de teste do CorreioX 0.3.1 no Lumia
 
 ## Antes
 
@@ -6,9 +6,18 @@
 - [ ] Compilar: `powershell -ExecutionPolicy Bypass -File .\ferramentas\compilar.ps1`
 - [ ] Instalar/atualizar: `powershell -ExecutionPolicy Bypass -File .\ferramentas\instalar-no-lumia.ps1 -Atualizar`
 
+## Novo na 0.3.1 (recuperação após tempo parado)
+
+- [ ] Sobre mostra CorreioX 0.3.1; atualizar por cima, sem desinstalar.
+- [ ] Conta existente volta visível sem readicionar e sincroniza
+      baixando mensagens após tempo parado/tela apagada/troca de app.
+- [ ] Salvar a mesma conta de novo não duplica nem mostra erro de
+      arquivo já existente.
+- [ ] HTML claro e escuro legíveis no tema escuro, sem script.
+
 ## Novo na 0.3.0 (máximo, imagens e HTML)
 
-- [ ] Sobre mostra CorreioX 0.3.0; conta continua configurada.
+- [ ] Sobre mostra CorreioX 0.3.1; conta continua configurada.
 - [ ] Ligar "Máximo do provedor", sincronizar: progresso X/Y avança
       além de 200 se houver, mais recentes primeiro, Pausar para no
       lote confirmado e sincronizar de novo retoma sem duplicar.

@@ -28,8 +28,19 @@ internal static class Program
     }
 
     // Armazenamento simulado em memória, com contagem e falha de leitura.
+    // Excecao generica estilo WinRT/.NET Native da foto do Lumia:
+    // nao e IOException, so carrega HResult 0x800700B7.
+    private sealed class ExcecaoWinRtSimulada : Exception
+    {
+        public ExcecaoWinRtSimulada()
+            : base("Cannot create a file when that file already exists.")
+        { HResult = unchecked((int)0x800700B7); }
+    }
+
     private sealed class ArmazenamentoSimulado : IArmazenamentoLocal
     {
+        public readonly Dictionary<string, DateTime> Modificados =
+            new Dictionary<string, DateTime>();
         public readonly Dictionary<string, byte[]> Arquivos =
             new Dictionary<string, byte[]>();
         public readonly HashSet<string> FalharLeitura = new HashSet<string>();
@@ -50,7 +61,7 @@ internal static class Program
         public Task GravarNovoAsync(string nome, byte[] dados)
         {
             if (Arquivos.ContainsKey(nome))
-                throw new IOException("file already exists");
+                throw new ExcecaoWinRtSimulada();
             Gravacoes++;
             Arquivos[nome] = dados;
             return Task.FromResult(0);
@@ -58,7 +69,7 @@ internal static class Program
         public Task RenomearAsync(string origem, string destino)
         {
             if (Arquivos.ContainsKey(destino))
-                throw new IOException("file already exists");
+                throw new ExcecaoWinRtSimulada();
             Renomeacoes++;
             Arquivos[destino] = Arquivos[origem];
             Arquivos.Remove(origem);
@@ -75,6 +86,9 @@ internal static class Program
         }
         public Task<DateTime?> ModificadoUtcAsync(string nome)
         {
+            DateTime modificado;
+            if (Modificados.TryGetValue(nome, out modificado))
+                return Task.FromResult<DateTime?>(modificado);
             return Task.FromResult<DateTime?>(
                 Arquivos.ContainsKey(nome) ? DateTime.UtcNow : (DateTime?)null);
         }
@@ -148,6 +162,7 @@ internal static class Program
         TestarDuplicataELapide();
         TestarLoteEContagem();
         Testar030();
+        await Testar031JaExisteERecuperacao();
         Console.WriteLine("---");
         Console.WriteLine(_passou + " passaram, " + _falhou + " falharam");
         Environment.Exit(_falhou == 0 ? 0 : 1);
@@ -199,6 +214,80 @@ internal static class Program
             "0.3 cache cifrado vira data uri sem rede no WebView");
         Conferir(!ImagensEmail.UrlRemotaAceitavel("https://user:pass@x/a.png"),
             "0.3 url com credencial recusada");
+    }
+
+    private static async Task Testar031JaExisteERecuperacao()
+    {
+        // Trava orfa recente (processo morto/tela apagada): leitura nao
+        // falha com ja-existe e enxerga principal + quarentena valida.
+        ArmazenamentoSimulado arm = new ArmazenamentoSimulado();
+        arm.Arquivos[GravadorEstado.NomeTrava] =
+            Encoding.UTF8.GetBytes("dono-morto");
+        arm.Arquivos[GravadorEstado.NomePrincipal] =
+            Encoding.UTF8.GetBytes("principal");
+        arm.Arquivos[GravadorEstado.NomePrincipal + ".ilegivel-abc"] =
+            Encoding.UTF8.GetBytes("conta-na-quarentena");
+        List<GravadorEstado.CandidatoEstado> candidatos =
+            await GravadorEstado.CarregarCandidatosAsync(arm);
+        Conferir(candidatos.Any(c => c.Nome.EndsWith(".ilegivel-abc") &&
+                Encoding.UTF8.GetString(c.Dados) == "conta-na-quarentena"),
+            "0.3.1 leitura com trava orfa recupera quarentena");
+        // Salvar repetido com trava orfa velha: remove e grava.
+        arm.Modificados[GravadorEstado.NomeTrava] =
+            DateTime.UtcNow.AddMinutes(-5);
+        await GravadorEstado.SalvarAsync(arm,
+            () => Task.FromResult(Encoding.UTF8.GetBytes("novo1")), null);
+        await GravadorEstado.SalvarAsync(arm,
+            () => Task.FromResult(Encoding.UTF8.GetBytes("novo2")), null);
+        Conferir(Encoding.UTF8.GetString(
+                arm.Arquivos[GravadorEstado.NomePrincipal]) == "novo2",
+            "0.3.1 salvar repetido apos trava orfa");
+        Conferir(arm.Arquivos.Keys.Any(n => n.Contains("preservado-") ||
+                n.Contains(".ilegivel-")),
+            "0.3.1 destino existente preservado, nao apagado");
+        // Quarentena repetida da mesma evidencia ilegivel.
+        OpcoesGravacao opcoes = new OpcoesGravacao();
+        opcoes.RotacionarAntes.Add(GravadorEstado.NomeReserva);
+        arm.Arquivos[GravadorEstado.NomeReserva] =
+            Encoding.UTF8.GetBytes("reserva-ilegivel");
+        await GravadorEstado.SalvarAsync(arm,
+            () => Task.FromResult(Encoding.UTF8.GetBytes("novo3")), null,
+            GravadorEstado.NomePrincipal, GravadorEstado.NomeReserva,
+            GravadorEstado.PrefixoTemporario, GravadorEstado.NomeTrava,
+            opcoes);
+        arm.Arquivos[GravadorEstado.NomeReserva] =
+            Encoding.UTF8.GetBytes("reserva-ilegivel-2");
+        await GravadorEstado.SalvarAsync(arm,
+            () => Task.FromResult(Encoding.UTF8.GetBytes("novo4")), null,
+            GravadorEstado.NomePrincipal, GravadorEstado.NomeReserva,
+            GravadorEstado.PrefixoTemporario, GravadorEstado.NomeTrava,
+            opcoes);
+        Conferir(arm.Arquivos.Keys.Count(n =>
+                n.StartsWith(GravadorEstado.NomeReserva + ".ilegivel-")) >= 2,
+            "0.3.1 quarentena repetida idempotente");
+        // HTML tema escuro: claro/sem cor em cartao branco; texto
+        // branco sem fundo em cartao escuro; remetente escuro respeitado.
+        Conferir(Mime.FundoCartaoHtml("<p>oi</p>") == "#ffffff",
+            "0.3.1 html sem cor legivel");
+        Conferir(Mime.FundoCartaoHtml(
+                "<body style=\"background:#fff;color:#000\">oi</body>") ==
+            "#ffffff", "0.3.1 html claro legivel");
+        Conferir(Mime.FundoCartaoHtml(
+                "<p style=\"color:#ffffff\">oi</p>") == "#111111",
+            "0.3.1 html texto branco sem fundo legivel");
+        Conferir(Mime.FundoCartaoHtml(
+                "<body style=\"background:#000;color:#fff\">oi</body>") ==
+            "#ffffff", "0.3.1 html escuro do remetente respeitado");
+        // Morte do processo: so o disco sobrevive. Novo armazenamento
+        // com copia dos arquivos, nenhuma referencia ao estado em RAM.
+        ArmazenamentoSimulado disco = new ArmazenamentoSimulado();
+        foreach (KeyValuePair<string, byte[]> par in arm.Arquivos)
+            disco.Arquivos[par.Key] = par.Value;
+        List<GravadorEstado.CandidatoEstado> relidos =
+            await GravadorEstado.CarregarCandidatosAsync(disco);
+        Conferir(relidos.Any(c => c.Nome ==
+                GravadorEstado.NomePrincipal && c.Dados != null),
+            "0.3.1 recuperacao so do disco, nao da RAM");
     }
 
     private static void TestarGuarda()

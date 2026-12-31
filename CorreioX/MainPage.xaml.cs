@@ -908,7 +908,7 @@ namespace CorreioX
                 filtro.AllowUI = false;
                 using (HttpClient cliente = new HttpClient(filtro))
                 {
-                    cliente.DefaultRequestHeaders.UserAgent.ParseAdd("CorreioX/0.3.0");
+                    cliente.DefaultRequestHeaders.UserAgent.ParseAdd("CorreioX/0.3.1");
                     foreach (string url in urls)
                     {
                         if (_estado.CacheImagens.Any(x => x.Url == url)) continue;
@@ -941,13 +941,28 @@ namespace CorreioX
                 ImagensEmail.MapaDataUri(_estado));
             string csp = "default-src 'none'; style-src 'unsafe-inline'; " +
                 "img-src data:; font-src data:";
+            // Cartao com contraste minimo (0.3.1): tema escuro do app
+            // nao pode virar texto branco sobre branco nem preto sobre
+            // preto. Fundo escolhido pelas cores do remetente; links,
+            // tabelas e imagens legiveis nos dois cartoes.
+            string fundo = Mime.FundoCartaoHtml(m.CorpoHtml);
+            bool cartaoEscuro = fundo == "#111111";
             string documento = "<!DOCTYPE html><html><head><meta charset=\"utf-8\">" +
                 "<meta http-equiv=\"Content-Security-Policy\" content=\"" + csp + "\">" +
                 "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">" +
-                "<style>body{background:#111;color:#fff;font-family:Segoe UI,sans-serif;" +
-                "font-size:16px;line-height:1.45;margin:12px;word-wrap:break-word}" +
-                "a{color:#2d89ef}img{max-width:100%;height:auto}table{max-width:100%}</style></head><body>" +
-                limpo + "</body></html>";
+                "<style>body{background:#000;color:" +
+                (cartaoEscuro ? "#ffffff" : "#111111") +
+                ";font-family:Segoe UI,sans-serif;" +
+                "font-size:16px;line-height:1.45;margin:8px;word-wrap:break-word}" +
+                ".correiox-email{background:" + fundo + ";color:" +
+                (cartaoEscuro ? "#ffffff" : "#111111") +
+                ";padding:12px;overflow-wrap:break-word}" +
+                "a{color:" + (cartaoEscuro ? "#7cc4ff" : "#005a9e") +
+                "}img{max-width:100%;height:auto;background:#ffffff}" +
+                "table{max-width:100%;border-collapse:collapse}" +
+                "td,th{border-color:#888}</style></head><body>" +
+                "<div class=\"correiox-email\">" + limpo +
+                "</div></body></html>";
             NavegadorHtml.NavigateToString(documento);
             NavegadorHtml.Visibility = Visibility.Visible;
             LeituraCorpo.Visibility = Visibility.Collapsed;
@@ -1627,17 +1642,28 @@ namespace CorreioX
                 // a mesma caixa duplicava com erro).
                 try
                 {
-                    await _persistencia.RecarregarMesclandoAsync(_estado);
+                    try
+                    {
+                        await _persistencia.RecarregarMesclandoAsync(_estado);
+                    }
+                    catch (Exception)
+                    {
+                        // Uma nova tentativa automatica (0.3.1): trava
+                        // orfa/quarentena de processo morto nao pode
+                        // exigir fechar/abrir como fluxo normal.
+                        await Task.Delay(300);
+                        await _persistencia.RecarregarMesclandoAsync(_estado);
+                    }
                     Consistencia.Reparar(_estado);
                 }
-                catch (Exception excecaoRecarga)
+                catch (Exception)
                 {
                     TextoErroConta.Text =
-                        "Nao consegui reler o espelho local para confirmar " +
-                        "se esta conta ja existe (" +
-                        ConexaoSegura.Descrever(excecaoRecarga) +
-                        "). Nada foi criado nem duplicado; feche e abra " +
-                        "o app e tente de novo.";
+                        "Nao consegui reler o espelho local para " +
+                        "confirmar se esta conta ja existe. Nada foi " +
+                        "criado nem duplicado. Toque em Salvar conta " +
+                        "de novo; nao desinstale, a conta e a " +
+                        "credencial continuam neste aparelho.";
                     return;
                 }
 
@@ -1657,6 +1683,18 @@ namespace CorreioX
                 string segredo = senhaDigitada;
                 if (string.IsNullOrEmpty(segredo) && _contaEmEdicao != null)
                     segredo = _persistencia.LerSegredo(_contaEmEdicao.Id);
+                // Recuperacao so com credencial (0.3.1): uma unica
+                // credencial orfa no cofre e adotada com o mesmo id;
+                // senha digitada vazia reaproveita a guardada. Com
+                // varias, nao adivinha qual e desta caixa.
+                if (_contaEmEdicao == null &&
+                    _persistencia.IdsCofreSemMetadados != null &&
+                    _persistencia.IdsCofreSemMetadados.Count == 1)
+                {
+                    conta.Id = _persistencia.IdsCofreSemMetadados[0];
+                    if (string.IsNullOrEmpty(segredo))
+                        segredo = _persistencia.LerSegredo(conta.Id);
+                }
                 if (string.IsNullOrEmpty(segredo))
                 {
                     TextoErroConta.Text = "Digite a senha de aplicativo. " +
@@ -1685,9 +1723,8 @@ namespace CorreioX
                     Conta recuperada = IdentidadeConta.EncontrarExistente(
                         _estado, conta, null);
                     string mensagem =
-                        "Nao consegui gravar a conta no espelho agora (" +
-                        ConexaoSegura.Descrever(excecaoSalvar) +
-                        "). Nada foi duplicado.";
+                        "Nao consegui gravar a conta no espelho agora. " +
+                        "Nada foi duplicado.";
                     if (recuperada != null)
                         AbrirContaExistente(recuperada, senhaDigitada,
                             mensagem + " A conta ja configurada foi " +

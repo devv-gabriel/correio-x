@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Testes sinteticos do CorreioX 0.3.0: compilam os arquivos puros
+  <!-- Testes sinteticos do CorreioX 0.3.1: compilam os arquivos puros
        reais da arvore (sem WinRT) e exercitam guarda de leitura,
        coalescencia, gravacao atomica/quarentena, fusao, lote e contagem
        de gravacoes com armazenamento simulado. Nao entra no pacote do

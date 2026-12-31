@@ -81,6 +81,10 @@ namespace CorreioX.Servicos
         // nesse caso "nenhuma conta" é proibido: é recuperação.
         public bool LeituraIncompleta { get; private set; }
         public bool EvidenciaContaSemMetadados { get; private set; }
+        // Ids de credencial sem metadados (0.3.1): se for uma so, a tela
+        // guia a recuperacao adotando esse id e a senha ja no cofre, sem
+        // duplicar conta/credencial e sem pedir senha no chat.
+        public List<string> IdsCofreSemMetadados { get; private set; }
         public string UltimoResumoJournal { get; private set; }
 
         // Espaço livre detectável do volume local (0.3.0); 0 = não sei.
@@ -299,15 +303,26 @@ namespace CorreioX.Servicos
             // aparelho. Não inventa endereço/servidor, mas também não
             // publica "nenhuma conta" como se nada tivesse existido.
             List<string> idsCofre = ListarIdsCofre();
-            EvidenciaContaSemMetadados = idsCofre.Any(id =>
-                !fundido.Contas.Any(c => c.Id == id));
+            IdsCofreSemMetadados = idsCofre.Where(id =>
+                !fundido.Contas.Any(c => c.Id == id) &&
+                !fundido.ContasExcluidas.Any(e => e.Id == id)).ToList();
+            EvidenciaContaSemMetadados =
+                IdsCofreSemMetadados.Count > 0;
             if (invalidos > 0 || EvidenciaContaSemMetadados)
                 LeituraIncompleta = true;
             if (fundido.Contas.Count == 0 && LeituraIncompleta)
-                UltimoAviso = "Nao consegui confirmar as contas no " +
-                    "armazenamento local (copia ilegivel ou credencial " +
-                    "no cofre sem metadados). Nao adicione a conta de " +
-                    "novo ainda; feche e abra o app.";
+                UltimoAviso = IdsCofreSemMetadados != null &&
+                    IdsCofreSemMetadados.Count == 1
+                    ? "Encontrei a credencial da sua conta no cofre do " +
+                      "Windows, mas os dados dela nao foram confirmados " +
+                      "no espelho. Toque em Adicionar conta, informe o " +
+                      "mesmo e-mail e provedor e salve: o CorreioX " +
+                      "reaproveita a credencial guardada, sem duplicar, " +
+                      "e volta a sincronizar."
+                    : "Nao consegui confirmar as contas no " +
+                      "armazenamento local (copia ilegivel ou credencial " +
+                      "no cofre sem metadados). Nao desinstale; toque " +
+                      "em sincronizar ou salve a conta de novo.";
             UltimoDiagnosticoRecuperacao =
                 (UltimoDiagnosticoRecuperacao ?? "") +
                 " Registro de contas: " +
@@ -808,6 +823,11 @@ namespace CorreioX.Servicos
             {
                 nomes.AddRange(await _armazenamento.ListarAsync(
                     prefixoTemporario));
+                // Quarentena valida tambem recupera conta (0.3.1).
+                nomes.AddRange(await _armazenamento.ListarAsync(
+                    principal + ".ilegivel-"));
+                nomes.AddRange(await _armazenamento.ListarAsync(
+                    reserva + ".ilegivel-"));
             }
             catch (Exception excecaoListar)
             {
@@ -1077,7 +1097,17 @@ namespace CorreioX.Servicos
                     CreationCollisionOption.FailIfExists);
                 try
                 {
-                    await FileIO.WriteBytesAsync(arquivo, dados);
+                    // Checkpoint em armazenamento local, nao so RAM
+                    // (0.3.1): escreve e faz flush do fluxo antes de
+                    // fechar/renomear/publicar na tela. UWP 14393 nao
+                    // expoe fsync; FlushAsync e o checkpoint disponivel.
+                    using (Windows.Storage.Streams.IRandomAccessStream fluxo =
+                        await arquivo.OpenAsync(FileAccessMode.ReadWrite))
+                    {
+                        await fluxo.WriteAsync(
+                            CryptographicBuffer.CreateFromByteArray(dados));
+                        await fluxo.FlushAsync();
+                    }
                 }
                 catch (Exception)
                 {

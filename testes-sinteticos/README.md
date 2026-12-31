@@ -1,4 +1,4 @@
-# Testes sintéticos do CorreioX 0.3.0
+# Testes sintéticos do CorreioX 0.3.1
 
 Compilam os arquivos puros reais da árvore (sem WinRT) e exercitam, com
 armazenamento simulado: guarda de leitura, quarentena de evidência

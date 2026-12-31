@@ -792,6 +792,28 @@ namespace CorreioX.Servicos
             return SanitizarHtml(resultado, false);
         }
 
+        // Fundo legivel do cartao HTML no tema escuro (0.3.1): e-mail
+        // claro comum vai em cartao branco com texto escuro; e-mail que
+        // pede texto claro sem fundo escuro proprio vai em cartao
+        // escuro. Cores inline legiveis do remetente sao respeitadas;
+        // o contenedor so garante contraste minimo do padrao.
+        public static string FundoCartaoHtml(string html)
+        {
+            string h = (html ?? "").ToLowerInvariant();
+            bool textoClaro = h.Contains("color:#fff") ||
+                h.Contains("color: #fff") || h.Contains("color:white") ||
+                h.Contains("color: white") || h.Contains("color:#ffffff") ||
+                h.Contains("color: #ffffff");
+            bool fundoEscuro = h.Contains("background:#000") ||
+                h.Contains("background: #000") ||
+                h.Contains("background-color:#000") ||
+                h.Contains("background-color: #000") ||
+                h.Contains("bgcolor=\"#000") ||
+                h.Contains("background:#111") ||
+                h.Contains("background-color:#111");
+            return textoClaro && !fundoEscuro ? "#111111" : "#ffffff";
+        }
+
         public static string EscaparHtml(string texto)
         {
             if (string.IsNullOrEmpty(texto)) return "";
