@@ -42,8 +42,10 @@
 <h1>Baixar e instalar</h1>
 <p class="intro">Os binários prontos do CorreioX ficam nas
 <a href="https://github.com/devv-gabriel/correio-x/releases" rel="noopener">Releases do repositório no GitHub</a>, quando
-publicados por Gabriel. Se ainda não houver release, ou se você preferir conferir
-tudo, <a href="instalacao.html">compile a partir do código-fonte</a>.</p>
+publicados por Gabriel. A versão atual é a <strong>0.2.7.0</strong>, depois do
+teste no Lumia; releases antigas não devem ser tratadas como correção completa.
+Se ainda não houver essa release, ou se você preferir conferir tudo,
+<a href="instalacao.html">compile a partir do código-fonte</a>.</p>
 <div class="botoes">
   <a class="botao" href="https://github.com/devv-gabriel/correio-x/releases" rel="noopener">Ir para as Releases no GitHub</a>
   <a class="botao secundario" href="https://github.com/devv-gabriel/correio-x" rel="noopener">Abrir o repositório do projeto</a>
@@ -62,9 +64,9 @@ senha de aplicativo em chat, site ou e-mail.</p>
 
 <h2>O que baixar</h2>
 <p>Na Release, baixe o ZIP ARM da versão desejada, por exemplo
-<code>CorreioX-v0.2.2.0-ARM.zip</code>. Dentro dele devem estar:</p>
+<code>CorreioX-v0.2.7.0-ARM.zip</code>. Dentro dele devem estar:</p>
 <ul>
-<li><code>CorreioX_0.2.2.0_ARM.appx</code> — o aplicativo;</li>
+<li><code>CorreioX_0.2.7.0_ARM.appx</code> — o aplicativo;</li>
 <li><code>Dependencies\ARM\*.appx</code> — dependências ARM geradas junto
 (.NET Native/VCLibs, conforme a compilação);</li>
 <li><code>CorreioX.cer</code> — somente o certificado <strong>público</strong>;</li>
@@ -73,11 +75,20 @@ senha de aplicativo em chat, site ou e-mail.</p>
 </ul>
 <p>Se o ZIP contiver <code>.pfx</code>, senha de certificado ou dados pessoais,
 não instale e avise o mantenedor: isso nunca deve ser publicado.</p>
+<div class="cartao">
+<p><strong>E no Windows comum?</strong> Como o CorreioX é UWP, a mesma fonte
+pode ser compilada para x64, x86 e ARM64 e instalada por sideload, com
+certificado, no Windows 10 e no Windows 11. O ZIP ARM desta página é para o
+Lumia e não instala em PC x86/x64. Sem uma release desktop publicada e testada,
+o caminho no computador é <a href="instalacao.html">compilar do código-fonte</a>
+na arquitetura certa. A Live Tile no Windows 10/11 não tem o mesmo papel que
+tinha na tela inicial do Windows Phone.</p>
+</div>
 
 <h2>Conferir o download</h2>
 <p>No Windows, abra o PowerShell na pasta do download e confira o ZIP e, depois de
 extrair, os arquivos listados em <code>SHA256SUMS</code>:</p>
-<pre><code>Get-FileHash .\CorreioX-v0.2.2.0-ARM.zip -Algorithm SHA256
+<pre><code>Get-FileHash .\CorreioX-v0.2.7.0-ARM.zip -Algorithm SHA256
 Get-Content .\SHA256SUMS</code></pre>
 <p>O hash calculado precisa ser igual ao publicado na Release. Se diferir, apague
 o download e baixe de novo somente da Release oficial do repositório.</p>
@@ -119,7 +130,7 @@ certificado correspondente.</p>
 <code>WinAppDeployCmd.exe</code>. Conecte o Lumia por cabo de dados, desbloqueie a
 tela e, na pasta extraída, rode no PowerShell ou Prompt de Comando:</p>
 <pre><code>&amp; "C:\Program Files (x86)\Windows Kits\10\bin\x86\WinAppDeployCmd.exe" devices
-&amp; "C:\Program Files (x86)\Windows Kits\10\bin\x86\WinAppDeployCmd.exe" install -file .\CorreioX_0.2.2.0_ARM.appx -ip 127.0.0.1 -dependency .\Dependencies\ARM\Microsoft.NET.Native.Framework.1.7.appx .\Dependencies\ARM\Microsoft.NET.Native.Runtime.1.7.appx .\Dependencies\ARM\Microsoft.VCLibs.ARM.14.00.appx</code></pre>
+&amp; "C:\Program Files (x86)\Windows Kits\10\bin\x86\WinAppDeployCmd.exe" install -file .\CorreioX_0.2.7.0_ARM.appx -ip 127.0.0.1 -dependency .\Dependencies\ARM\Microsoft.NET.Native.Framework.1.7.appx .\Dependencies\ARM\Microsoft.NET.Native.Runtime.1.7.appx .\Dependencies\ARM\Microsoft.VCLibs.ARM.14.00.appx</code></pre>
 <p>Os nomes exatos das dependências são os que vierem dentro do ZIP; ajuste a lista
 para os arquivos reais da pasta <code>Dependencies\ARM</code>. Se não houver
 dependência no ZIP, omita <code>-dependency</code>.</p>
@@ -128,7 +139,7 @@ dependência no ZIP, omita <code>-dependency</code>.</p>
 <p>PC e Lumia na mesma rede local confiável, descoberta de dispositivo ligada.
 No Lumia, toque em <strong>Parear</strong> para ver o código; digite esse código
 somente no seu PC:</p>
-<pre><code>&amp; "C:\Program Files (x86)\Windows Kits\10\bin\x86\WinAppDeployCmd.exe" install -file .\CorreioX_0.2.2.0_ARM.appx -ip IP_DO_LUMIA -pin CODIGO_DO_APARELHO -dependency .\Dependencies\ARM\*.appx</code></pre>
+<pre><code>&amp; "C:\Program Files (x86)\Windows Kits\10\bin\x86\WinAppDeployCmd.exe" install -file .\CorreioX_0.2.7.0_ARM.appx -ip IP_DO_LUMIA -pin CODIGO_DO_APARELHO -dependency .\Dependencies\ARM\*.appx</code></pre>
 <p>Se o comando não aceitar curinga nas dependências na sua versão do SDK, liste
 cada arquivo de dependência separadamente, como no exemplo USB.</p>
 
@@ -148,7 +159,7 @@ controla.</li>
 <h2>Atualizar sem perder dados</h2>
 <p>Baixe a Release nova, confira o hash e instale por cima, sem desinstalar. Com
 WinAppDeployCmd, troque <code>install</code> por <code>update</code>:</p>
-<pre><code>&amp; "C:\Program Files (x86)\Windows Kits\10\bin\x86\WinAppDeployCmd.exe" update -file .\CorreioX_0.2.2.0_ARM.appx -ip 127.0.0.1 -dependency .\Dependencies\ARM\Microsoft.NET.Native.Framework.1.7.appx .\Dependencies\ARM\Microsoft.NET.Native.Runtime.1.7.appx .\Dependencies\ARM\Microsoft.VCLibs.ARM.14.00.appx</code></pre>
+<pre><code>&amp; "C:\Program Files (x86)\Windows Kits\10\bin\x86\WinAppDeployCmd.exe" update -file .\CorreioX_0.2.7.0_ARM.appx -ip 127.0.0.1 -dependency .\Dependencies\ARM\Microsoft.NET.Native.Framework.1.7.appx .\Dependencies\ARM\Microsoft.NET.Native.Runtime.1.7.appx .\Dependencies\ARM\Microsoft.VCLibs.ARM.14.00.appx</code></pre>
 <p>Atualizar por cima preserva conta, senha no cofre do Windows e espelho local
 quando identidade e editor do pacote continuam os mesmos. Desinstalar antes apaga
 os dados locais do aplicativo.</p>

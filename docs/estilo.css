@@ -1,86 +1,236 @@
-/* CorreioX — site estático, Metro sóbrio. Sem fontes, imagens ou requisições externas. */
+/*
+  CorreioX — GitHub Pages em Metro UI com transparências.
+  Tipografia grande, blocos retos e navegação simples, como no
+  Windows Phone, com painéis translúcidos e blur sutil sobre um fundo
+  escuro com acentos neon do ícone oficial. Sem fontes, imagens,
+  scripts ou requisições externas: apenas CSS local, para abrir
+  também em file://. Sem backdrop-filter, os painéis usam fundo
+  escuro translúcido o bastante para manter o texto legível.
+*/
 :root{
-  --fundo:#f2f2f2; --superficie:#ffffff; --superficie2:#e8e8e8;
-  --texto:#1b1b1b; --suave:#4d4d4d; --borda:#c8c8c8;
-  --acento:#0067b8; --acento2:#005a9e; --sobre-acento:#ffffff;
-  --tile1:#0067b8; --tile2:#107c10; --tile3:#5c2e91; --tile4:#b4009e;
-  --tile5:#ca5010; --tile6:#038387; --aviso:#fff4ce; --aviso-borda:#8a6d00;
-  --largura:64rem;
-}
-@media (prefers-color-scheme:dark){
-  :root{
-    --fundo:#111111; --superficie:#1f1f1f; --superficie2:#2b2b2b;
-    --texto:#f3f3f3; --suave:#c8c8c8; --borda:#3d3d3d;
-    --acento:#4db2ff; --acento2:#7cc4ff; --sobre-acento:#0b1c2c;
-    --aviso:#3a3205; --aviso-borda:#d6b656;
-  }
+  color-scheme:dark;
+  --fundo:#07101f;
+  --texto:#ffffff;
+  --suave:#c9d6e8;
+  --link:#7ddcff;
+  --link-hover:#ffffff;
+  --painel:rgba(10,22,42,.78);
+  --painel-forte:rgba(7,16,33,.92);
+  --painel-claro:rgba(255,255,255,.08);
+  --borda:rgba(255,255,255,.28);
+  --borda-suave:rgba(255,255,255,.16);
+  --acento:#00aff0;
+  --acento2:#7c4dff;
+  --acento3:#e8117f;
+  --aviso:rgba(70,48,0,.82);
+  --aviso-borda:#ffb900;
+  --largura:70rem;
 }
 *{box-sizing:border-box}
-html{scroll-behavior:smooth}
+html{scroll-behavior:smooth;background:var(--fundo)}
 body{
-  margin:0;background:var(--fundo);color:var(--texto);
-  font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
-  font-size:1.0625rem;line-height:1.65;
+  margin:0;min-height:100vh;color:var(--texto);
+  font-family:"Segoe UI",system-ui,-apple-system,BlinkMacSystemFont,Roboto,"Helvetica Neue",Arial,sans-serif;
+  font-size:1.0625rem;line-height:1.62;overflow-x:hidden;
+  background:
+    linear-gradient(90deg,rgba(0,175,240,.14) 0 .35rem,transparent .35rem),
+    radial-gradient(circle at 88% 4%,rgba(232,17,127,.20),transparent 26rem),
+    radial-gradient(circle at 8% 30%,rgba(0,175,240,.18),transparent 28rem),
+    radial-gradient(circle at 82% 88%,rgba(124,77,255,.20),transparent 30rem),
+    linear-gradient(155deg,#050b18 0%,#08162c 48%,#100a2e 100%);
+  background-attachment:fixed;
 }
-a{color:var(--acento);text-underline-offset:.15em}
-a:hover{color:var(--acento2)}
-a:focus-visible{outline:3px solid var(--acento);outline-offset:2px}
-.pular{position:absolute;left:-9999px;top:0;background:var(--superficie);padding:.6rem 1rem;z-index:10}
-.pular:focus{left:.5rem;top:.5rem}
-.topo{background:var(--superficie);border-bottom:4px solid var(--acento)}
-.topo-interno,.principal,.rodape-interno{max-width:var(--largura);margin:0 auto;padding:0 1.25rem}
-.marca{display:flex;align-items:center;gap:.9rem;padding:1.1rem 0 .4rem;text-decoration:none;color:var(--texto)}
-.marca:hover{color:var(--texto)}
-.logo{width:3rem;height:3rem;flex:0 0 3rem;object-fit:cover;display:block}
-.hero-icone{margin:1.6rem 0;max-width:26rem}
-.hero-icone img{width:100%;height:auto;display:block}
-.hero-icone figcaption{color:var(--suave);font-size:.92rem;margin-top:.6rem}
-.marca strong{display:block;font-size:1.7rem;font-weight:300;letter-spacing:.01em;line-height:1.15}
-.marca span{color:var(--suave);font-size:.95rem}
-nav.principal-nav{padding:.4rem 0 1rem}
-nav.principal-nav ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.35rem}
-nav.principal-nav a{display:block;padding:.45rem .8rem;text-decoration:none;color:var(--texto);background:var(--superficie2)}
-nav.principal-nav a:hover{background:var(--acento);color:var(--sobre-acento)}
-nav.principal-nav a[aria-current="page"]{background:var(--acento);color:var(--sobre-acento);font-weight:600}
-.principal{padding-top:2rem;padding-bottom:3rem}
-h1{font-size:2.4rem;font-weight:200;line-height:1.15;margin:.2rem 0 1rem}
-h2{font-size:1.55rem;font-weight:300;line-height:1.25;margin:2.2rem 0 .7rem}
-h3{font-size:1.15rem;font-weight:600;margin:1.6rem 0 .4rem}
-p,li{max-width:46rem}
-.intro{font-size:1.2rem;color:var(--suave);max-width:44rem}
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(13rem,1fr));gap:.6rem;margin:1.6rem 0}
-.tile{color:#fff;text-decoration:none;padding:1.1rem;min-height:8.5rem;display:flex;flex-direction:column;justify-content:flex-end}
-.tile:hover{color:#fff;filter:brightness(1.12)}
-.tile strong{font-size:1.25rem;font-weight:400;line-height:1.25}
-.tile span{font-size:.95rem;opacity:.92}
-.t1{background:var(--tile1)}.t2{background:var(--tile2)}.t3{background:var(--tile3)}
-.t4{background:var(--tile4)}.t5{background:var(--tile5)}.t6{background:var(--tile6)}
-.cartao{background:var(--superficie);border:1px solid var(--borda);padding:1.1rem 1.25rem;margin:1rem 0}
-.aviso{background:var(--aviso);border-left:6px solid var(--aviso-borda);padding:1rem 1.25rem;margin:1.4rem 0}
-.aviso p{margin:.3rem 0}
-table{border-collapse:collapse;width:100%;background:var(--superficie);margin:1rem 0}
-caption{text-align:left;font-weight:600;padding:.5rem 0}
-th,td{border:1px solid var(--borda);padding:.65rem .8rem;text-align:left;vertical-align:top}
-th{background:var(--superficie2)}
-code{font-family:Consolas,"Cascadia Mono",ui-monospace,monospace;font-size:.95em;background:var(--superficie2);padding:.08em .35em;overflow-wrap:anywhere}
-pre{background:var(--superficie);border:1px solid var(--borda);padding:1rem;overflow-x:auto}
-pre code{background:none;padding:0}
-.rodape{background:var(--superficie);border-top:1px solid var(--borda);padding:1.6rem 0 2.2rem;color:var(--suave);font-size:.95rem}
-.rodape nav ul{list-style:none;margin:0 0 1rem;padding:0;display:flex;flex-wrap:wrap;gap:.4rem 1.1rem}
-@media (max-width:36rem){
-  body{font-size:1rem}
-  h1{font-size:1.9rem}
-  .tiles{grid-template-columns:1fr 1fr}
-  .tile{min-height:7rem;padding:.85rem}
-  .tile strong{font-size:1.05rem}
-  table{font-size:.92rem}
-  th,td{padding:.5rem}
+::selection{background:rgba(0,175,240,.55);color:#fff}
+a{color:var(--link);text-underline-offset:.16em}
+a:hover{color:var(--link-hover)}
+a:focus-visible,button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.pular{
+  position:absolute;left:-9999px;top:0;z-index:50;padding:.65rem 1rem;
+  color:var(--texto);background:var(--painel-forte);border:1px solid var(--borda);
 }
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+.pular:focus{left:.75rem;top:.75rem}
 
-.botoes{display:flex;flex-wrap:wrap;gap:.6rem;margin:1.2rem 0}
-.botao{display:inline-block;background:var(--acento);color:var(--sobre-acento);text-decoration:none;padding:.75rem 1.1rem;font-weight:600}
-.botao:hover{background:var(--acento2);color:var(--sobre-acento)}
-.botao.secundario{background:var(--superficie2);color:var(--texto);border:1px solid var(--borda)}
+/* Cabeçalho Metro: barra reta translúcida, marca grande e menu simples. */
+.topo{position:sticky;top:0;z-index:20}
+.topo-interno,.principal,.rodape-interno{
+  max-width:var(--largura);margin-left:auto;margin-right:auto;
+}
+.topo-interno{
+  padding:1rem clamp(1rem,3vw,2rem) .8rem;
+  background:var(--painel-forte);
+  border-bottom:1px solid var(--borda);
+  box-shadow:0 .5rem 1.6rem rgba(0,0,0,.28);
+}
+.marca{
+  display:flex;align-items:center;gap:1rem;width:fit-content;
+  text-decoration:none;color:var(--texto);
+}
+.marca:hover{color:var(--texto)}
+.logo{
+  width:3.4rem;height:3.4rem;flex:0 0 3.4rem;object-fit:cover;display:block;
+  border:1px solid var(--borda);
+}
+.marca strong{
+  display:block;font-size:2.1rem;font-weight:300;letter-spacing:-.02em;line-height:1;
+}
+.marca span{color:var(--suave);font-size:.98rem}
+nav.principal-nav{padding-top:.9rem}
+nav.principal-nav ul{
+  list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.15rem 1.15rem;
+}
+nav.principal-nav a{
+  display:block;padding:.35rem 0;color:var(--suave);text-decoration:none;
+  border-bottom:.22rem solid transparent;
+}
+nav.principal-nav a:hover{color:#fff;border-bottom-color:rgba(255,255,255,.55)}
+nav.principal-nav a[aria-current="page"]{
+  color:#fff;font-weight:600;border-bottom-color:var(--acento);
+}
+
+/* Conteúdo em painel translúcido reto, sem cápsulas. */
+.principal{
+  margin-top:1.4rem;margin-bottom:1.4rem;
+  padding:clamp(1.4rem,4vw,3rem);
+  background:var(--painel);
+  border:1px solid var(--borda-suave);
+  border-top:.35rem solid var(--acento);
+  box-shadow:0 1rem 2.8rem rgba(0,0,0,.34);
+}
+h1,h2,h3{color:#fff;text-wrap:balance}
+h1{
+  max-width:50rem;font-size:clamp(2.4rem,6vw,4.4rem);font-weight:300;
+  letter-spacing:-.035em;line-height:1.04;margin:.2rem 0 1.1rem;
+}
+h2{
+  font-size:clamp(1.65rem,3vw,2.25rem);font-weight:300;letter-spacing:-.02em;
+  line-height:1.15;margin:2.6rem 0 .8rem;
+}
+h3{font-size:1.2rem;font-weight:600;margin:1.7rem 0 .45rem}
+p,li{max-width:48rem}
+p{margin:.75rem 0}
+ul,ol{padding-left:1.35rem}
+li{margin:.38rem 0}
+.intro{font-size:clamp(1.14rem,2.2vw,1.36rem);color:var(--suave);max-width:46rem}
+.intro strong{color:#fff}
+.hero-icone{
+  float:right;width:min(23rem,42%);margin:.4rem 0 1.5rem 2rem;padding:.6rem;
+  background:var(--painel-claro);border:1px solid var(--borda-suave);
+}
+.hero-icone img{width:100%;height:auto;display:block}
+.hero-icone figcaption{color:var(--suave);font-size:.92rem;line-height:1.5;padding:.7rem .35rem .2rem}
+
+/* Tiles Metro: blocos retos, cor chapada translúcida e texto no rodapé. */
+.tiles{clear:both;display:grid;grid-template-columns:repeat(auto-fit,minmax(13.5rem,1fr));gap:.65rem;margin:2rem 0}
+.tile{
+  color:#fff;text-decoration:none;padding:1.15rem;min-height:9.25rem;
+  display:flex;flex-direction:column;justify-content:flex-end;
+  border:1px solid rgba(255,255,255,.30);
+  transition:filter .16s ease,transform .16s ease;
+}
+.tile:hover{color:#fff;filter:brightness(1.14);transform:translateY(-2px)}
+.tile strong{font-size:1.42rem;font-weight:400;line-height:1.18}
+.tile span{font-size:.96rem;color:rgba(255,255,255,.94)}
+.t1{background:rgba(0,120,215,.82)}
+.t2{background:rgba(0,153,188,.82)}
+.t3{background:rgba(124,77,255,.84)}
+.t4{background:rgba(232,17,127,.80)}
+.t5{background:rgba(216,59,1,.82)}
+.t6{background:rgba(0,130,114,.84)}
+
+.cartao,.aviso{margin:1.15rem 0;padding:1.1rem 1.25rem;border:1px solid var(--borda-suave)}
+.cartao{background:var(--painel-claro)}
+.aviso{background:var(--aviso);border-left:.4rem solid var(--aviso-borda)}
+.aviso p{margin:.3rem 0}
+
+table{
+  border-collapse:collapse;width:100%;margin:1.15rem 0;
+  background:rgba(4,10,24,.72);border:1px solid var(--borda-suave);
+}
+caption{text-align:left;font-weight:600;padding:.65rem .2rem;color:#fff}
+th,td{border-bottom:1px solid var(--borda-suave);padding:.72rem .85rem;text-align:left;vertical-align:top}
+tr:last-child td{border-bottom:0}
+th{background:rgba(255,255,255,.10);color:#fff;font-weight:600}
+code{
+  font-family:Consolas,"Cascadia Mono",ui-monospace,SFMono-Regular,monospace;font-size:.94em;
+  color:#dff4ff;background:rgba(0,175,240,.16);padding:.1em .35em;overflow-wrap:anywhere;
+}
+pre{
+  overflow-x:auto;margin:1rem 0;padding:1rem 1.1rem;color:#eaf7ff;
+  background:rgba(2,7,18,.88);border:1px solid var(--borda-suave);
+  border-left:.35rem solid var(--acento);
+}
+pre code{background:none;padding:0;color:inherit}
+
+.botoes{display:flex;flex-wrap:wrap;gap:.65rem;margin:1.35rem 0}
+.botao{
+  display:inline-block;padding:.8rem 1.25rem;color:#fff;font-weight:600;
+  text-decoration:none;background:rgba(0,120,215,.92);
+  border:1px solid rgba(255,255,255,.42);
+  transition:filter .16s ease,transform .16s ease;
+}
+.botao:hover{color:#fff;filter:brightness(1.16);transform:translateY(-1px)}
+.botao.secundario{background:rgba(255,255,255,.10);border-color:var(--borda)}
+
+/* Rodapé em painel translúcido, links retos. */
+.rodape{padding:0 0 1.4rem;color:var(--suave);font-size:.96rem}
+.rodape-interno{
+  padding:1.5rem clamp(1.2rem,3vw,2.2rem) 1.8rem;
+  background:var(--painel);border:1px solid var(--borda-suave);
+}
+.rodape nav ul{list-style:none;margin:0 0 1.15rem;padding:0;display:flex;flex-wrap:wrap;gap:.4rem 1.1rem}
+.rodape nav a{color:var(--suave);text-decoration:none;border-bottom:.18rem solid transparent}
+.rodape nav a:hover{color:#fff;border-bottom-color:var(--acento)}
 .codigo-fonte{color:var(--texto)}
-.codigo-fonte pre{margin:.5rem 0 0}
+.codigo-fonte pre{margin:.6rem 0 0}
+
+/* Transparência com blur sutil apenas onde o navegador suporta. */
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .topo-interno,.principal,.rodape-interno,.cartao,.hero-icone{
+    -webkit-backdrop-filter:blur(14px) saturate(135%);
+    backdrop-filter:blur(14px) saturate(135%);
+  }
+  .principal{background:rgba(10,22,42,.66)}
+  .topo-interno{background:rgba(7,16,33,.82)}
+  .rodape-interno{background:rgba(10,22,42,.64)}
+  .cartao,.hero-icone{background:rgba(255,255,255,.075)}
+}
+
+@media (max-width:44rem){
+  body{font-size:1rem;background-attachment:scroll}
+  .topo-interno{padding:.8rem 1rem .65rem}
+  .marca{gap:.75rem}
+  .logo{width:2.9rem;height:2.9rem;flex-basis:2.9rem}
+  .marca strong{font-size:1.7rem}
+  .marca span{font-size:.9rem}
+  nav.principal-nav ul{gap:.1rem .9rem}
+  .principal{margin:.8rem .55rem;padding:1.35rem 1.05rem 1.7rem}
+  .hero-icone{float:none;width:min(100%,23rem);margin:1.3rem auto}
+  .tiles{grid-template-columns:1fr 1fr;gap:.55rem}
+  .tile{min-height:7.6rem;padding:1rem}
+  .tile strong{font-size:1.12rem}
+  .tile span{font-size:.9rem}
+  table{display:block;overflow-x:auto;font-size:.92rem}
+  th,td{padding:.55rem}
+  .rodape{padding:0 .55rem .8rem}
+}
+@media (max-width:25rem){
+  .tiles{grid-template-columns:1fr}
+  .marca{align-items:flex-start}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{transition:none!important;animation:none!important}
+}
+@media (forced-colors:active){
+  body,.topo-interno,.principal,.rodape-interno,.cartao,.aviso,.tile,.botao,table,pre{
+    background:Canvas;color:CanvasText;border-color:CanvasText;box-shadow:none;
+  }
+  a,nav.principal-nav a,.rodape nav a{color:LinkText}
+}
+@media print{
+  body{background:#fff;color:#111}
+  .topo{display:none}
+  .principal,.rodape-interno{box-shadow:none;border:1px solid #bbb;background:#fff;color:#111}
+  h1,h2,h3,.intro,.rodape{color:#111}
+  a{color:#0645ad}
+}

@@ -39,13 +39,13 @@
 </header>
 <main class="principal" id="conteudo">
 <h1>Um cliente de e-mail para um aparelho que o mercado deixou para trás</h1>
-<p class="intro">O CorreioX é um cliente de e-mail em visual Metro para Windows
-Phone e Windows 10 Mobile. Uso pessoal e comunitário, código aberto sob a
-GNU GPL v3, sem telemetria e sem nuvem própria.</p>
+<p class="intro">O CorreioX <strong>0.2.7.0</strong> é um cliente de e-mail UWP em
+visual Metro para Windows Phone e Windows 10 Mobile. Uso pessoal e comunitário,
+código aberto sob a GNU GPL v3, sem telemetria e sem nuvem própria.</p>
 
 <figure class="hero-icone">
-  <img src="assets/hero-correiox.png" width="1024" height="1024" alt="Envelope neon arco-íris com coração no centro, ícone oficial do CorreioX por Gabriel">
-  <figcaption>Nas variantes do app e do site, o envelope e o coração foram centralizados e o texto “Email” do original foi retirado para continuar legível nos tamanhos pequenos.</figcaption>
+  <img src="assets/hero-correiox.png" width="1024" height="1024" alt="Envelope neon arco-íris com coração no centro, ícone oficial do CorreioX enviado por Gabriel">
+  <figcaption>Ícone oficial do projeto, enviado por Gabriel. Nas variantes do app e do site, o envelope e o coração foram centralizados e o texto “Email” do original foi retirado para continuar legível nos tamanhos pequenos.</figcaption>
 </figure>
 
 <div class="tiles">
@@ -83,12 +83,31 @@ valeu. Espero, de verdade, que a comunidade faça bons frutos disso.</p>
   <li>A senha fica no cofre do Windows (<code>PasswordVault</code>), não em
   arquivo comum.</li>
   <li>Mensagens, rascunhos e ajustes ficam num espelho local cifrado no
-  próprio aparelho.</li>
+  próprio aparelho. A ordem é baixar completo, gravar criptografado, reler e
+  só então mostrar; o escopo padrão é de 50 mensagens recentes completas.</li>
+  <li>Cada caixa é isolada, com identidade canônica, registro separado de
+  contas e journal transacional cifrado para recuperar sem perder dados se o
+  Windows matar o aplicativo durante a sincronização.</li>
+  <li>Live Tile média/larga com não lidas, remetente e assunto, e segundo
+  plano leve dentro do permitido pelo sistema — sem prometer push instantâneo.</li>
   <li>Categorias e spam são classificados localmente, sem mandar seu e-mail
   para terceiro e sem mexer na organização do provedor.</li>
   <li>E-mail em HTML nunca executa script, e imagens remotas vêm desligadas.</li>
   <li>Sem rede, o aplicativo abre no espelho local e nos rascunhos.</li>
 </ul>
+
+<h2>Também pode rodar no Windows comum</h2>
+<p>Por ser um aplicativo <strong>UWP</strong>, o CorreioX não está preso ao
+telefone: a mesma fonte pode ser compilada para <strong>x64, x86 e ARM64</strong>
+e instalada por sideload, com certificado, em computadores com
+<strong>Windows 10 e Windows 11</strong>. O pacote atual das Releases é
+<strong>ARM</strong>, feito para o Lumia com Windows 10 Mobile; ele não é um
+pacote pronto para PC x86/x64. Para usar no Windows comum, compile a fonte na
+arquitetura do computador ou aguarde uma release desktop publicada e testada.</p>
+<p>A interface Metro se adapta à janela maior, mas foi desenhada primeiro para
+a tela do Lumia. A Live Tile também muda de papel: no Windows 10 ela aparece no
+menu Iniciar; no Windows 11, a experiência de blocos não é a mesma do Windows
+Phone.</p>
 
 <div class="aviso">
   <p><strong>Sem promessas que eu não posso cumprir.</strong> O Windows 10

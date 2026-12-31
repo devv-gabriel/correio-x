@@ -43,11 +43,16 @@
 e o que provavelmente nunca vai existir. Sem datas prometidas — projeto de
 uma pessoa só não funciona com cronograma de empresa.</p>
 
-<h2>Estado atual</h2>
+<h2>Estado atual — 0.2.7.0</h2>
 <ul>
-  <li>Cliente Metro para Windows 10 Mobile, com contas múltiplas e
-  configurações prontas para Gmail, Outlook, Yahoo e iCloud, além de modo
-  manual.</li>
+  <li>Cliente UWP Metro para Windows 10 Mobile/Lumia 532, com contas múltiplas
+  isoladas e configurações para Gmail, Yahoo e iCloud, aviso honesto para
+  Outlook/Microsoft e modo manual com TLS válido.</li>
+  <li>Sincronização na ordem baixar completo, gravar espelho criptografado,
+  reler e publicar; escopo padrão de 50 recentes completas, progresso com
+  números, retomada sem duplicar e Live Tile média/larga.</li>
+  <li>Registro separado de contas, journal transacional cifrado e execução
+  estendida ao trocar de app, dentro do limite que o Windows permitir.</li>
   <li>Recebimento por IMAP e POP3 e envio por SMTP, somente com TLS.</li>
   <li>Autenticação somente por senha ou senha de aplicativo, guardada no
   cofre do Windows.</li>
@@ -57,17 +62,21 @@ uma pessoa só não funciona com cronograma de empresa.</p>
   <li>Diagnóstico de conexão por etapas, sem expor a senha.</li>
 </ul>
 
-<h2>Próximos passos que eu quero dar</h2>
-<ul>
-  <li>Sincronização leve em segundo plano, respeitando a bateria e os limites
-  do sistema, com aviso de mensagens novas.</li>
-  <li>Classificador local mais forte, aprendendo melhor das correções de quem
-  usa, sem sair do aparelho.</li>
-  <li>Mais testes em aparelhos reais e com contas reais de provedores
-  diferentes, registrando o que funciona e o que não funciona.</li>
-  <li>Documentação mais completa para quem quiser compilar, estudar ou
-  contribuir.</li>
-</ul>
+<h2>Roteiro de teste da 0.2.7.0</h2>
+<ol>
+  <li>Compilar, atualizar por cima sem desinstalar e confirmar a versão em
+  Ajustes/Sobre.</li>
+  <li>Sincronizar Gmail com senha de aplicativo e conferir baixadas, gravadas,
+  relidas, pendentes e falhas no progresso/diagnóstico.</li>
+  <li>Abrir mensagem do escopo em modo avião, com corpo local.</li>
+  <li>Apagar a tela ou trocar de app durante a sincronização, esperar o sistema
+  suspender/matar e abrir conferindo conta, mensagens e rascunhos.</li>
+  <li>Tentar adicionar a mesma conta de novo: deve abrir a existente, sem
+  duplicar. Sincronizar de novo retomando só pendentes.</li>
+  <li>Fixar Live Tile média/larga e conferir não lidas após sincronizar.</li>
+</ol>
+<p>Não declaro sincronização perfeita: o aceite é esse teste no aparelho real.
+Releases antigas não são correção completa.</p>
 <p>A ordem pode mudar conforme o que eu encontrar pelo caminho — e conforme o
 tempo que eu tiver. Se um passo se mostrar inviável num sistema fora de
 suporte, eu digo isso em vez de deixar a promessa pendurada.</p>

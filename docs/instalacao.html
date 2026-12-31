@@ -59,8 +59,8 @@ cd correio-x</code></pre>
 <h2>O que você precisa</h2>
 <ul>
   <li>Um aparelho com Windows 10 Mobile funcionando.</li>
-  <li>Um computador com Windows e as ferramentas de compilação de aplicativos
-  UWP em C# (Visual Studio ou Build Tools) com um SDK do Windows 10.</li>
+  <li>Um computador com Windows, Build Tools 2022 com ferramentas UWP e o
+  Windows 10 SDK 10.0.19041. O piso do aplicativo é 10.0.14393.</li>
   <li>O código-fonte do CorreioX, clonado de <a href="https://github.com/devv-gabriel/correio-x" rel="noopener">github.com/devv-gabriel/correio-x</a>.</li>
   <li>Internet na primeira compilação, para restaurar pacotes.</li>
 </ul>
@@ -82,9 +82,26 @@ cd correio-x</code></pre>
   <li>Abra o aplicativo, explore primeiro sem conta e só depois adicione uma
   conta real, com senha de aplicativo digitada direto no aparelho.</li>
 </ol>
-<p>Os comandos exatos ficam junto do código-fonte, porque mudam conforme a
-versão. Se algo falhar, anote a etapa e a mensagem exata de erro: “não
-funcionou” não ajuda ninguém a corrigir, mas a mensagem exata ajuda.</p>
+<p>Na raiz do código-fonte, em pasta curta fora do OneDrive, um comando por vez:</p>
+<pre><code>powershell -ExecutionPolicy Bypass -File .\ferramentas\compilar.ps1</code></pre>
+<pre><code>powershell -ExecutionPolicy Bypass -File .\ferramentas\instalar-no-lumia.ps1 -Atualizar</code></pre>
+<p>Os scripts são ASCII com CRLF para não quebrar no PowerShell 5.1 e usam o
+certificado local <code>CN=Gabriel Santos</code> no computador do mantenedor;
+quem compila por conta própria gera o próprio certificado de teste. Atualizar
+por cima, sem desinstalar, preserva conta, cofre e espelho local quando
+identidade e editor continuam os mesmos. Se algo falhar, anote a etapa e a
+mensagem exata de erro.</p>
+
+<h2>Windows comum, por ser UWP</h2>
+<p>O CorreioX é um aplicativo UWP, então a mesma fonte pode ser compilada para
+<strong>x64, x86 e ARM64</strong> e instalada por sideload, com certificado, em
+computadores com <strong>Windows 10 e Windows 11</strong>. O foco e o pacote
+ARM atual são para Lumia com Windows 10 Mobile; não há promessa de pacote
+desktop pronto enquanto não houver release x64 publicada e testada.</p>
+<p>No PC, a interface Metro ocupa a janela maior e continua utilizável, mas foi
+desenhada primeiro para a tela do telefone. A Live Tile também muda: no
+Windows 10 ela aparece no menu Iniciar; no Windows 11, os blocos não têm o
+mesmo papel que tinham na tela inicial do Windows Phone.</p>
 
 <h2>O que não existe</h2>
 <ul>

@@ -53,9 +53,16 @@ que o CorreioX faz — e o que ele não pode fazer.</p>
   <li><strong>Senha no cofre do Windows.</strong> A senha fica no
   <code>PasswordVault</code> do sistema, nunca em arquivo comum, registro ou
   diagnóstico.</li>
-  <li><strong>Estado local cifrado.</strong> O espelho de mensagens, os
-  rascunhos e os ajustes ficam cifrados no aparelho pela proteção de dados do
-  Windows para o usuário do dispositivo.</li>
+  <li><strong>Estado local cifrado.</strong> Espelho de mensagens, registro
+  separado de contas, journal transacional, rascunhos e ajustes ficam cifrados
+  com <code>LOCAL=user</code>. Se a cifra falhar, nada é gravado sem cifra.</li>
+  <li><strong>Ordem de sincronização.</strong> Baixar completo, gravar no
+  espelho criptografado, reler/conferir e só então publicar na tela. Escopo
+  padrão de 50 recentes completas; anexo local até 5 MB por mensagem e espelho
+  estimado até 128 MB, parando e avisando em vez de apagar em silêncio.</li>
+  <li><strong>Isolamento por caixa.</strong> Identidade canônica, duplicatas
+  fundidas e falha numa conta sem contaminar outra. Conta configurada só some
+  por exclusão explícita confirmada.</li>
   <li><strong>HTML sem script.</strong> E-mail em HTML nunca executa script;
   a leitura padrão é em texto seguro, e imagens remotas vêm desligadas, para
   não avisar ao remetente que você abriu a mensagem.</li>
@@ -85,6 +92,9 @@ que o CorreioX faz — e o que ele não pode fazer.</p>
   <li>Senha de aplicativo é uma credencial de verdade: quem tiver a senha e o
   aparelho desbloqueado pode ler seu e-mail. Revogue a senha no provedor se
   perder o aparelho.</li>
+  <li>Segundo plano não é push instantâneo: o Windows decide o horário e pode
+  negar ou revogar a execução estendida por bateria, memória ou política.
+  Nesse caso o CorreioX preserva lotes confirmados e retoma faltantes depois.</li>
 </ul>
 
 <h2>Cuidados que dependem de você</h2>

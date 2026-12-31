@@ -16,7 +16,7 @@ As únicas requisições externas são os links clicáveis para o GitHub/Release
 | `seguranca.html` | TLS, `PasswordVault`, estado local cifrado, HTML sem script, limites |
 | `privacidade.html` | Sem telemetria, sem nuvem própria, dados só no aparelho |
 | `termos.html` | GPL v3, uso pessoal/comunitário, sem garantia |
-| `roteiro.html` | Estado atual e próximos passos, sem promessa de data |
+| `roteiro.html` | Estado 0.2.7.0 e roteiro de teste no Lumia |
 | `estilo.css` | Folha de estilo única (claro/escuro conforme o sistema) |
 | `.nojekyll` | Impede o processamento Jekyll no GitHub Pages |
 | `README.md` | Este arquivo (não é página do site) |
@@ -46,12 +46,14 @@ Nunca publicar `.pfx`, senha do certificado ou dados.
 
 Nada foi publicado automaticamente. Para publicar no GitHub Pages:
 
-1. Coloque estes arquivos na raiz do repositório do site (ou numa pasta,
-   ajustando a origem nas configurações).
-2. No GitHub, abra **Settings → Pages** do repositório.
-3. Em **Build and deployment**, escolha **Deploy from a branch**, a branch
-   desejada e a pasta onde estão os arquivos, e salve.
-4. Aguarde a publicação e confira o endereço mostrado pelo GitHub.
+1. Copie todo o conteúdo desta pasta para `docs/` do repositório
+   `devv-gabriel/correio-x`, incluindo `.nojekyll` e `assets/`.
+2. Faça commit e push pelo seu fluxo.
+3. No GitHub, abra **Settings → Pages** do repositório.
+4. Em **Build and deployment**, escolha **Deploy from a branch**, branch `main`
+   e pasta `/docs`, e salve.
+5. Aguarde a publicação e confira página inicial, download, GitHub, Releases e
+   comando clone.
 
 Como o site é só HTML e CSS relativos, ele também funciona aberto direto do
 disco ou em qualquer hospedagem estática, sem etapa de compilação.

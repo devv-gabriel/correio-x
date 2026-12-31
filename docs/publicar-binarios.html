@@ -78,9 +78,9 @@ Export-Certificate -Cert $certificado -FilePath .\CorreioX.cer -Type CERT</code>
 chave privada. Não exporte <code>.pfx</code> para a Release.</p>
 
 <h2>3. Montar o ZIP da Release</h2>
-<p>Nomeie por versão e arquitetura. Exemplo para a 0.2.2.0:</p>
-<pre><code>CorreioX-v0.2.2.0-ARM.zip
-  CorreioX_0.2.2.0_ARM.appx
+<p>Nomeie por versão e arquitetura. Exemplo para a 0.2.7.0:</p>
+<pre><code>CorreioX-v0.2.7.0-ARM.zip
+  CorreioX_0.2.7.0_ARM.appx
   CorreioX.cer
   SHA256SUMS
   LEIA-ME.txt
@@ -93,7 +93,7 @@ reais. Não inclua <code>compilacao.log</code>, símbolos, dados, certificado
 privado nem arquivos de outras arquiteturas.</p>
 <p>Exemplo de montagem no PowerShell, ajustando os caminhos reais da sua
 <code>saida</code>:</p>
-<pre><code>$versao = "0.2.2.0"
+<pre><code>$versao = "0.2.7.0"
 $destino = ".\release\CorreioX-v$versao-ARM"
 New-Item -ItemType Directory -Path "$destino\Dependencies\ARM" -Force | Out-Null
 $pacote = Get-ChildItem .\saida -Recurse -Filter "*.appx" |
@@ -124,7 +124,10 @@ Get-FileHash ".\release\CorreioX-v$versao-ARM.zip" -Algorithm SHA256</code></pre
 <ol>
 <li>Extraia o ZIP numa pasta limpa e confira <code>SHA256SUMS</code>.</li>
 <li>Instale/atualize no seu Lumia usando somente os arquivos do ZIP.</li>
-<li>Confira abertura, conta, sincronização, envio e atualização por cima.</li>
+<li>Confira abertura, conta, sincronização, envio, atualização por cima, tela
+apagando/troca de app durante a sincronização e conta presente ao reabrir.</li>
+<li>Publique a 0.2.7.0 somente depois desse teste no Lumia; não apresente
+releases antigas como correção completa.</li>
 <li>Se possível, teste também remover e instalar do zero num aparelho de teste,
 sabendo que isso apaga dados locais.</li>
 </ol>
@@ -134,9 +137,9 @@ sabendo que isso apaga dados locais.</li>
 <li>Faça commit e push do código-fonte correspondente. A tag precisa apontar para
 o commit exato que gerou o binário.</li>
 <li>No repositório, abra <strong>Releases → Draft a new release</strong>.</li>
-<li>Crie/escolha a tag, por exemplo <code>v0.2.2.0</code>, mirando o commit certo.</li>
-<li>Título: <code>CorreioX 0.2.2.0 para Windows 10 Mobile (ARM)</code>.</li>
-<li>Arraste <code>CorreioX-v0.2.2.0-ARM.zip</code> para os binários da Release.
+<li>Crie/escolha a tag, por exemplo <code>v0.2.7.0</code>, mirando o commit certo.</li>
+<li>Título: <code>CorreioX 0.2.7.0 para Windows 10 Mobile (ARM)</code>.</li>
+<li>Arraste <code>CorreioX-v0.2.7.0-ARM.zip</code> para os binários da Release.
 O GitHub também oferece código-fonte da tag automaticamente.</li>
 <li>Marque pré-release se ainda for teste. Salve como rascunho, confira arquivos e
 notas, e só então publique.</li>
@@ -145,21 +148,21 @@ notas, e só então publique.</li>
 <h2>7. Criar tag e Release com gh CLI</h2>
 <pre><code>git status
 git add .
-git commit -m "CorreioX 0.2.2.0 para Windows 10 Mobile"
+git commit -m "CorreioX 0.2.7.0 para Windows 10 Mobile"
 git push origin main
-git tag -a v0.2.2.0 -m "CorreioX 0.2.2.0 para Windows 10 Mobile"
-git push origin v0.2.2.0
-gh release create v0.2.2.0 .\release\CorreioX-v0.2.2.0-ARM.zip --repo devv-gabriel/correio-x --title "CorreioX 0.2.2.0 para Windows 10 Mobile (ARM)" --notes-file .\release\notas-v0.2.2.0.md</code></pre>
+git tag -a v0.2.7.0 -m "CorreioX 0.2.7.0 para Windows 10 Mobile"
+git push origin v0.2.7.0
+gh release create v0.2.7.0 .\release\CorreioX-v0.2.7.0-ARM.zip --repo devv-gabriel/correio-x --title "CorreioX 0.2.7.0 para Windows 10 Mobile (ARM)" --notes-file .\release\notas-v0.2.7.0.md</code></pre>
 <p>Para revisar antes de tornar público, acrescente <code>--draft</code> e publique
-depois pela interface ou com <code>gh release edit v0.2.2.0 --draft=false</code>.
+depois pela interface ou com <code>gh release edit v0.2.7.0 --draft=false</code>.
 Se a tag já existir, não recrie nem mova a tag de uma Release publicada; corrija
 com uma versão nova.</p>
 
 <h2>8. Notas de Release honestas</h2>
 <p>Modelo curto:</p>
-<pre><code>CorreioX 0.2.2.0 para Windows 10 Mobile (ARM, piso 14393).
+<pre><code>CorreioX 0.2.7.0 para Windows 10 Mobile (ARM, piso 14393).
 
-Baixe CorreioX-v0.2.2.0-ARM.zip, confira o SHA-256 e siga a página
+Baixe CorreioX-v0.2.7.0-ARM.zip, confira o SHA-256 e siga a página
 "Baixar e instalar" do site. Nao esta em loja. O pacote usa certificado
 proprio de teste: o aparelho precisa estar em modo de desenvolvedor e
 voce precisa confiar manualmente no CorreioX.cer publico da Release.
