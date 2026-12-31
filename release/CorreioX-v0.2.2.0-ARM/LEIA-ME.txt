@@ -1,0 +1,3 @@
+CorreioX 0.2.2.0 para Windows 10 Mobile (ARM)
+Instalacao por sideload: ative o modo de desenvolvedor, confira o SHA256SUMS, confie no CorreioX.cer e instale o CorreioX_0.2.2.0_ARM.appx com as dependencias ARM.
+Projeto: https://github.com/devv-gabriel/correio-x

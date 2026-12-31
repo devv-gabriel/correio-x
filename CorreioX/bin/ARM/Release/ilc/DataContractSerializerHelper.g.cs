@@ -556,47 +556,47 @@ namespace System.Runtime.Serialization.Generated
                     TableIndex = 320, // 0x140
                 }, 
                 new global::DataContractMapEntry() {
-                    UserCodeType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("CorreioX.Dominio.Estado, CorreioX, Version=0.2.1.0, Culture=neutral, PublicKeyToken=null")),
+                    UserCodeType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("CorreioX.Dominio.Estado, CorreioX, Version=0.2.2.0, Culture=neutral, PublicKeyToken=null")),
                     TableIndex = 1, // 0x1
                 }, 
                 new global::DataContractMapEntry() {
-                    UserCodeType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("CorreioX.Dominio.Ajustes, CorreioX, Version=0.2.1.0, Culture=neutral, PublicKeyToken=null")),
+                    UserCodeType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("CorreioX.Dominio.Ajustes, CorreioX, Version=0.2.2.0, Culture=neutral, PublicKeyToken=null")),
                     TableIndex = 17, // 0x11
                 }, 
                 new global::DataContractMapEntry() {
-                    UserCodeType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("System.Collections.Generic.List`1[[CorreioX.Dominio.Conta, CorreioX, Version=0.2.1.0, Culture=neutral, PublicKey" +
+                    UserCodeType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("System.Collections.Generic.List`1[[CorreioX.Dominio.Conta, CorreioX, Version=0.2.2.0, Culture=neutral, PublicKey" +
                                 "Token=null]], System.Collections, Version=4.0.10.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a")),
                     TableIndex = 2, // 0x2
                 }, 
                 new global::DataContractMapEntry() {
-                    UserCodeType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("CorreioX.Dominio.Conta, CorreioX, Version=0.2.1.0, Culture=neutral, PublicKeyToken=null")),
+                    UserCodeType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("CorreioX.Dominio.Conta, CorreioX, Version=0.2.2.0, Culture=neutral, PublicKeyToken=null")),
                     TableIndex = 33, // 0x21
                 }, 
                 new global::DataContractMapEntry() {
-                    UserCodeType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("System.Collections.Generic.List`1[[CorreioX.Dominio.Mensagem, CorreioX, Version=0.2.1.0, Culture=neutral, Public" +
+                    UserCodeType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("System.Collections.Generic.List`1[[CorreioX.Dominio.Mensagem, CorreioX, Version=0.2.2.0, Culture=neutral, Public" +
                                 "KeyToken=null]], System.Collections, Version=4.0.10.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a")),
                     TableIndex = 18, // 0x12
                 }, 
                 new global::DataContractMapEntry() {
-                    UserCodeType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("CorreioX.Dominio.Mensagem, CorreioX, Version=0.2.1.0, Culture=neutral, PublicKeyToken=null")),
+                    UserCodeType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("CorreioX.Dominio.Mensagem, CorreioX, Version=0.2.2.0, Culture=neutral, PublicKeyToken=null")),
                     TableIndex = 49, // 0x31
                 }, 
                 new global::DataContractMapEntry() {
-                    UserCodeType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("System.Collections.Generic.List`1[[CorreioX.Dominio.Anexo, CorreioX, Version=0.2.1.0, Culture=neutral, PublicKey" +
+                    UserCodeType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("System.Collections.Generic.List`1[[CorreioX.Dominio.Anexo, CorreioX, Version=0.2.2.0, Culture=neutral, PublicKey" +
                                 "Token=null]], System.Collections, Version=4.0.10.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a")),
                     TableIndex = 34, // 0x22
                 }, 
                 new global::DataContractMapEntry() {
-                    UserCodeType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("CorreioX.Dominio.Anexo, CorreioX, Version=0.2.1.0, Culture=neutral, PublicKeyToken=null")),
+                    UserCodeType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("CorreioX.Dominio.Anexo, CorreioX, Version=0.2.2.0, Culture=neutral, PublicKeyToken=null")),
                     TableIndex = 65, // 0x41
                 }, 
                 new global::DataContractMapEntry() {
-                    UserCodeType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("System.Collections.Generic.List`1[[CorreioX.Dominio.Pasta, CorreioX, Version=0.2.1.0, Culture=neutral, PublicKey" +
+                    UserCodeType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("System.Collections.Generic.List`1[[CorreioX.Dominio.Pasta, CorreioX, Version=0.2.2.0, Culture=neutral, PublicKey" +
                                 "Token=null]], System.Collections, Version=4.0.10.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a")),
                     TableIndex = 50, // 0x32
                 }, 
                 new global::DataContractMapEntry() {
-                    UserCodeType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("CorreioX.Dominio.Pasta, CorreioX, Version=0.2.1.0, Culture=neutral, PublicKeyToken=null")),
+                    UserCodeType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("CorreioX.Dominio.Pasta, CorreioX, Version=0.2.2.0, Culture=neutral, PublicKeyToken=null")),
                     TableIndex = 81, // 0x51
                 }, 
                 new global::DataContractMapEntry() {
@@ -640,16 +640,16 @@ namespace System.Runtime.Serialization.Generated
                     TableIndex = 145, // 0x91
                 }, 
                 new global::DataContractMapEntry() {
-                    UserCodeType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("System.Collections.Generic.List`1[[CorreioX.Dominio.Rascunho, CorreioX, Version=0.2.1.0, Culture=neutral, Public" +
+                    UserCodeType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("System.Collections.Generic.List`1[[CorreioX.Dominio.Rascunho, CorreioX, Version=0.2.2.0, Culture=neutral, Public" +
                                 "KeyToken=null]], System.Collections, Version=4.0.10.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a")),
                     TableIndex = 98, // 0x62
                 }, 
                 new global::DataContractMapEntry() {
-                    UserCodeType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("CorreioX.Dominio.Rascunho, CorreioX, Version=0.2.1.0, Culture=neutral, PublicKeyToken=null")),
+                    UserCodeType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("CorreioX.Dominio.Rascunho, CorreioX, Version=0.2.2.0, Culture=neutral, PublicKeyToken=null")),
                     TableIndex = 161, // 0xa1
                 }, 
                 new global::DataContractMapEntry() {
-                    UserCodeType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("CorreioX.Servicos.RedeNeuralEstado, CorreioX, Version=0.2.1.0, Culture=neutral, PublicKeyToken=null")),
+                    UserCodeType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("CorreioX.Servicos.RedeNeuralEstado, CorreioX, Version=0.2.2.0, Culture=neutral, PublicKeyToken=null")),
                     TableIndex = 177, // 0xb1
                 }, 
                 new global::DataContractMapEntry() {
@@ -1020,8 +1020,8 @@ namespace System.Runtime.Serialization.Generated
                         StableNameNamespaceIndex = 262, // http://schemas.datacontract.org/2004/07/CorreioX.Dominio
                         TopLevelElementNameIndex = 255, // Estado
                         TopLevelElementNamespaceIndex = 262, // http://schemas.datacontract.org/2004/07/CorreioX.Dominio
-                        OriginalUnderlyingType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("CorreioX.Dominio.Estado, CorreioX, Version=0.2.1.0, Culture=neutral, PublicKeyToken=null")),
-                        UnderlyingType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("CorreioX.Dominio.Estado, CorreioX, Version=0.2.1.0, Culture=neutral, PublicKeyToken=null")),
+                        OriginalUnderlyingType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("CorreioX.Dominio.Estado, CorreioX, Version=0.2.2.0, Culture=neutral, PublicKeyToken=null")),
+                        UnderlyingType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("CorreioX.Dominio.Estado, CorreioX, Version=0.2.2.0, Culture=neutral, PublicKeyToken=null")),
                     },
                     HasDataContract = true,
                     ChildElementNamespacesListIndex = 1,
@@ -1038,8 +1038,8 @@ namespace System.Runtime.Serialization.Generated
                         StableNameNamespaceIndex = 262, // http://schemas.datacontract.org/2004/07/CorreioX.Dominio
                         TopLevelElementNameIndex = 319, // Ajustes
                         TopLevelElementNamespaceIndex = 262, // http://schemas.datacontract.org/2004/07/CorreioX.Dominio
-                        OriginalUnderlyingType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("CorreioX.Dominio.Ajustes, CorreioX, Version=0.2.1.0, Culture=neutral, PublicKeyToken=null")),
-                        UnderlyingType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("CorreioX.Dominio.Ajustes, CorreioX, Version=0.2.1.0, Culture=neutral, PublicKeyToken=null")),
+                        OriginalUnderlyingType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("CorreioX.Dominio.Ajustes, CorreioX, Version=0.2.2.0, Culture=neutral, PublicKeyToken=null")),
+                        UnderlyingType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("CorreioX.Dominio.Ajustes, CorreioX, Version=0.2.2.0, Culture=neutral, PublicKeyToken=null")),
                     },
                     HasDataContract = true,
                     ChildElementNamespacesListIndex = 42,
@@ -1056,8 +1056,8 @@ namespace System.Runtime.Serialization.Generated
                         StableNameNamespaceIndex = 262, // http://schemas.datacontract.org/2004/07/CorreioX.Dominio
                         TopLevelElementNameIndex = 340, // Conta
                         TopLevelElementNamespaceIndex = 262, // http://schemas.datacontract.org/2004/07/CorreioX.Dominio
-                        OriginalUnderlyingType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("CorreioX.Dominio.Conta, CorreioX, Version=0.2.1.0, Culture=neutral, PublicKeyToken=null")),
-                        UnderlyingType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("CorreioX.Dominio.Conta, CorreioX, Version=0.2.1.0, Culture=neutral, PublicKeyToken=null")),
+                        OriginalUnderlyingType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("CorreioX.Dominio.Conta, CorreioX, Version=0.2.2.0, Culture=neutral, PublicKeyToken=null")),
+                        UnderlyingType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("CorreioX.Dominio.Conta, CorreioX, Version=0.2.2.0, Culture=neutral, PublicKeyToken=null")),
                     },
                     HasDataContract = true,
                     ChildElementNamespacesListIndex = 65,
@@ -1074,8 +1074,8 @@ namespace System.Runtime.Serialization.Generated
                         StableNameNamespaceIndex = 262, // http://schemas.datacontract.org/2004/07/CorreioX.Dominio
                         TopLevelElementNameIndex = 362, // Mensagem
                         TopLevelElementNamespaceIndex = 262, // http://schemas.datacontract.org/2004/07/CorreioX.Dominio
-                        OriginalUnderlyingType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("CorreioX.Dominio.Mensagem, CorreioX, Version=0.2.1.0, Culture=neutral, PublicKeyToken=null")),
-                        UnderlyingType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("CorreioX.Dominio.Mensagem, CorreioX, Version=0.2.1.0, Culture=neutral, PublicKeyToken=null")),
+                        OriginalUnderlyingType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("CorreioX.Dominio.Mensagem, CorreioX, Version=0.2.2.0, Culture=neutral, PublicKeyToken=null")),
+                        UnderlyingType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("CorreioX.Dominio.Mensagem, CorreioX, Version=0.2.2.0, Culture=neutral, PublicKeyToken=null")),
                     },
                     HasDataContract = true,
                     ChildElementNamespacesListIndex = 112,
@@ -1092,8 +1092,8 @@ namespace System.Runtime.Serialization.Generated
                         StableNameNamespaceIndex = 262, // http://schemas.datacontract.org/2004/07/CorreioX.Dominio
                         TopLevelElementNameIndex = 384, // Anexo
                         TopLevelElementNamespaceIndex = 262, // http://schemas.datacontract.org/2004/07/CorreioX.Dominio
-                        OriginalUnderlyingType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("CorreioX.Dominio.Anexo, CorreioX, Version=0.2.1.0, Culture=neutral, PublicKeyToken=null")),
-                        UnderlyingType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("CorreioX.Dominio.Anexo, CorreioX, Version=0.2.1.0, Culture=neutral, PublicKeyToken=null")),
+                        OriginalUnderlyingType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("CorreioX.Dominio.Anexo, CorreioX, Version=0.2.2.0, Culture=neutral, PublicKeyToken=null")),
+                        UnderlyingType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("CorreioX.Dominio.Anexo, CorreioX, Version=0.2.2.0, Culture=neutral, PublicKeyToken=null")),
                     },
                     HasDataContract = true,
                     ChildElementNamespacesListIndex = 201,
@@ -1110,8 +1110,8 @@ namespace System.Runtime.Serialization.Generated
                         StableNameNamespaceIndex = 262, // http://schemas.datacontract.org/2004/07/CorreioX.Dominio
                         TopLevelElementNameIndex = 403, // Pasta
                         TopLevelElementNamespaceIndex = 262, // http://schemas.datacontract.org/2004/07/CorreioX.Dominio
-                        OriginalUnderlyingType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("CorreioX.Dominio.Pasta, CorreioX, Version=0.2.1.0, Culture=neutral, PublicKeyToken=null")),
-                        UnderlyingType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("CorreioX.Dominio.Pasta, CorreioX, Version=0.2.1.0, Culture=neutral, PublicKeyToken=null")),
+                        OriginalUnderlyingType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("CorreioX.Dominio.Pasta, CorreioX, Version=0.2.2.0, Culture=neutral, PublicKeyToken=null")),
+                        UnderlyingType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("CorreioX.Dominio.Pasta, CorreioX, Version=0.2.2.0, Culture=neutral, PublicKeyToken=null")),
                     },
                     HasDataContract = true,
                     ChildElementNamespacesListIndex = 218,
@@ -1210,8 +1210,8 @@ namespace System.Runtime.Serialization.Generated
                         StableNameNamespaceIndex = 262, // http://schemas.datacontract.org/2004/07/CorreioX.Dominio
                         TopLevelElementNameIndex = 795, // Rascunho
                         TopLevelElementNamespaceIndex = 262, // http://schemas.datacontract.org/2004/07/CorreioX.Dominio
-                        OriginalUnderlyingType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("CorreioX.Dominio.Rascunho, CorreioX, Version=0.2.1.0, Culture=neutral, PublicKeyToken=null")),
-                        UnderlyingType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("CorreioX.Dominio.Rascunho, CorreioX, Version=0.2.1.0, Culture=neutral, PublicKeyToken=null")),
+                        OriginalUnderlyingType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("CorreioX.Dominio.Rascunho, CorreioX, Version=0.2.2.0, Culture=neutral, PublicKeyToken=null")),
+                        UnderlyingType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("CorreioX.Dominio.Rascunho, CorreioX, Version=0.2.2.0, Culture=neutral, PublicKeyToken=null")),
                     },
                     HasDataContract = true,
                     ChildElementNamespacesListIndex = 288,
@@ -1228,8 +1228,8 @@ namespace System.Runtime.Serialization.Generated
                         StableNameNamespaceIndex = 821, // http://schemas.datacontract.org/2004/07/CorreioX.Servicos
                         TopLevelElementNameIndex = 804, // RedeNeuralEstado
                         TopLevelElementNamespaceIndex = 821, // http://schemas.datacontract.org/2004/07/CorreioX.Servicos
-                        OriginalUnderlyingType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("CorreioX.Servicos.RedeNeuralEstado, CorreioX, Version=0.2.1.0, Culture=neutral, PublicKeyToken=null")),
-                        UnderlyingType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("CorreioX.Servicos.RedeNeuralEstado, CorreioX, Version=0.2.1.0, Culture=neutral, PublicKeyToken=null")),
+                        OriginalUnderlyingType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("CorreioX.Servicos.RedeNeuralEstado, CorreioX, Version=0.2.2.0, Culture=neutral, PublicKeyToken=null")),
+                        UnderlyingType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("CorreioX.Servicos.RedeNeuralEstado, CorreioX, Version=0.2.2.0, Culture=neutral, PublicKeyToken=null")),
                     },
                     HasDataContract = true,
                     ChildElementNamespacesListIndex = 317,
@@ -1251,9 +1251,9 @@ namespace System.Runtime.Serialization.Generated
                         StableNameNamespaceIndex = 262, // http://schemas.datacontract.org/2004/07/CorreioX.Dominio
                         TopLevelElementNameIndex = 327, // ArrayOfConta
                         TopLevelElementNamespaceIndex = 262, // http://schemas.datacontract.org/2004/07/CorreioX.Dominio
-                        OriginalUnderlyingType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("System.Collections.Generic.List`1[[CorreioX.Dominio.Conta, CorreioX, Version=0.2.1.0, Culture=neutral, PublicKey" +
+                        OriginalUnderlyingType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("System.Collections.Generic.List`1[[CorreioX.Dominio.Conta, CorreioX, Version=0.2.2.0, Culture=neutral, PublicKey" +
                                     "Token=null]], System.Collections, Version=4.0.10.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a")),
-                        UnderlyingType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("System.Collections.Generic.List`1[[CorreioX.Dominio.Conta, CorreioX, Version=0.2.1.0, Culture=neutral, PublicKey" +
+                        UnderlyingType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("System.Collections.Generic.List`1[[CorreioX.Dominio.Conta, CorreioX, Version=0.2.2.0, Culture=neutral, PublicKey" +
                                     "Token=null]], System.Collections, Version=4.0.10.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a")),
                         GenericTypeDefinition = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("System.Collections.Generic.List`1, System.Collections, Version=4.0.10.0, Culture=neutral, PublicKeyToken=b03f5f7" +
                                     "f11d50a3a")),
@@ -1263,7 +1263,7 @@ namespace System.Runtime.Serialization.Generated
                     ItemNameIndex = 340, // Conta
                     ValueNameIndex = -1,
                     CollectionContractKind = global::System.Runtime.Serialization.CollectionKind.GenericList,
-                    ItemType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("CorreioX.Dominio.Conta, CorreioX, Version=0.2.1.0, Culture=neutral, PublicKeyToken=null")),
+                    ItemType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("CorreioX.Dominio.Conta, CorreioX, Version=0.2.2.0, Culture=neutral, PublicKeyToken=null")),
                 }, 
                 new global::CollectionDataContractEntry() {
                     Common = new global::CommonContractEntry() {
@@ -1274,9 +1274,9 @@ namespace System.Runtime.Serialization.Generated
                         StableNameNamespaceIndex = 262, // http://schemas.datacontract.org/2004/07/CorreioX.Dominio
                         TopLevelElementNameIndex = 346, // ArrayOfMensagem
                         TopLevelElementNamespaceIndex = 262, // http://schemas.datacontract.org/2004/07/CorreioX.Dominio
-                        OriginalUnderlyingType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("System.Collections.Generic.List`1[[CorreioX.Dominio.Mensagem, CorreioX, Version=0.2.1.0, Culture=neutral, Public" +
+                        OriginalUnderlyingType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("System.Collections.Generic.List`1[[CorreioX.Dominio.Mensagem, CorreioX, Version=0.2.2.0, Culture=neutral, Public" +
                                     "KeyToken=null]], System.Collections, Version=4.0.10.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a")),
-                        UnderlyingType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("System.Collections.Generic.List`1[[CorreioX.Dominio.Mensagem, CorreioX, Version=0.2.1.0, Culture=neutral, Public" +
+                        UnderlyingType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("System.Collections.Generic.List`1[[CorreioX.Dominio.Mensagem, CorreioX, Version=0.2.2.0, Culture=neutral, Public" +
                                     "KeyToken=null]], System.Collections, Version=4.0.10.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a")),
                         GenericTypeDefinition = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("System.Collections.Generic.List`1, System.Collections, Version=4.0.10.0, Culture=neutral, PublicKeyToken=b03f5f7" +
                                     "f11d50a3a")),
@@ -1286,7 +1286,7 @@ namespace System.Runtime.Serialization.Generated
                     ItemNameIndex = 362, // Mensagem
                     ValueNameIndex = -1,
                     CollectionContractKind = global::System.Runtime.Serialization.CollectionKind.GenericList,
-                    ItemType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("CorreioX.Dominio.Mensagem, CorreioX, Version=0.2.1.0, Culture=neutral, PublicKeyToken=null")),
+                    ItemType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("CorreioX.Dominio.Mensagem, CorreioX, Version=0.2.2.0, Culture=neutral, PublicKeyToken=null")),
                 }, 
                 new global::CollectionDataContractEntry() {
                     Common = new global::CommonContractEntry() {
@@ -1297,9 +1297,9 @@ namespace System.Runtime.Serialization.Generated
                         StableNameNamespaceIndex = 262, // http://schemas.datacontract.org/2004/07/CorreioX.Dominio
                         TopLevelElementNameIndex = 371, // ArrayOfAnexo
                         TopLevelElementNamespaceIndex = 262, // http://schemas.datacontract.org/2004/07/CorreioX.Dominio
-                        OriginalUnderlyingType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("System.Collections.Generic.List`1[[CorreioX.Dominio.Anexo, CorreioX, Version=0.2.1.0, Culture=neutral, PublicKey" +
+                        OriginalUnderlyingType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("System.Collections.Generic.List`1[[CorreioX.Dominio.Anexo, CorreioX, Version=0.2.2.0, Culture=neutral, PublicKey" +
                                     "Token=null]], System.Collections, Version=4.0.10.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a")),
-                        UnderlyingType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("System.Collections.Generic.List`1[[CorreioX.Dominio.Anexo, CorreioX, Version=0.2.1.0, Culture=neutral, PublicKey" +
+                        UnderlyingType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("System.Collections.Generic.List`1[[CorreioX.Dominio.Anexo, CorreioX, Version=0.2.2.0, Culture=neutral, PublicKey" +
                                     "Token=null]], System.Collections, Version=4.0.10.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a")),
                         GenericTypeDefinition = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("System.Collections.Generic.List`1, System.Collections, Version=4.0.10.0, Culture=neutral, PublicKeyToken=b03f5f7" +
                                     "f11d50a3a")),
@@ -1309,7 +1309,7 @@ namespace System.Runtime.Serialization.Generated
                     ItemNameIndex = 384, // Anexo
                     ValueNameIndex = -1,
                     CollectionContractKind = global::System.Runtime.Serialization.CollectionKind.GenericList,
-                    ItemType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("CorreioX.Dominio.Anexo, CorreioX, Version=0.2.1.0, Culture=neutral, PublicKeyToken=null")),
+                    ItemType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("CorreioX.Dominio.Anexo, CorreioX, Version=0.2.2.0, Culture=neutral, PublicKeyToken=null")),
                 }, 
                 new global::CollectionDataContractEntry() {
                     Common = new global::CommonContractEntry() {
@@ -1320,9 +1320,9 @@ namespace System.Runtime.Serialization.Generated
                         StableNameNamespaceIndex = 262, // http://schemas.datacontract.org/2004/07/CorreioX.Dominio
                         TopLevelElementNameIndex = 390, // ArrayOfPasta
                         TopLevelElementNamespaceIndex = 262, // http://schemas.datacontract.org/2004/07/CorreioX.Dominio
-                        OriginalUnderlyingType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("System.Collections.Generic.List`1[[CorreioX.Dominio.Pasta, CorreioX, Version=0.2.1.0, Culture=neutral, PublicKey" +
+                        OriginalUnderlyingType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("System.Collections.Generic.List`1[[CorreioX.Dominio.Pasta, CorreioX, Version=0.2.2.0, Culture=neutral, PublicKey" +
                                     "Token=null]], System.Collections, Version=4.0.10.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a")),
-                        UnderlyingType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("System.Collections.Generic.List`1[[CorreioX.Dominio.Pasta, CorreioX, Version=0.2.1.0, Culture=neutral, PublicKey" +
+                        UnderlyingType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("System.Collections.Generic.List`1[[CorreioX.Dominio.Pasta, CorreioX, Version=0.2.2.0, Culture=neutral, PublicKey" +
                                     "Token=null]], System.Collections, Version=4.0.10.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a")),
                         GenericTypeDefinition = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("System.Collections.Generic.List`1, System.Collections, Version=4.0.10.0, Culture=neutral, PublicKeyToken=b03f5f7" +
                                     "f11d50a3a")),
@@ -1332,7 +1332,7 @@ namespace System.Runtime.Serialization.Generated
                     ItemNameIndex = 403, // Pasta
                     ValueNameIndex = -1,
                     CollectionContractKind = global::System.Runtime.Serialization.CollectionKind.GenericList,
-                    ItemType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("CorreioX.Dominio.Pasta, CorreioX, Version=0.2.1.0, Culture=neutral, PublicKeyToken=null")),
+                    ItemType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("CorreioX.Dominio.Pasta, CorreioX, Version=0.2.2.0, Culture=neutral, PublicKeyToken=null")),
                 }, 
                 new global::CollectionDataContractEntry() {
                     Common = new global::CommonContractEntry() {
@@ -1385,9 +1385,9 @@ namespace System.Runtime.Serialization.Generated
                         StableNameNamespaceIndex = 262, // http://schemas.datacontract.org/2004/07/CorreioX.Dominio
                         TopLevelElementNameIndex = 779, // ArrayOfRascunho
                         TopLevelElementNamespaceIndex = 262, // http://schemas.datacontract.org/2004/07/CorreioX.Dominio
-                        OriginalUnderlyingType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("System.Collections.Generic.List`1[[CorreioX.Dominio.Rascunho, CorreioX, Version=0.2.1.0, Culture=neutral, Public" +
+                        OriginalUnderlyingType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("System.Collections.Generic.List`1[[CorreioX.Dominio.Rascunho, CorreioX, Version=0.2.2.0, Culture=neutral, Public" +
                                     "KeyToken=null]], System.Collections, Version=4.0.10.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a")),
-                        UnderlyingType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("System.Collections.Generic.List`1[[CorreioX.Dominio.Rascunho, CorreioX, Version=0.2.1.0, Culture=neutral, Public" +
+                        UnderlyingType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("System.Collections.Generic.List`1[[CorreioX.Dominio.Rascunho, CorreioX, Version=0.2.2.0, Culture=neutral, Public" +
                                     "KeyToken=null]], System.Collections, Version=4.0.10.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a")),
                         GenericTypeDefinition = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("System.Collections.Generic.List`1, System.Collections, Version=4.0.10.0, Culture=neutral, PublicKeyToken=b03f5f7" +
                                     "f11d50a3a")),
@@ -1397,7 +1397,7 @@ namespace System.Runtime.Serialization.Generated
                     ItemNameIndex = 795, // Rascunho
                     ValueNameIndex = -1,
                     CollectionContractKind = global::System.Runtime.Serialization.CollectionKind.GenericList,
-                    ItemType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("CorreioX.Dominio.Rascunho, CorreioX, Version=0.2.1.0, Culture=neutral, PublicKeyToken=null")),
+                    ItemType = new global::Internal.Runtime.CompilerServices.FixupRuntimeTypeHandle(global::System.Runtime.InteropServices.TypeOfHelper.RuntimeTypeHandleOf("CorreioX.Dominio.Rascunho, CorreioX, Version=0.2.2.0, Culture=neutral, PublicKeyToken=null")),
                 }, 
                 new global::CollectionDataContractEntry() {
                     Common = new global::CommonContractEntry() {
