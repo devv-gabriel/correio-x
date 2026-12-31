@@ -1,0 +1,349 @@
+<Page
+    x:Class="CorreioX.MainPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:CorreioX"
+    Background="{StaticResource FundoBrush}">
+
+    <Page.Resources>
+        <local:ConversorNaoLida x:Key="ConversorNaoLida" />
+    </Page.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Cabecalho -->
+        <Grid Grid.Row="0" Background="{StaticResource PainelBrush}" Padding="16,10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0">
+                <TextBlock x:Name="TituloCabecalho" Text="CorreioX" FontSize="24" FontWeight="Light"
+                           Foreground="{StaticResource TextoBrush}" />
+                <TextBlock x:Name="SubtituloCabecalho" Text="local e cifrado"
+                           Style="{StaticResource TextoSecundario}" />
+            </StackPanel>
+            <Button Grid.Column="1" x:Name="BotaoSincronizar" Content="&#xE895;"
+                    Style="{StaticResource BotaoIcone}" Click="AoSincronizar"
+                    AutomationProperties.Name="Sincronizar" />
+            <Button Grid.Column="2" x:Name="BotaoNovaMensagem" Content="&#xE70F;"
+                    Style="{StaticResource BotaoIcone}" Click="AoNovaMensagem"
+                    AutomationProperties.Name="Nova mensagem" />
+        </Grid>
+
+        <!-- Conteudo -->
+        <Grid Grid.Row="1">
+
+            <!-- INICIO: contas, pastas, categorias -->
+            <ScrollViewer x:Name="VistaInicio" VerticalScrollBarVisibility="Auto">
+                <StackPanel Padding="16,8,16,24">
+                    <TextBlock x:Name="TextoEstadoInicio" Style="{StaticResource TextoSecundario}" />
+                    <ProgressRing x:Name="AnelProgresso" Width="36" Height="36" Margin="0,12"
+                                  IsActive="False" Visibility="Collapsed"
+                                  Foreground="{StaticResource DestaqueBrush}" />
+                    <ListView x:Name="ListaInicio" SelectionMode="None" IsItemClickEnabled="True"
+                              ItemClick="AoTocarItemInicio" Margin="0,8,0,0">
+                        <ListView.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Padding="4,10" BorderBrush="{StaticResource LinhaBrush}" BorderThickness="0,0,0,1">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="{Binding Titulo}" FontSize="19"
+                                                   Foreground="{StaticResource TextoBrush}" />
+                                        <TextBlock Text="{Binding Detalhe}" Style="{StaticResource TextoSecundario}" />
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="1" Text="{Binding Contador}" FontSize="17"
+                                               Foreground="{StaticResource DestaqueBrush}"
+                                               VerticalAlignment="Center" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                    <Button Content="Adicionar conta" Style="{StaticResource BotaoDestaque}"
+                            Click="AoAdicionarConta" Margin="0,20,8,8" HorizontalAlignment="Stretch" />
+                    <TextBlock Text="Categorias e spam existem so neste aparelho. O CorreioX nao mexe na organizacao do provedor."
+                               Style="{StaticResource TextoSecundario}" Margin="0,8,0,0" />
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- LISTA DE MENSAGENS -->
+            <Grid x:Name="VistaLista" Visibility="Collapsed">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <StackPanel Grid.Row="0" Padding="16,10,16,0">
+                    <TextBlock x:Name="TituloLista" Text="Caixa de entrada" FontSize="26" FontWeight="Light"
+                               Foreground="{StaticResource TextoBrush}" />
+                    <TextBox x:Name="CampoBusca" PlaceholderText="Buscar no espelho local"
+                             Style="{StaticResource CampoTexto}" Margin="0,10,0,0"
+                             TextChanged="AoBuscar" />
+                    <TextBlock x:Name="TextoVazioLista" Style="{StaticResource TextoSecundario}"
+                               Visibility="Collapsed" Margin="0,12,0,0" />
+                </StackPanel>
+                <ListView Grid.Row="1" x:Name="ListaMensagens" SelectionMode="None"
+                          IsItemClickEnabled="True" ItemClick="AoTocarMensagem" Padding="8,0">
+                    <ListView.ItemTemplate>
+                        <DataTemplate>
+                            <Grid Padding="8,10" BorderBrush="{StaticResource LinhaBrush}" BorderThickness="0,0,0,1">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="14" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Ellipse Grid.Column="0" Width="9" Height="9" Margin="0,7,5,0"
+                                         VerticalAlignment="Top" Fill="{StaticResource DestaqueBrush}"
+                                         Visibility="{Binding Lida, Converter={StaticResource ConversorNaoLida}}" />
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock Text="{Binding RemetenteTexto}" FontSize="17"
+                                               Foreground="{StaticResource TextoBrush}"
+                                               TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding Assunto}" FontSize="15"
+                                               Foreground="{StaticResource TextoBrush}"
+                                               TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding Previa}" Style="{StaticResource TextoSecundario}"
+                                               MaxLines="2" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding Categoria}" FontSize="12"
+                                               Foreground="{StaticResource DestaqueBrush}" />
+                                </StackPanel>
+                                <TextBlock Grid.Column="2" Text="{Binding DataTexto}"
+                                           Style="{StaticResource TextoSecundario}" Margin="8,2,0,0" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                </ListView>
+            </Grid>
+
+            <!-- LEITURA -->
+            <ScrollViewer x:Name="VistaLeitura" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                <StackPanel Padding="16,10,16,24">
+                    <Button Content="&#xE72B; Voltar" Style="{StaticResource BotaoMetro}" Click="AoVoltarLista" />
+                    <TextBlock x:Name="LeituraAssunto" FontSize="24" FontWeight="Light"
+                               Foreground="{StaticResource TextoBrush}" TextWrapping="Wrap" Margin="0,8,0,0" />
+                    <TextBlock x:Name="LeituraRemetente" Style="{StaticResource TextoComum}" Margin="0,8,0,0" />
+                    <TextBlock x:Name="LeituraDetalhes" Style="{StaticResource TextoSecundario}" />
+                    <TextBlock x:Name="LeituraCategoria" FontSize="13"
+                               Foreground="{StaticResource DestaqueBrush}" Margin="0,6,0,0" TextWrapping="Wrap" />
+                    <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                        <Button Content="Responder" Style="{StaticResource BotaoDestaque}" Click="AoResponder" />
+                        <Button Content="Encaminhar" Style="{StaticResource BotaoMetro}" Click="AoEncaminhar" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <Button x:Name="BotaoFavoritar" Content="Favoritar" Style="{StaticResource BotaoMetro}" Click="AoFavoritar" />
+                        <Button Content="Arquivar" Style="{StaticResource BotaoMetro}" Click="AoArquivar" />
+                        <Button Content="Apagar" Style="{StaticResource BotaoMetro}" Click="AoApagar" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <Button x:Name="BotaoMarcarSpam" Content="E spam (local)" Style="{StaticResource BotaoMetro}" Click="AoMarcarSpam" />
+                        <Button x:Name="BotaoNaoSpam" Content="Nao e spam" Style="{StaticResource BotaoMetro}" Click="AoNaoSpam" />
+                        <Button x:Name="BotaoVerHtml" Content="Ver HTML seguro" Style="{StaticResource BotaoMetro}" Click="AoVerHtml" />
+                    </StackPanel>
+                    <TextBlock x:Name="TextoAcaoLeitura" Style="{StaticResource TextoSecundario}" Margin="0,6,0,0" />
+                    <TextBlock Text="Categoria local" Style="{StaticResource TituloSecao}" />
+                    <ComboBox x:Name="ComboCategoria" HorizontalAlignment="Stretch"
+                              SelectionChanged="AoMudarCategoria" />
+                    <TextBlock x:Name="LeituraCorpo" Style="{StaticResource TextoComum}" Margin="0,16,0,0"
+                               IsTextSelectionEnabled="True" />
+                    <WebView x:Name="NavegadorHtml" Height="420" Margin="0,12,0,0" Visibility="Collapsed" />
+                    <TextBlock x:Name="TituloAnexos" Text="Anexos" Style="{StaticResource TituloSecao}"
+                               Visibility="Collapsed" />
+                    <ListView x:Name="ListaAnexos" SelectionMode="None" IsItemClickEnabled="True"
+                              ItemClick="AoTocarAnexo">
+                        <ListView.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Padding="4,10" BorderBrush="{StaticResource LinhaBrush}" BorderThickness="0,0,0,1">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="{Binding Nome}" FontSize="16"
+                                                   Foreground="{StaticResource TextoBrush}"
+                                                   TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding TipoMime}" Style="{StaticResource TextoSecundario}" />
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="1" Text="{Binding TamanhoTexto}"
+                                               Style="{StaticResource TextoSecundario}" VerticalAlignment="Center" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                    <TextBlock Text="Toque num anexo para salvar ou abrir. Anexos acima de 5 MB nao ficam no espelho local."
+                               Style="{StaticResource TextoSecundario}" Margin="0,8,0,0" />
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- COMPOSICAO -->
+            <ScrollViewer x:Name="VistaComposicao" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                <StackPanel Padding="16,10,16,24">
+                    <TextBlock Text="Nova mensagem" Style="{StaticResource TituloGrande}" />
+                    <TextBlock Text="De" Style="{StaticResource TextoSecundario}" Margin="0,12,0,4" />
+                    <ComboBox x:Name="ComboContaEnvio" HorizontalAlignment="Stretch" Margin="0,0,0,10" />
+                    <TextBox x:Name="CampoPara" Header="Para" PlaceholderText="nome@exemplo.com"
+                             Style="{StaticResource CampoTexto}" InputScope="EmailSmtpAddress" />
+                    <TextBox x:Name="CampoCc" Header="Cc (opcional)" Style="{StaticResource CampoTexto}"
+                             InputScope="EmailSmtpAddress" />
+                    <TextBox x:Name="CampoAssunto" Header="Assunto" Style="{StaticResource CampoTexto}" />
+                    <TextBox x:Name="CampoCorpo" Header="Mensagem" Style="{StaticResource CampoTexto}"
+                             AcceptsReturn="True" TextWrapping="Wrap" MinHeight="180"
+                             ScrollViewer.VerticalScrollBarVisibility="Auto" />
+                    <TextBlock x:Name="TextoRascunho" Style="{StaticResource TextoSecundario}" />
+                    <ListView x:Name="ListaAnexosComposicao" SelectionMode="None" Margin="0,8,0,0">
+                        <ListView.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Nome}" FontSize="15"
+                                           Foreground="{StaticResource TextoBrush}" Padding="4,6" />
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                    <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                        <Button x:Name="BotaoEnviar" Content="Enviar" Style="{StaticResource BotaoDestaque}" Click="AoEnviar" />
+                        <Button Content="Anexar arquivo" Style="{StaticResource BotaoMetro}" Click="AoAnexar" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <Button Content="Guardar rascunho" Style="{StaticResource BotaoMetro}" Click="AoGuardarRascunho" />
+                        <Button Content="Descartar" Style="{StaticResource BotaoMetro}" Click="AoDescartarRascunho" />
+                    </StackPanel>
+                    <TextBlock x:Name="TextoErroComposicao" Foreground="{StaticResource ErroBrush}"
+                               TextWrapping="Wrap" Margin="0,8,0,0" />
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- CONTA -->
+            <ScrollViewer x:Name="VistaConta" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                <StackPanel Padding="16,10,16,24">
+                    <TextBlock x:Name="TituloConta" Text="Adicionar conta" Style="{StaticResource TituloGrande}" />
+                    <TextBlock Text="Provedor" Style="{StaticResource TextoSecundario}" Margin="0,12,0,4" />
+                    <ComboBox x:Name="ComboProvedor" HorizontalAlignment="Stretch" Margin="0,0,0,10"
+                              SelectionChanged="AoMudarProvedor" />
+                    <TextBox x:Name="CampoNomeConta" Header="Seu nome" Style="{StaticResource CampoTexto}" />
+                    <TextBox x:Name="CampoEmailConta" Header="E-mail" Style="{StaticResource CampoTexto}"
+                             InputScope="EmailSmtpAddress" />
+                    <TextBox x:Name="CampoUsuarioConta" Header="Usuario (geralmente o e-mail)"
+                             Style="{StaticResource CampoTexto}" InputScope="EmailSmtpAddress" />
+                    <TextBlock Text="Autenticacao somente por senha" Style="{StaticResource TextoSecundario}" Margin="0,4,0,4" />
+                    <PasswordBox x:Name="CampoSenhaConta" Header="Senha de aplicativo"
+                                 Style="{StaticResource CampoSenha}" />
+                    <TextBlock x:Name="DicaSenha" Style="{StaticResource TextoSecundario}" Margin="0,0,0,10" />
+
+                    <TextBlock Text="Recebimento" Style="{StaticResource TituloSecao}" />
+                    <ComboBox x:Name="ComboProtocolo" HorizontalAlignment="Stretch" Margin="0,0,0,10" />
+                    <TextBox x:Name="CampoServidorRecebimento" Header="Servidor IMAP/POP3"
+                             Style="{StaticResource CampoTexto}" />
+                    <TextBox x:Name="CampoPortaRecebimento" Header="Porta (993 IMAP / 995 POP3)"
+                             Style="{StaticResource CampoTexto}" InputScope="Number" />
+                    <ToggleSwitch x:Name="InterruptorTlsRecebimento" Header="TLS implicito"
+                                  OffContent="STARTTLS exigido" OnContent="TLS desde o inicio" />
+
+                    <TextBlock Text="Envio SMTP" Style="{StaticResource TituloSecao}" />
+                    <TextBox x:Name="CampoServidorEnvio" Header="Servidor SMTP" Style="{StaticResource CampoTexto}" />
+                    <TextBox x:Name="CampoPortaEnvio" Header="Porta (465 TLS / 587 STARTTLS)"
+                             Style="{StaticResource CampoTexto}" InputScope="Number" />
+                    <ToggleSwitch x:Name="InterruptorTlsEnvio" Header="TLS implicito"
+                                  OffContent="STARTTLS exigido" OnContent="TLS desde o inicio" />
+
+                    <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+                        <Button x:Name="BotaoDiagnosticar" Content="Diagnosticar conexao"
+                                Style="{StaticResource BotaoMetro}" Click="AoDiagnosticar" />
+                        <Button x:Name="BotaoSalvarConta" Content="Salvar conta"
+                                Style="{StaticResource BotaoDestaque}" Click="AoSalvarConta" />
+                    </StackPanel>
+                    <Button x:Name="BotaoExcluirConta" Content="Excluir conta deste aparelho"
+                            Style="{StaticResource BotaoMetro}" Click="AoExcluirConta" Visibility="Collapsed" />
+                    <TextBlock x:Name="TextoErroConta" Foreground="{StaticResource ErroBrush}"
+                               TextWrapping="Wrap" Margin="0,8,0,0" />
+                    <TextBlock Text="Diagnostico (sem senha)" Style="{StaticResource TituloSecao}" />
+                    <TextBox x:Name="CampoDiagnostico" IsReadOnly="True" AcceptsReturn="True"
+                             TextWrapping="Wrap" MinHeight="160" FontSize="13"
+                             ScrollViewer.VerticalScrollBarVisibility="Auto" />
+                    <Button Content="Copiar diagnostico" Style="{StaticResource BotaoMetro}"
+                            Click="AoCopiarDiagnostico" Margin="0,10,8,8" />
+                    <TextBlock Text="A senha fica somente no cofre do Windows (PasswordVault). Nunca envie a senha no chat."
+                               Style="{StaticResource TextoSecundario}" />
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- AJUSTES -->
+            <ScrollViewer x:Name="VistaAjustes" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                <StackPanel Padding="16,10,16,24">
+                    <TextBlock Text="Ajustes" Style="{StaticResource TituloGrande}" />
+                    <ToggleSwitch x:Name="InterruptorSegundoPlano" Header="Sincronizacao em segundo plano"
+                                  OffContent="Desligada" OnContent="Ligada (leve, so cabecalhos recentes)"
+                                  Toggled="AoAlternarSegundoPlano" Margin="0,14,0,0" />
+                    <TextBlock Text="Intervalo minimo (o Windows decide o horario exato; nao e push instantaneo)"
+                               Style="{StaticResource TextoSecundario}" Margin="0,8,0,4" />
+                    <ComboBox x:Name="ComboIntervaloSegundoPlano" HorizontalAlignment="Stretch"
+                              SelectionChanged="AoMudarIntervaloSegundoPlano" />
+                    <TextBlock x:Name="TextoSegundoPlano" Style="{StaticResource TextoSecundario}"
+                               Margin="0,8,0,0" />
+                    <ToggleSwitch x:Name="InterruptorImagens" Header="Imagens remotas no HTML"
+                                  OffContent="Desligadas (recomendado)" OnContent="Ligadas"
+                                  Toggled="AoAlternarImagens" />
+                    <ToggleSwitch x:Name="InterruptorNotificacoes" Header="Notificacoes ao sincronizar"
+                                  OffContent="Desligadas" OnContent="Ligadas" Toggled="AoAlternarNotificacoes" />
+                    <TextBox x:Name="CampoTeto" Header="Mensagens recentes por pasta (10 a 200)"
+                             Style="{StaticResource CampoTexto}" InputScope="Number" Margin="0,14,0,10" />
+                    <Button Content="Salvar ajustes" Style="{StaticResource BotaoDestaque}" Click="AoSalvarAjustes" />
+                    <TextBlock x:Name="TextoEstadoAjustes" Style="{StaticResource TextoSecundario}" Margin="0,8,0,0" />
+
+                    <TextBlock Text="Contas" Style="{StaticResource TituloSecao}" />
+                    <ListView x:Name="ListaContasAjustes" SelectionMode="None" IsItemClickEnabled="True"
+                              ItemClick="AoTocarContaAjustes">
+                        <ListView.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Padding="4,10" BorderBrush="{StaticResource LinhaBrush}" BorderThickness="0,0,0,1">
+                                    <TextBlock Text="{Binding Email}" FontSize="17"
+                                               Foreground="{StaticResource TextoBrush}" />
+                                    <TextBlock Text="{Binding Provedor}" Style="{StaticResource TextoSecundario}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                    <Button Content="Adicionar conta" Style="{StaticResource BotaoMetro}"
+                            Click="AoAdicionarConta" Margin="0,12,8,8" />
+
+                    <TextBlock Text="Integridade e seguranca" Style="{StaticResource TituloSecao}" />
+                    <TextBlock Style="{StaticResource TextoComum}"
+                               Text="Autenticacao somente por senha, de preferencia senha de aplicativo revogavel. A conexao e somente TLS, sem downgrade, e certificado invalido e recusado. A senha fica so no cofre do Windows (PasswordVault); o estado local e cifrado pelo Windows. HTML de e-mail nao executa script e imagens remotas vem desligadas. Categorias e spam sao locais, sem enviar seu e-mail a terceiro. Nao ha telemetria nem nuvem propria, o diagnostico nao mostra a senha e a permissao pedida e so acesso a internet." />
+                    <TextBlock Style="{StaticResource TextoSecundario}" Margin="0,8,0,0"
+                               Text="O pacote e instalado por sideload com certificado local de teste, nao com assinatura de loja: confira o SHA-256 do ZIP antes de compilar. O Windows 10 Mobile esta fora de suporte e nao houve auditoria externa, entao isto nao e promessa de seguranca absoluta. Para testar, prefira conta secundaria ou senha de aplicativo revogavel e PIN forte no aparelho." />
+                    <TextBlock Text="Sobre" Style="{StaticResource TituloSecao}" />
+                    <TextBlock Style="{StaticResource TextoComum}"
+                               Text="CorreioX 0.2.0 para Windows 10 Mobile, de Gabriel Santos. Licenca GNU GPL v3. IMAP/POP3/SMTP somente com TLS e senha/senha de aplicativo; rede neural local classifica categorias e spam so no espelho local; senhas so no cofre do Windows." />
+                    <TextBlock x:Name="TextoSobreEstado" Style="{StaticResource TextoSecundario}" Margin="0,8,0,0" />
+                    <TextBlock Style="{StaticResource TextoSecundario}" Margin="0,8,0,0"
+                               Text="Em segundo plano ele baixa so cabecalhos recentes da caixa de entrada, com internet, no intervalo permitido pelo Windows (minimo de 15 minutos). Nao e push instantaneo. Toast e Live Tile avisam apos sincronizar." />
+                    <TextBlock Text="Diagnostico da ultima sincronizacao" Style="{StaticResource TituloSecao}" />
+                    <TextBlock x:Name="TextoDiagnosticoSincronizacao" Style="{StaticResource TextoSecundario}" />
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+
+        <!-- Navegacao inferior -->
+        <Grid Grid.Row="2" Background="{StaticResource PainelBrush}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Button Grid.Column="0" Content="&#xE80F;" Style="{StaticResource BotaoIcone}"
+                    Click="AoIrInicio" AutomationProperties.Name="Inicio" HorizontalAlignment="Stretch" />
+            <Button Grid.Column="1" Content="&#xE715;" Style="{StaticResource BotaoIcone}"
+                    Click="AoIrCaixa" AutomationProperties.Name="Caixa de entrada" HorizontalAlignment="Stretch" />
+            <Button Grid.Column="2" Content="&#xE70F;" Style="{StaticResource BotaoIcone}"
+                    Click="AoNovaMensagem" AutomationProperties.Name="Nova mensagem" HorizontalAlignment="Stretch" />
+            <Button Grid.Column="3" Content="&#xE713;" Style="{StaticResource BotaoIcone}"
+                    Click="AoIrAjustes" AutomationProperties.Name="Ajustes" HorizontalAlignment="Stretch" />
+        </Grid>
+    </Grid>
+</Page>

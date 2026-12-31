@@ -1,0 +1,68 @@
+<Application
+    x:Class="CorreioX.App"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    RequestedTheme="Dark">
+    <Application.Resources>
+        <!-- Metro sobrio: grafite, branco, cinza e azul contido. -->
+        <SolidColorBrush x:Key="FundoBrush" Color="#111111" />
+        <SolidColorBrush x:Key="PainelBrush" Color="#1D1D1D" />
+        <SolidColorBrush x:Key="PainelClaroBrush" Color="#2A2A2A" />
+        <SolidColorBrush x:Key="DestaqueBrush" Color="#2D89EF" />
+        <SolidColorBrush x:Key="TextoBrush" Color="#FFFFFF" />
+        <SolidColorBrush x:Key="TextoSecundarioBrush" Color="#B3B3B3" />
+        <SolidColorBrush x:Key="LinhaBrush" Color="#333333" />
+        <SolidColorBrush x:Key="ErroBrush" Color="#E81123" />
+
+        <Style x:Key="TituloGrande" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="34" />
+            <Setter Property="FontWeight" Value="Light" />
+            <Setter Property="Foreground" Value="{StaticResource TextoBrush}" />
+        </Style>
+        <Style x:Key="TituloSecao" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="20" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{StaticResource TextoBrush}" />
+            <Setter Property="Margin" Value="0,18,0,8" />
+        </Style>
+        <Style x:Key="TextoComum" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="Foreground" Value="{StaticResource TextoBrush}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style x:Key="TextoSecundario" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Foreground" Value="{StaticResource TextoSecundarioBrush}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style x:Key="BotaoMetro" TargetType="Button">
+            <Setter Property="Background" Value="{StaticResource PainelClaroBrush}" />
+            <Setter Property="Foreground" Value="{StaticResource TextoBrush}" />
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="Padding" Value="16,10" />
+            <Setter Property="Margin" Value="0,0,8,8" />
+            <Setter Property="BorderThickness" Value="0" />
+        </Style>
+        <Style x:Key="BotaoDestaque" TargetType="Button" BasedOn="{StaticResource BotaoMetro}">
+            <Setter Property="Background" Value="{StaticResource DestaqueBrush}" />
+            <Setter Property="Foreground" Value="#FFFFFF" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style x:Key="BotaoIcone" TargetType="Button">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{StaticResource TextoBrush}" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="10" />
+            <Setter Property="FontFamily" Value="Segoe MDL2 Assets" />
+            <Setter Property="FontSize" Value="20" />
+        </Style>
+        <Style x:Key="CampoTexto" TargetType="TextBox">
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="Margin" Value="0,0,0,10" />
+        </Style>
+        <Style x:Key="CampoSenha" TargetType="PasswordBox">
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="Margin" Value="0,0,0,10" />
+        </Style>
+    </Application.Resources>
+</Application>
