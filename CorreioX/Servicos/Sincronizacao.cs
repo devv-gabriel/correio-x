@@ -210,7 +210,9 @@ namespace CorreioX.Servicos
                 {
                     Conta = fatia.Contas[0],
                     Fatia = fatia,
-                    Teto = estado.Ajustes.TetoPorPasta
+                    Teto = estado.Ajustes.TetoPorPasta,
+                    TetoSecundarias = estado.Ajustes.TetoPastasSecundarias,
+                    Maximo = estado.Ajustes.EscopoMaximoProvedor
                 };
             });
             if (retrato == null)
@@ -249,6 +251,10 @@ namespace CorreioX.Servicos
             // Confirmador transacional isolado: a rede entrega o lote
             // baixado; aqui ele e gravado criptografado, relido,
             // conferido e só então publicado na fatia desta conta.
+            long espacoLivre = await persistencia.EspacoLivreAsync();
+            long limiteEspelho = LimitesSincronizacao.LimiteEspelho(
+                retrato.Maximo,
+                OrdemSincronizacao.EstimativaBytes(estado), espacoLivre);
             ConfirmarLoteAsync confirmarLote = async lote =>
             {
                 if (lote.ContaId != conta.Id)
@@ -259,11 +265,16 @@ namespace CorreioX.Servicos
                     operacaoLote, conta.Id,
                     "mensagens=" + lote.Mensagens.Count,
                     estado.Revisao);
+                // Reler leve (0.2.9): só o principal gravado, com
+                // fallback para a releitura completa fundindo tudo se o
+                // principal não conferir. A ordem baixar, gravar
+                // cifrado, reler/conferir, publicar é a mesma.
                 ResultadoConfirmacaoLote confirmado =
                     await OrdemSincronizacao.ConfirmarAsync(
                         estado, lote,
                         c => persistencia.SalvarAsync(c),
-                        () => persistencia.CarregarAsync());
+                        () => persistencia.RelerParaConfirmacaoAsync(),
+                        limiteEspelho);
                 await persistencia.RegistrarEventosAsync(new[]
                 {
                     new EntradaJournal { Tipo = "lote-gravado",
@@ -293,7 +304,7 @@ namespace CorreioX.Servicos
                         OrdemSincronizacao.CompletasLocais(
                             retrato.Fatia, conta.Id, "INBOX");
                     resultado = await Protocolos.SincronizarPop3Async(
-                        conta, segredo, retrato.Teto,
+                        conta, segredo, retrato.Teto, retrato.Maximo,
                         completas, segundoPlano, cancelamento,
                         confirmarLote, progressoConta);
                 }
@@ -317,6 +328,7 @@ namespace CorreioX.Servicos
                         validades[pasta.NomeServidor] = pasta.UidValidade;
                     resultado = await Protocolos.SincronizarImapAsync(
                         conta, segredo, retrato.Teto,
+                        retrato.TetoSecundarias, retrato.Maximo,
                         completas, validades, segundoPlano,
                         cancelamento, confirmarLote, progressoConta);
                 }
@@ -425,7 +437,7 @@ namespace CorreioX.Servicos
                 await OrdemSincronizacao.PublicarCandidatoAsync(
                     estado, candidato,
                     c => persistencia.SalvarAsync(c),
-                    () => persistencia.CarregarAsync(),
+                    () => persistencia.RelerParaConfirmacaoAsync(),
                     conta.Id, marcaEsperada);
             }
             catch (Exception excecaoPublicar)
@@ -500,9 +512,17 @@ namespace CorreioX.Servicos
             estado.GarantirListas();
             LimparDemonstracao(estado);
             // Conta pode ter sido configurada enquanto este contexto lia:
-            // reler fundindo antes de decidir que não há conta.
-            await persistencia.RecarregarMesclandoAsync(estado);
-            LimparDemonstracao(estado);
+            // reler fundindo antes de decidir que não há conta. A
+            // recarga/fusão é mantida (a 0.2.8 a removeu: regressão
+            // recusada); a otimização é só não reler tudo de novo quando
+            // já há conta, porque SincronizarTodasAsync recarrega
+            // fundindo antes de tocar em qualquer caixa.
+            if (estado.Contas.Count == 0 &&
+                estado.Ajustes.SincronizacaoSegundoPlano)
+            {
+                await persistencia.RecarregarMesclandoAsync(estado);
+                LimparDemonstracao(estado);
+            }
             if (!estado.Ajustes.SincronizacaoSegundoPlano || estado.Contas.Count == 0)
             {
                 try

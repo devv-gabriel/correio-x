@@ -439,6 +439,7 @@ namespace CorreioX.Servicos
         /// </summary>
         public static async Task<ResultadoSincronizacao> SincronizarImapAsync(
             Conta conta, string segredo, int tetoPorPasta,
+            int tetoSecundarias, bool maximoProvedor,
             IDictionary<string, HashSet<string>> completasPorPasta,
             IDictionary<string, long> validadePorPasta,
             bool somenteCaixaEntrada, CancellationToken? cancelamento,
@@ -496,9 +497,13 @@ namespace CorreioX.Servicos
                 });
                 if (somenteCaixaEntrada)
                     resultado.Pastas.RemoveAll(p => p.NomeServidor != "INBOX");
-                else if (resultado.Pastas.Count > 10)
-                    resultado.Pastas.RemoveRange(10,
-                        resultado.Pastas.Count - 10);
+                else if (!maximoProvedor && resultado.Pastas.Count > 100)
+                {
+                    resultado.Registro.Add("Pastas alem de 100 ficaram " +
+                        "para depois; caixa de entrada nao foi travada.");
+                    resultado.Pastas.RemoveRange(100,
+                        resultado.Pastas.Count - 100);
+                }
 
                 foreach (Pasta pasta in resultado.Pastas)
                 {
@@ -514,8 +519,9 @@ namespace CorreioX.Servicos
                         continue;
                     }
                     bool caixa = pasta.NomeServidor == "INBOX";
-                    int escopo = LimitesSincronizacao.EscopoPasta(
-                        caixa, somenteCaixaEntrada, tetoPorPasta);
+                    long escopo = LimitesSincronizacao.EscopoPasta(
+                        caixa, somenteCaixaEntrada, tetoPorPasta,
+                        tetoSecundarias, maximoProvedor);
                     HashSet<string> completas = null;
                     if (completasPorPasta != null)
                         completasPorPasta.TryGetValue(pasta.NomeServidor,
@@ -606,7 +612,7 @@ namespace CorreioX.Servicos
 
         private static async Task<bool> SincronizarPastaImapAsync(
             SessaoImap sessao, Conta conta, string segredo, Pasta pasta,
-            int escopo,
+            long escopo,
             HashSet<string> completasLocais,
             ResultadoSincronizacao resultado,
             CancellationToken? cancelamento,
@@ -634,20 +640,22 @@ namespace CorreioX.Servicos
                 pasta.MaiorUid = 0;
             }
             pasta.UidValidade = info.UidValidade;
-            pasta.EscopoConfigurado = escopo;
+            pasta.EscopoConfigurado = escopo > int.MaxValue
+                ? int.MaxValue : (int)escopo;
             bool caixa = pasta.NomeServidor == "INBOX";
             if (caixa)
             {
                 resultado.PastaSelecionada = pasta.NomeServidor;
                 resultado.TotalServidor = info.Total;
                 resultado.EscopoCaixaEntrada =
-                    Math.Min(escopo, info.Total);
+                    (int)Math.Min(escopo, info.Total);
             }
 
             // Escopo: sequências mais recentes. FETCH só de UID/tamanho
             // em lotes, sem UID SEARCH ALL gigante do Gmail.
             List<ItemEscopoImap> itens = new List<ItemEscopoImap>();
-            long seqInicio = Math.Max(1, info.Total - escopo + 1);
+            long seqInicio = escopo >= info.Total ? 1
+                : Math.Max(1, info.Total - escopo + 1);
             if (info.Total > 0)
             {
                 for (long inicio = seqInicio; inicio <= info.Total;
@@ -672,6 +680,15 @@ namespace CorreioX.Servicos
             HashSet<string> conjuntoFaltantes =
                 new HashSet<string>(faltantes);
             int jaCompletas = idsEscopo.Count - faltantes.Count;
+            long bytesEstimados = 0;
+            foreach (ItemEscopoImap item in itens)
+                if (conjuntoFaltantes.Contains(item.Uid.ToString()))
+                    bytesEstimados += Math.Max(1024, item.Tamanho);
+            resultado.Registro.Add(pasta.NomeExibicao + ": escopo " +
+                idsEscopo.Count + "/" + info.Total +
+                "; faltantes " + faltantes.Count +
+                "; tamanho estimado no servidor " +
+                (bytesEstimados / (1024 * 1024)) + " MB.");
             pasta.TotalEscopoServidor = idsEscopo.Count;
             pasta.CompletasLocaisEscopo = jaCompletas;
             pasta.PendentesEscopo = faltantes.Count;
@@ -707,6 +724,9 @@ namespace CorreioX.Servicos
             int falhasPasta = 0;
             List<Mensagem> lote = new List<Mensagem>();
             long bytesLote = 0;
+            // Relógio do lote adaptativo (0.2.9): lote baixado não fica
+            // segurado sem confirmar além do limite de tempo.
+            DateTime inicioLote = DateTime.UtcNow;
 
             Func<Task> confirmar = async () =>
             {
@@ -745,6 +765,7 @@ namespace CorreioX.Servicos
                 prog.Publicar = false;
                 lote.Clear();
                 bytesLote = 0;
+                inicioLote = DateTime.UtcNow;
             };
 
             List<ItemEscopoImap> paraBaixar =
@@ -804,13 +825,15 @@ namespace CorreioX.Servicos
                         prog.Falhas = resultado.Falhas;
                         prog.Publicar = false;
                         if (progresso != null) progresso(prog);
-                        // Segundo plano confirma a cada 2: se o Windows
-                        // encerrar a tarefa, o já baixado está gravado e
-                        // publicado, não volta a baixar as mesmas.
-                        int limiteLote = segundoPlano
-                            ? 2 : LimitesSincronizacao.MensagensPorLote;
-                        if (lote.Count >= limiteLote ||
-                            bytesLote >= LimitesSincronizacao.BytesPorLote)
+                        // Lote adaptativo (0.2.9): quantidade/bytes/tempo
+                        // decidem, em vez de 5 (2 em segundo plano)
+                        // regravando o espelho inteiro a cada lote. Em
+                        // segundo plano o teto é menor e o tempo mais
+                        // curto: se o Windows encerrar a tarefa, o já
+                        // confirmado está gravado e publicado.
+                        if (LimitesSincronizacao.DeveConfirmarLote(
+                                segundoPlano, lote.Count, bytesLote,
+                                (DateTime.UtcNow - inicioLote).TotalSeconds))
                             await confirmar();
                         break;
                     }
@@ -1189,7 +1212,7 @@ namespace CorreioX.Servicos
         /// Nada e apagado do servidor (sem DELE).
         /// </summary>
         public static async Task<ResultadoSincronizacao> SincronizarPop3Async(
-            Conta conta, string segredo, int teto,
+            Conta conta, string segredo, int teto, bool maximoProvedor,
             HashSet<string> completasLocais, bool segundoPlano,
             CancellationToken? cancelamento,
             ConfirmarLoteAsync confirmarLote,
@@ -1205,8 +1228,8 @@ namespace CorreioX.Servicos
                 NomeExibicao = "Caixa de entrada"
             };
             resultado.Pastas.Add(pasta);
-            int escopo = LimitesSincronizacao.EscopoPasta(
-                true, segundoPlano, teto);
+            long escopo = LimitesSincronizacao.EscopoPasta(
+                true, segundoPlano, teto, teto, maximoProvedor);
             using (ConexaoSegura conexao = new ConexaoSegura())
             {
                 await AbrirPop3Async(conexao, conta, segredo);
@@ -1251,7 +1274,8 @@ namespace CorreioX.Servicos
                     }
                 }
 
-                int inicio = Math.Max(1, total - escopo + 1);
+                int inicio = escopo >= total ? 1
+                    : Math.Max(1, (int)(total - escopo + 1));
                 List<int> numerosEscopo = new List<int>();
                 List<string> idsEscopo = new List<string>();
                 for (int numero = inicio; numero <= total; numero++)
@@ -1268,7 +1292,8 @@ namespace CorreioX.Servicos
                 int jaCompletas = idsEscopo.Count - faltantes.Count;
 
                 pasta.TotalServidor = total;
-                pasta.EscopoConfigurado = escopo;
+                pasta.EscopoConfigurado = escopo > int.MaxValue
+                    ? int.MaxValue : (int)escopo;
                 pasta.TotalEscopoServidor = idsEscopo.Count;
                 pasta.CompletasLocaisEscopo = jaCompletas;
                 pasta.PendentesEscopo = faltantes.Count;
@@ -1299,6 +1324,7 @@ namespace CorreioX.Servicos
                 int falhas = 0;
                 List<Mensagem> lote = new List<Mensagem>();
                 long bytesLote = 0;
+                DateTime inicioLote = DateTime.UtcNow;
                 Func<Task> confirmar = async () =>
                 {
                     if (lote.Count == 0) return;
@@ -1336,6 +1362,7 @@ namespace CorreioX.Servicos
                     prog.Publicar = false;
                     lote.Clear();
                     bytesLote = 0;
+                    inicioLote = DateTime.UtcNow;
                 };
 
                 // Mais recentes primeiro, como no IMAP.
@@ -1381,9 +1408,11 @@ namespace CorreioX.Servicos
                             confirmadas - lote.Count);
                         prog.Falhas = resultado.Falhas;
                         if (progresso != null) progresso(prog);
-                        if (lote.Count >=
-                                LimitesSincronizacao.MensagensPorLote ||
-                            bytesLote >= LimitesSincronizacao.BytesPorLote)
+                        // Mesmo lote adaptativo do IMAP (0.2.9); antes o
+                        // POP3 ignorava segundo plano e usava sempre 5.
+                        if (LimitesSincronizacao.DeveConfirmarLote(
+                                segundoPlano, lote.Count, bytesLote,
+                                (DateTime.UtcNow - inicioLote).TotalSeconds))
                             await confirmar();
                     }
                     catch (ErroPersistencia)

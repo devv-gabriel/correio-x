@@ -102,9 +102,12 @@
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="Dominio\Modelos.cs" />
     <Compile Include="Servicos\Mime.cs" />
+    <Compile Include="Servicos\ImagensEmail.cs" />
     <Compile Include="Servicos\Classificador.cs" />
     <Compile Include="Servicos\Consistencia.cs" />
     <Compile Include="Servicos\Persistencia.cs" />
+    <Compile Include="Servicos\GuardaLeitura.cs" />
+    <Compile Include="Servicos\CoalescedorSalvamento.cs" />
     <Compile Include="Servicos\RegistroContas.cs" />
     <Compile Include="Servicos\ExecucaoEstendida.cs" />
     <Compile Include="Servicos\JournalTransacional.cs" />

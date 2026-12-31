@@ -1,13 +1,125 @@
-# CorreioX 0.2.7 para Windows 10 Mobile
+# CorreioX 0.3.0.0 para Windows 10 Mobile
 
-Cliente de e-mail Metro para Lumia/Windows 10 Mobile (piso 14393, ARM),
-de Gabriel Santos, GNU GPL v3. Uso pessoal e comunitário. Não está em loja,
-não tem telemetria nem nuvem própria.
+Cliente de e-mail **UWP** com interface **Metro** para Lumia/Windows 10
+Mobile (piso 14393, ARM), de Gabriel Santos, sob a licença **GNU GPL v3**.
+Uso pessoal e comunitário. Não está em loja, não tem telemetria nem nuvem
+própria.
 
 O CorreioX nasceu com foco em desktop e, infelizmente, não funcionou bem
-naquele formato. Agora ele serve como ferramenta no Windows 10 Mobile, até
-quando der. Desenvolvedor sozinho e independente, por paixão em programar.
-Espero que a comunidade faça bons frutos disso.
+naquele formato. Agora ele serve como ferramenta no Windows Phone/Windows
+10 Mobile, até quando der. Gabriel é desenvolvedor sozinho e independente,
+por paixão em programar, e professor de língua portuguesa e espanhol ainda
+não em sala de aula por falta de network. A esperança é que a comunidade
+faça bons frutos disso, sem promessa de suporte comercial nem de
+compatibilidade perfeita com todos os provedores.
+
+## O que é
+
+O CorreioX baixa mensagens completas do provedor, guarda tudo num espelho
+local criptografado no aparelho e só depois mostra lista, contadores,
+categorias e Recentes. Ele foi feito para continuar útil num Lumia 532
+(Windows 10 Mobile 1607, build 14393, 1 GB de RAM, tela 480×800), com
+código-fonte comentado em pt-BR para quem acessar o projeto entender o que
+está acontecendo.
+
+Por ser **UWP**, a mesma fonte também pode compilar para o Windows comum
+(Windows 10/11) em x64, x86 ou ARM64 e instalar por sideload com
+certificado. O pacote tratado neste README é o **ARM para Lumia**; não há
+promessa de release desktop pronta. Live Tile no Windows 10/11 tem papel
+diferente do Windows Phone.
+
+## Recursos
+
+- Contas IMAP/POP3/SMTP somente com TLS, somente senha ou senha de
+  aplicativo, sem OAuth nesta versão.
+- Ordem obrigatória de sincronização: **baixar completo → gravar espelho
+  criptografado → reler e conferir → publicar na tela**.
+- Escopo configurável e opção **“Máximo do provedor no aparelho”**, em
+  lotes retomáveis, mais recentes primeiro, com progresso, pausa e parada
+  explícita por espaço, sem apagar conta nem mensagens.
+- Isolamento por caixa/conta, identidade canônica, duplicatas antigas
+  fundidas e adicionar conta existente abrindo a existente.
+- Registro separado de contas, journal transacional cifrado, guarda de
+  leitura e salvamento coalescido para sobreviver a tela apagada, troca de
+  app, suspensão e morte do processo pelo Windows, dentro do permitido
+  pelo sistema.
+- Leitura offline do escopo baixado, rascunhos, favoritas, categorias e
+  spam somente locais, classificador/rede neural local como sugestão,
+  Live Tile média/larga e toast após sincronizar.
+- Imagens remotas desligadas por padrão, com pergunta de permissão por
+  mensagem/remetente; imagem embutida `cid:` sem rede.
+- HTML sanitizado **sem script**: script de e-mail é sempre removido,
+  mesmo com aviso, porque o sistema é antigo e o risco não compensa.
+
+## Privacidade
+
+Sem conta própria, sem telemetria, sem servidor do projeto e sem enviar
+conteúdo para classificação externa. Senha fica só no PasswordVault do
+Windows. Espelho, registro de contas, journal, cache de imagens permitidas
+e pesos da rede neural ficam no armazenamento local cifrado pelo Windows.
+Categorias/spam não reorganizam o provedor. Diagnóstico registra etapas e
+números, sem senha e sem conteúdo de e-mail.
+
+## O que mudou na 0.3.0
+
+- **Máximo do provedor no aparelho:** Ajustes ganhou "Máximo do
+  provedor" e escopo numérico separado para caixa de entrada e pastas
+  secundárias (10 a 100000). No máximo, baixa todas as mensagens que
+  o provedor expõe nas pastas selecionáveis, mais recentes primeiro,
+  em lotes retomáveis com progresso X/Y e botão Pausar. "Todos os
+  e-mails"/All Mail do Gmail continua pulado por duplicar as outras
+  pastas. Segundo plano continua leve (20 por execução) e retoma.
+- **Armazenamento honesto:** diagnóstico estima tamanho no servidor;
+  limite do espelho usa espaço livre detectável com reserva de 25%.
+  Se faltar espaço, para explícito sem apagar conta/mensagens e
+  retoma depois. Não é infinito: provedor, tempo, bateria e espaço
+  do Lumia limitam.
+- **Imagens só com permissão:** desligadas por padrão. Ao abrir HTML
+  com imagem remota, pergunta nesta mensagem, sempre deste remetente
+  ou nunca; preferência revogável em Ajustes. Download sem cookies,
+  teto de 30 imagens/2 MB, cache dentro do espelho cifrado. Imagem
+  embutida cid: aparece sem rede.
+- **HTML sem script:** sanitização remove script, iframe, objeto,
+  formulário, SVG/MathML, eventos on*, style com url(), links
+  perigosos e srcset; WebView com JavaScript desligado, CSP sem rede
+  e navegação interceptada. Fallback é o texto puro.
+
+## O que mudou na 0.2.9
+
+- **Conta que sumia ao apagar a tela sincronizando:** a 0.2.7 falhou no
+  aparelho real e uma 0.2.8 de terceiros foi auditada antes de entrar.
+  Entraram, corrigidos: a guarda de leitura (não gravar por cima de
+  cópia que existe e não pôde ser lida), o clone do registro só com
+  contas/lápides e a ideia de coalescer o checkpoint. Foram recusados:
+  a guarda que recusava mesmo havendo cópia válida, o salvamento
+  pendente que nunca limpava (Suspending sem EnteredBackground não
+  salvava e salvamento antigo bloqueava estado novo) e a remoção da
+  recarga/fusão antes de decidir "sem conta" no segundo plano.
+- **Guarda de leitura antes de qualquer gravação:** espelho e registro
+  de contas são verificados antes de gravar qualquer arquivo, inclusive
+  o journal. Recusa só quando existe evidência gravada e nenhuma cópia
+  válida (principal/reserva/temporário) pode ser fundida; nesse caso
+  nada é sobrescrito e o diagnóstico manda fechar/abrir sem
+  desinstalar. Havendo cópia válida, ela é fundida e a evidência
+  ilegível vai para quarentena (renomeada `.ilegivel-...`), não para o
+  lixo. Journal ilegível sem cópia válida é rotacionado para
+  quarentena do mesmo jeito, nunca apagado em silêncio.
+- **Checkpoint coalescido:** apagar a tela gera EnteredBackground e
+  depois Suspending; os dois compartilham um único salvamento.
+  Suspending sozinho salva e espera com prazo curto. Estado que suja
+  durante um salvamento gera no máximo um salvamento seguinte.
+- **Menos regravações por lote:** lote adaptativo por
+  quantidade/bytes/tempo (até 15 mensagens, 5 em segundo plano, tetos
+  de bytes e de tempo) em vez de 5/2 regravando e relendo o espelho
+  inteiro; registro de contas só regrava quando conta/lápide muda;
+  journal com eventos agrupados (2 gravações por salvamento, não 3);
+  confirmação relê só o principal gravado, com fallback para a
+  releitura completa fundindo tudo. A ordem não muda: baixar completo,
+  gravar cifrado, reler/conferir, só então publicar.
+- **Não declare corrigido no Lumia sem reteste:** os testes desta
+  versão são sintéticos (armazenamento simulado, processo morto
+  simulado, contagem de gravações). Atualizar por cima preserva conta,
+  senha no cofre, mensagens e rascunhos.
 
 ## O que mudou na 0.2.7
 
@@ -47,7 +159,7 @@ Espero que a comunidade faça bons frutos disso.
   com `FlushAsync` antes de fechar/renomear; o UWP 14393 nao expoe
   fsync de arquivo, entao esse e o checkpoint mais forte disponivel.
 - **Nao publique releases 0.2.2.0-0.2.6.0 como correcao completa.**
-  Monte e teste a 0.2.7.0; atualizar por cima preserva conta, senha
+  Monte e teste a 0.3.0.0; atualizar por cima preserva conta, senha
   no cofre, mensagens e rascunhos, inclusive duplicata antiga.
 
 ## O que mudou na 0.2.6
@@ -86,7 +198,7 @@ Espero que a comunidade faça bons frutos disso.
   ressuscita a conta. Readicionar depois da exclusao continua
   possivel.
 - **Nao publique releases 0.2.2.0-0.2.5.0 como correcao completa.**
-  Monte e teste a 0.2.7.0; atualizar por cima preserva conta, senha
+  Monte e teste a 0.3.0.0; atualizar por cima preserva conta, senha
   no cofre, mensagens e rascunhos, inclusive se houver duplicata
   antiga da mesma caixa.
 
@@ -113,7 +225,7 @@ Espero que a comunidade faça bons frutos disso.
 - Progresso mostra "baixando mensagem X de Y do escopo", reconexao e
   os numeros de sempre; diagnostico registra reconexoes por pasta.
 - **Nao publique releases 0.2.2.0-0.2.4.0 como sincronizacao
-  completa.** Monte e teste a 0.2.7.0; atualizar por cima preserva
+  completa.** Monte e teste a 0.3.0.0; atualizar por cima preserva
   conta, senha no cofre, mensagens e rascunhos.
 
 ## O que mudou na 0.2.4
@@ -158,7 +270,7 @@ Espero que a comunidade faça bons frutos disso.
   falhar ou nao conferir na ida-e-volta, nada e gravado sem cifra e o
   espelho anterior fica intacto.
 - **Nao publique releases 0.2.2.0/0.2.3.0 montadas antes desta correcao
-  como se sincronizassem completo.** Monte e teste a 0.2.7.0; atualizar
+  como se sincronizassem completo.** Monte e teste a 0.3.0.0; atualizar
   por cima com `-Atualizar` preserva conta, senha no cofre, mensagens,
   rascunhos e completa os cabecalhos antigos dentro do escopo.
 
@@ -236,9 +348,10 @@ Espero que a comunidade faça bons frutos disso.
   baixou), diagnóstico com contagens por etapa e primeira falha exata.
 - **Sem demonstração:** mensagens fictícias removidas, inclusive as já
   gravadas pela 0.1.x. Conta real, mensagens reais e rascunhos ficam.
-- **Rede neural local de verdade:** MLP esparso 384→48→8 categorias +
+- **Rede neural local:** MLP esparso 384→48→8 categorias +
   probabilidade de spam, treinado no aparelho com dados sintéticos e com as
-  suas correções. Categorias e spam só no espelho local; nada sai do Lumia.
+  suas correções. Categoria/spam são apenas sugestão local no espelho,
+  não proteção contra golpe; nada sai do Lumia.
 - **Segundo plano leve:** tarefa no mesmo processo, intervalo de 15/30/60/120
   minutos com internet, mensagens completas recentes da caixa de entrada
   em lotes confirmados, toast e Live Tile. O Windows decide o horário
@@ -278,13 +391,20 @@ do certificado, segredos ou dados. Guia completo no site em
 Na raiz `correiox-lumia`, em pasta curta fora do OneDrive, com Build Tools
 2022 (workload Universal) e Windows 10 SDK 19041:
 
+Um comando por vez, esperando o prompt voltar:
+
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\ferramentas\compilar.ps1
-powershell -ExecutionPolicy Bypass -File .\ferramentas\instalar-no-lumia.ps1
 ```
 
-Wi-Fi: acrescente `-Ip IP_DO_LUMIA -Pin CODIGO`. Pacote já existente:
-`-Atualizar`. Confira o SHA-256 do ZIP antes de compilar.
+```powershell
+powershell -ExecutionPolicy Bypass -File .\ferramentas\instalar-no-lumia.ps1 -Atualizar
+```
+
+Wi-Fi: acrescente `-Ip IP_DO_LUMIA -Pin CODIGO` ao comando de instalar,
+digitando o código só no PC. Atualizar por cima preserva conta, senha no
+cofre, mensagens e rascunhos; não desinstale antes. Confira o SHA-256 do
+ZIP antes de compilar.
 
 ## Provedores (somente senha, somente TLS)
 
@@ -311,13 +431,16 @@ Apple (<https://support.apple.com/pt-br/102654>), Yahoo
   autenticação, List-Unsubscribe, Reply-To divergente, formulário pedindo
   senha).
 - Oculta: 48 neurônios `tanh`. Saída: softmax de 8 categorias + sigmoide de
-  spam/perigosidade. 18.864 pesos, persistidos no estado cifrado.
+  spam. 18.864 pesos, persistidos no estado cifrado.
 - Treino inicial sintético equilibrado no primeiro uso; correções de
   categoria e marcações spam/não spam treinam online.
 - A tela de leitura mostra categoria, confiança e motivos aproximados.
-- Avaliação em conjunto sintético reservado com redação diferente do treino
-  (450 exemplos): acurácia de categoria 82,0%; spam precisão/revocação/F1
-  100% **neste sintético** — não é promessa para caixa real de ninguém.
+- O teste interno é **otimista e limitado**: conjunto sintético gerado
+  no próprio aparelho, com redação parecida com a do treino. Ele serve
+  para detectar regressão grosseira, não mede acerto em caixa real e
+  não deve ser citado como métrica de qualidade. Categoria e spam são
+  apenas sugestão local; não são proteção contra golpe e não substituem
+  conferir remetente e links.
 
 ## Integridade e segurança
 

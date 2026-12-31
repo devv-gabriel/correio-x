@@ -97,11 +97,13 @@ namespace CorreioX.Dominio
         [DataMember] public string ConteudoBase64 { get; set; }
         [DataMember] public string ParteServidor { get; set; }
         [DataMember] public string Codificacao { get; set; }
+        // Content-ID de imagem embutida (cid:), sem rede (0.3.0).
+        [DataMember] public string IdConteudo { get; set; }
 
         public Anexo()
         {
             Nome = "anexo"; TipoMime = "application/octet-stream";
-            ConteudoBase64 = ""; ParteServidor = ""; Codificacao = "";
+            ConteudoBase64 = ""; ParteServidor = ""; Codificacao = ""; IdConteudo = "";
         }
 
         public string TamanhoTexto
@@ -220,6 +222,14 @@ namespace CorreioX.Dominio
         [DataMember] public bool ImagensRemotas { get; set; }
         [DataMember] public bool Notificacoes { get; set; }
         [DataMember] public int TetoPorPasta { get; set; }
+        // 0.3.0: máximo do provedor = todas as mensagens que o provedor
+        // expõe nas pastas selecionáveis (exceto duplicata All Mail),
+        // em lotes retomáveis; armazenamento pode parar explícito.
+        [DataMember] public bool EscopoMaximoProvedor { get; set; }
+        [DataMember] public int TetoPastasSecundarias { get; set; }
+        // Permissão de imagens remotas por remetente, revogável.
+        [DataMember] public List<string> RemetentesImagensPermitidas { get; set; }
+        [DataMember] public List<string> RemetentesImagensNegadas { get; set; }
         [DataMember] public bool SincronizacaoSegundoPlano { get; set; }
         [DataMember] public int IntervaloSegundoPlanoMinutos { get; set; }
         [DataMember] public long Revisao { get; set; }
@@ -230,9 +240,25 @@ namespace CorreioX.Dominio
             ImagensRemotas = false;
             Notificacoes = true;
             TetoPorPasta = 50;
+            EscopoMaximoProvedor = false;
+            TetoPastasSecundarias = 20;
+            RemetentesImagensPermitidas = new List<string>();
+            RemetentesImagensNegadas = new List<string>();
             SincronizacaoSegundoPlano = true;
             IntervaloSegundoPlanoMinutos = 30;
         }
+    }
+
+    [DataContract]
+    // Cache cifrado de imagem remota permitida: fica dentro do Estado,
+    // portanto dentro do espelho cifrado, nunca em arquivo solto claro.
+    public sealed class ImagemCache
+    {
+        [DataMember] public string Url { get; set; }
+        [DataMember] public string TipoMime { get; set; }
+        [DataMember] public string ConteudoBase64 { get; set; }
+        [DataMember] public DateTime BaixadaUtc { get; set; }
+        public ImagemCache() { Url=""; TipoMime=""; ConteudoBase64=""; BaixadaUtc=DateTime.UtcNow; }
     }
 
     [DataContract]
@@ -259,6 +285,7 @@ namespace CorreioX.Dominio
         // Remetentes marcados pelo usuário como spam ou confiáveis (só local).
         [DataMember] public List<string> RemetentesSpam { get; set; }
         [DataMember] public List<string> RemetentesConfiaveis { get; set; }
+        [DataMember] public List<ImagemCache> CacheImagens { get; set; }
         [DataMember] public CorreioX.Servicos.RedeNeuralEstado RedeNeural { get; set; }
         [DataMember] public string DiagnosticoUltimaSincronizacao { get; set; }
         [DataMember] public int VersaoEstado { get; set; }
@@ -280,6 +307,7 @@ namespace CorreioX.Dominio
             PesosAprendidos = new Dictionary<string, Dictionary<string, int>>();
             RemetentesSpam = new List<string>();
             RemetentesConfiaveis = new List<string>();
+            CacheImagens = new List<ImagemCache>();
             DiagnosticoUltimaSincronizacao = "";
             VersaoEstado = 6;
             ContasExcluidas = new List<ExclusaoRegistro>();
@@ -300,6 +328,12 @@ namespace CorreioX.Dominio
             if (PesosAprendidos == null) PesosAprendidos = new Dictionary<string, Dictionary<string, int>>();
             if (RemetentesSpam == null) RemetentesSpam = new List<string>();
             if (RemetentesConfiaveis == null) RemetentesConfiaveis = new List<string>();
+            if (CacheImagens == null) CacheImagens = new List<ImagemCache>();
+            if (Ajustes.RemetentesImagensPermitidas == null) Ajustes.RemetentesImagensPermitidas = new List<string>();
+            if (Ajustes.RemetentesImagensNegadas == null) Ajustes.RemetentesImagensNegadas = new List<string>();
+            // Legado: interruptor global antigo não vira permissão ampla;
+            // imagens voltam desligadas até perguntar por mensagem.
+            Ajustes.ImagensRemotas = false;
             if (ContasExcluidas == null) ContasExcluidas = new List<ExclusaoRegistro>();
             if (MensagensExcluidas == null) MensagensExcluidas = new List<ExclusaoRegistro>();
             if (RascunhosExcluidos == null) RascunhosExcluidos = new List<ExclusaoRegistro>();
@@ -325,6 +359,7 @@ namespace CorreioX.Dominio
                     if (a.ConteudoBase64 == null) a.ConteudoBase64 = "";
                     if (a.ParteServidor == null) a.ParteServidor = "";
                     if (a.Codificacao == null) a.Codificacao = "";
+                    if (a.IdConteudo == null) a.IdConteudo = "";
                 }
             }
             foreach (Rascunho r in Rascunhos)
@@ -338,7 +373,8 @@ namespace CorreioX.Dominio
                 }
             }
             if (DiagnosticoUltimaSincronizacao == null) DiagnosticoUltimaSincronizacao = "";
-            if (Ajustes.TetoPorPasta < 10 || Ajustes.TetoPorPasta > 200) Ajustes.TetoPorPasta = 50;
+            if (Ajustes.TetoPorPasta < 10 || Ajustes.TetoPorPasta > 100000) Ajustes.TetoPorPasta = 50;
+            if (Ajustes.TetoPastasSecundarias < 10 || Ajustes.TetoPastasSecundarias > 100000) Ajustes.TetoPastasSecundarias = 20;
             if (Ajustes.IntervaloSegundoPlanoMinutos < 15) Ajustes.IntervaloSegundoPlanoMinutos = 30;
         }
     }

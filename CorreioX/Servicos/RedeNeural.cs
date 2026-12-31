@@ -7,15 +7,17 @@
 // persistidos no estado cifrado.
 // Invariantes: treino inicial é sintético e equilibrado no aparelho; prior
 // de palavras-chave é pequeno e transparente.
-// Limites: entrada com hashing tem colisão possível e métrica sintética não
-// prova acerto em caixa real; correção do usuário manda.
+// Limites: entrada com hashing tem colisão possível e o teste interno é
+// otimista/limitado (sintético, gerado no aparelho): não prova acerto em
+// caixa real e categoria/spam são só sugestão local, nunca proteção
+// contra golpe; correção do usuário manda.
 // Falhas: estado de rede inválido é reinicializado/retreinado; classificar
 // nunca bloqueia baixar, gravar ou mostrar.
 //
 // Rede neural local de verdade: perceptron multicamada esparso.
 // Entrada: 384 características (tokens/bigramas com hashing + sinais
 // estruturais). Oculta: 48 neurônios tanh. Saída: 8 categorias (softmax)
-// + 1 probabilidade de spam/perigosidade (sigmoide). Treino inicial com
+// + 1 probabilidade de spam (sigmoide), apenas sugestão local. Treino inicial com
 // dados sintéticos equilibrados gerados no aparelho; correções do usuário
 // treinam online. Pesos ficam no estado cifrado local. Nada sai do Lumia.
 using System;

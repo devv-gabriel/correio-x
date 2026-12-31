@@ -65,8 +65,17 @@ namespace CorreioX.Servicos
             RegistroContasEstado registro = new RegistroContasEstado();
             if (estado == null) return registro;
             estado.GarantirListas();
-            // Clona via Estado para não compartilhar objetos com a tela.
-            Estado copia = FusaoEstado.Clonar(estado);
+            // Só contas e lápides (acerto da 0.2.8, mantido): clonar
+            // mensagens e rede neural aqui custava memória à toa no
+            // Lumia de 1 GB a cada salvamento. O clone via Estado
+            // continua, mas de um Estado só com contas/lápides.
+            Estado copia = FusaoEstado.Clonar(new Estado
+            {
+                Contas = estado.Contas,
+                ContasExcluidas = estado.ContasExcluidas,
+                Revisao = estado.Revisao,
+                AtualizadoUtc = estado.AtualizadoUtc
+            });
             registro.Contas = copia.Contas;
             registro.ContasExcluidas = copia.ContasExcluidas;
             registro.Revisao = copia.Revisao;
@@ -123,12 +132,65 @@ namespace CorreioX.Servicos
         {
             if (estado == null || registro == null) return;
             registro.GarantirListas();
+            // Um clone só (0.2.9): antes Clonar rodava duas vezes, uma
+            // para contas e outra para lápides, no caminho de toda fusão.
+            RegistroContasEstado copia = Clonar(registro);
             Estado fonte = new Estado();
-            fonte.Contas = Clonar(registro).Contas;
-            fonte.ContasExcluidas = Clonar(registro).ContasExcluidas;
+            fonte.Contas = copia.Contas;
+            fonte.ContasExcluidas = copia.ContasExcluidas;
             fonte.Revisao = registro.Revisao;
             fonte.AtualizadoUtc = registro.AtualizadoUtc;
             FusaoEstado.MesclarEm(estado, fonte);
+        }
+
+        /// <summary>
+        /// Assinatura só do conteúdo que importa (contas e lápides, com
+        /// revisão/atualização de cada entidade), ignorando revisão e
+        /// relógio do registro como um todo. A Persistência usa isto
+        /// para não regravar o registro a cada lote quando nenhuma
+        /// conta/lápide mudou (0.2.9): lote de mensagens não toca conta.
+        /// Não é prova criptográfica; é detecção barata de mudança.
+        /// </summary>
+        public static string AssinaturaConteudo(RegistroContasEstado registro)
+        {
+            if (registro == null) return "";
+            registro.GarantirListas();
+            System.Text.StringBuilder texto = new System.Text.StringBuilder();
+            foreach (Conta conta in registro.Contas
+                         .OrderBy(c => c.Id, StringComparer.Ordinal))
+            {
+                texto.Append(conta.Id).Append('|')
+                    .Append(conta.Email).Append('|')
+                    .Append(conta.Usuario).Append('|')
+                    .Append(conta.ServidorRecebimento).Append('|')
+                    .Append(conta.PortaRecebimento).Append('|')
+                    .Append(conta.ProtocoloRecebimento).Append('|')
+                    .Append(conta.ServidorEnvio).Append('|')
+                    .Append(conta.PortaEnvio).Append('|')
+                    .Append(conta.Nome).Append('|')
+                    .Append(conta.Provedor).Append('|')
+                    .Append(conta.TlsImplicitoRecebimento).Append('|')
+                    .Append(conta.TlsImplicitoEnvio).Append('|')
+                    .Append(conta.ChaveCanonica).Append('|')
+                    .Append(conta.Revisao).Append('|')
+                    .Append(conta.AtualizadoUtc.Ticks).Append('|')
+                    .Append(conta.UltimaSincronizacaoUtc.Ticks).Append('|')
+                    .Append(conta.UltimoErro).Append(';');
+            }
+            foreach (ExclusaoRegistro lapide in registro.ContasExcluidas
+                         .OrderBy(l => l.Id, StringComparer.Ordinal))
+            {
+                texto.Append("x|").Append(lapide.Id).Append('|')
+                    .Append(lapide.Revisao).Append(';');
+            }
+            ulong hash = 14695981039346656037UL;
+            string conteudo = texto.ToString();
+            foreach (char c in conteudo)
+            {
+                hash ^= c;
+                hash *= 1099511628211UL;
+            }
+            return conteudo.Length + ":" + hash.ToString("x16");
         }
 
         // Conferência de cobertura: o registro relido precisa conter toda conta
@@ -140,9 +202,11 @@ namespace CorreioX.Servicos
             if (registro == null)
                 return estado.Contas.Count == 0 &&
                        estado.ContasExcluidas.Count == 0;
-            RegistroContasEstado fundido = Mesclar(registro, Extrair(estado));
-            return fundido.Contas.Count == registro.Contas.Count &&
-                   estado.Contas.All(c => registro.Contas.Any(r =>
+            // Conferência direta (0.2.9), sem fundir/clonar tudo de novo:
+            // toda conta do estado tem a mesma caixa no registro e toda
+            // lápide está coberta com revisão maior ou igual.
+            registro.GarantirListas();
+            return estado.Contas.All(c => registro.Contas.Any(r =>
                        IdentidadeConta.MesmaCaixa(r, c))) &&
                    estado.ContasExcluidas.All(l =>
                        registro.ContasExcluidas.Any(r =>

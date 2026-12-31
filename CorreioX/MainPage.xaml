@@ -60,6 +60,9 @@
             <ProgressBar x:Name="BarraProgressoSincronizacao" Minimum="0" Maximum="1"
                          Value="0" Margin="0,4,0,0"
                          Foreground="{StaticResource DestaqueBrush}" />
+            <Button x:Name="BotaoPausarSincronizacao" Content="Pausar sincronizacao"
+                    Style="{StaticResource BotaoMetro}" Click="AoPausarSincronizacao"
+                    Visibility="Collapsed" />
         </StackPanel>
 
         <!-- Conteúdo -->
@@ -95,7 +98,7 @@
                     </ListView>
                     <Button Content="Adicionar conta" Style="{StaticResource BotaoDestaque}"
                             Click="AoAdicionarConta" Margin="0,20,8,8" HorizontalAlignment="Stretch" />
-                    <TextBlock Text="Categorias e spam existem so neste aparelho. O CorreioX nao mexe na organizacao do provedor."
+                    <TextBlock Text="Categorias e spam sao apenas sugestao local neste aparelho, nao protecao contra golpe. O CorreioX nao mexe na organizacao do provedor."
                                Style="{StaticResource TextoSecundario}" Margin="0,8,0,0" />
                 </StackPanel>
             </ScrollViewer>
@@ -176,6 +179,10 @@
                     <TextBlock Text="Categoria local" Style="{StaticResource TituloSecao}" />
                     <ComboBox x:Name="ComboCategoria" HorizontalAlignment="Stretch"
                               SelectionChanged="AoMudarCategoria" />
+                    <StackPanel x:Name="PainelImagens" Visibility="Collapsed" Margin="0,12,0,0">
+                        <TextBlock x:Name="TextoImagens" Style="{StaticResource TextoSecundario}" />
+                        <Button Content="Permitir imagens nesta mensagem?" Style="{StaticResource BotaoDestaque}" Click="AoPerguntarImagens" />
+                    </StackPanel>
                     <TextBlock x:Name="LeituraCorpo" Style="{StaticResource TextoComum}" Margin="0,16,0,0"
                                IsTextSelectionEnabled="True" />
                     <WebView x:Name="NavegadorHtml" Height="420" Margin="0,12,0,0" Visibility="Collapsed" />
@@ -310,13 +317,20 @@
                               SelectionChanged="AoMudarIntervaloSegundoPlano" />
                     <TextBlock x:Name="TextoSegundoPlano" Style="{StaticResource TextoSecundario}"
                                Margin="0,8,0,0" />
-                    <ToggleSwitch x:Name="InterruptorImagens" Header="Imagens remotas no HTML"
-                                  OffContent="Desligadas (recomendado)" OnContent="Ligadas"
-                                  Toggled="AoAlternarImagens" />
+                    <TextBlock Text="Imagens remotas: desligadas por padrao. Ao abrir HTML com imagens, o CorreioX pergunta: nesta mensagem, sempre deste remetente ou nunca. A preferencia pode ser revogada abaixo."
+                               Style="{StaticResource TextoSecundario}" Margin="0,14,0,0" />
+                    <TextBlock x:Name="TextoRemetentesImagens" Style="{StaticResource TextoSecundario}" />
+                    <Button Content="Revogar permissoes de imagens" Style="{StaticResource BotaoMetro}" Click="AoRevogarImagens" />
                     <ToggleSwitch x:Name="InterruptorNotificacoes" Header="Notificacoes ao sincronizar"
                                   OffContent="Desligadas" OnContent="Ligadas" Toggled="AoAlternarNotificacoes" />
-                    <TextBox x:Name="CampoTeto" Header="Escopo: mensagens recentes completas por pasta (10 a 200; secundarias ate 20)"
+                    <ToggleSwitch x:Name="InterruptorMaximoProvedor" Header="Maximo do provedor no aparelho"
+                                  OffContent="Escopo numerico abaixo" OnContent="Todas as mensagens expostas, em lotes retomaveis" />
+                    <TextBlock Text="No maximo, baixa mais recentes primeiro, com progresso e pausa. Pode ocupar muito espaco e tempo; se faltar armazenamento, para explicito sem apagar conta nem mensagens e retoma depois. Segundo plano continua leve e retoma."
+                               Style="{StaticResource TextoSecundario}" />
+                    <TextBox x:Name="CampoTeto" Header="Caixa de entrada: mensagens recentes completas (10 a 100000)"
                              Style="{StaticResource CampoTexto}" InputScope="Number" Margin="0,14,0,10" />
+                    <TextBox x:Name="CampoTetoSecundarias" Header="Pastas secundarias: mensagens recentes completas (10 a 100000)"
+                             Style="{StaticResource CampoTexto}" InputScope="Number" Margin="0,0,0,10" />
                     <Button Content="Salvar ajustes" Style="{StaticResource BotaoDestaque}" Click="AoSalvarAjustes" />
                     <TextBlock x:Name="TextoEstadoAjustes" Style="{StaticResource TextoSecundario}" Margin="0,8,0,0" />
 
@@ -343,7 +357,7 @@
                                Text="O pacote e instalado por sideload com certificado local de teste, nao com assinatura de loja: confira o SHA-256 do ZIP antes de compilar. O Windows 10 Mobile esta fora de suporte e nao houve auditoria externa, entao isto nao e promessa de seguranca absoluta. Para testar, prefira conta secundaria ou senha de aplicativo revogavel e PIN forte no aparelho." />
                     <TextBlock Text="Sobre" Style="{StaticResource TituloSecao}" />
                     <TextBlock Style="{StaticResource TextoComum}"
-                               Text="CorreioX 0.2.7 para Windows 10 Mobile, de Gabriel Santos. Licenca GNU GPL v3. IMAP/POP3/SMTP somente com TLS e senha/senha de aplicativo; rede neural local classifica categorias e spam so no espelho local; senhas so no cofre do Windows." />
+                               Text="CorreioX 0.3.0 para Windows 10 Mobile, de Gabriel Santos. Licenca GNU GPL v3. IMAP/POP3/SMTP somente com TLS e senha/senha de aplicativo; rede neural local sugere categorias e spam so no espelho local (sugestao, nao protecao contra golpe); senhas so no cofre do Windows." />
                     <TextBlock x:Name="TextoSobreEstado" Style="{StaticResource TextoSecundario}" Margin="0,8,0,0" />
                     <TextBlock Style="{StaticResource TextoSecundario}" Margin="0,8,0,0"
                                Text="Em segundo plano ele baixa mensagens completas recentes da caixa de entrada em lotes, grava no espelho criptografado, rele e so entao publica, com internet, no intervalo permitido pelo Windows (minimo de 15 minutos). Nao e push instantaneo. Toast e Live Tile avisam apos sincronizar." />

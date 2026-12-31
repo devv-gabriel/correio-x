@@ -7,6 +7,12 @@
 // em segundo plano; tarefa de fundo delegada à Sincronização.
 // Invariantes: suspender/trocar de app nunca apaga conta nem lote
 // confirmado; voltar republica a partir do espelho relido.
+// Coalescência (0.2.9): EnteredBackground+Suspending do mesmo episódio
+// geram um único salvamento; Suspending sozinho salva e espera com
+// prazo; estado sujo após o início gera no máximo um salvamento
+// seguinte; salvamento antigo concluído nunca bloqueia estado novo.
+// (A 0.2.8 guardava a Task pendente sem limpar e perdia o Suspending
+// sem EnteredBackground; aqui quem decide é CoalescedorSalvamento.)
 // Limites: não decide regra de correio: quem sabe salvar/sincronizar é
 // MainPage/Sincronização/Persistência.
 // Falhas: exceção no checkpoint é engolida para não travar a suspensão; o
@@ -36,6 +42,24 @@ namespace CorreioX
         /// <summary>A página principal recarrega o espelho ao voltar do segundo plano.</summary>
         public static Func<Task> RecarregarEstadoPedido;
         public static Func<string, Task> RegistrarEventoPedido;
+
+        // Coalescedor do checkpoint de ciclo de vida. A função de salvar
+        // é o delegado da MainPage no momento do salvamento (ela captura
+        // o rascunho da tela antes de gravar).
+        private static readonly CorreioX.Servicos.CoalescedorSalvamento
+            Coalescedor = new CorreioX.Servicos.CoalescedorSalvamento(
+                async () =>
+                {
+                    if (SalvarEstadoPedido != null)
+                        await SalvarEstadoPedido();
+                });
+
+        /// <summary>Estado mudou (retomada/recarga/edição): o próximo
+        /// checkpoint precisa salvar de novo, mesmo já tendo salvo.</summary>
+        public static void MarcarEstadoSujo()
+        {
+            Coalescedor.MarcarSujo();
+        }
 
         public App()
         {
@@ -84,8 +108,9 @@ namespace CorreioX
             {
                 if (RegistrarEventoPedido != null)
                     await RegistrarEventoPedido("segundo-plano-app");
-                if (SalvarEstadoPedido != null)
-                    await SalvarEstadoPedido();
+                // Checkpoint coalescido: se Suspending vier logo depois,
+                // compartilha este salvamento em vez de salvar de novo.
+                await Coalescedor.PedirCheckpointAsync();
             }
             catch (Exception) { }
             adiamento.Complete();
@@ -98,6 +123,9 @@ namespace CorreioX
             // espelho, sem cancelar nem duplicar sincronização.
             try
             {
+                // Voltou ao primeiro plano: o estado pode mudar a partir
+                // daqui; próximo checkpoint salva de novo.
+                MarcarEstadoSujo();
                 if (RegistrarEventoPedido != null)
                     await RegistrarEventoPedido("retomada");
                 if (RecarregarEstadoPedido != null)
@@ -110,6 +138,7 @@ namespace CorreioX
         {
             try
             {
+                MarcarEstadoSujo();
                 if (RecarregarEstadoPedido != null)
                     await RecarregarEstadoPedido();
             }
@@ -151,8 +180,14 @@ namespace CorreioX
             {
                 if (RegistrarEventoPedido != null)
                     await RegistrarEventoPedido("suspensao");
-                if (SalvarEstadoPedido != null)
-                    await SalvarEstadoPedido();
+                // Suspending inicia o salvamento se necessário (sem
+                // EnteredBackground antes) e compartilha o checkpoint
+                // já em andamento/concluído do mesmo episódio, esperando
+                // com prazo curto para não travar a suspensão. Se o
+                // prazo estourar, o salvamento continua se o processo
+                // viver; journal e checkpoints protegem se ele morrer.
+                Task checkpoint = Coalescedor.PedirCheckpointAsync();
+                await Task.WhenAny(checkpoint, Task.Delay(4000));
             }
             catch (Exception)
             {

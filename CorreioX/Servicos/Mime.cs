@@ -373,6 +373,8 @@ namespace CorreioX.Servicos
                 Anexo anexo = new Anexo();
                 anexo.Nome = string.IsNullOrEmpty(nomeArquivo) ? "anexo" : nomeArquivo;
                 anexo.TipoMime = tipo;
+                anexo.IdConteudo = Obter(cabecalhos, "Content-ID")
+                    .Trim().Trim('<', '>');
                 anexo.Tamanho = bytes.Length;
                 // Teto de 5 MB por anexo guardado aqui (Lumia com 1 GB): acima dele
                 // ficam só os metadados; o conteúdo continua no servidor e pode
@@ -591,7 +593,7 @@ namespace CorreioX.Servicos
         {
             if (string.IsNullOrEmpty(html)) return "";
             string resultado = html;
-            foreach (string tag in new[] { "script", "iframe", "object", "form", "noscript" })
+            foreach (string tag in new[] { "script", "iframe", "object", "form", "noscript", "style", "svg", "math", "template" })
                 resultado = RemoverBloco(resultado, tag);
             resultado = RemoverTagSolta(resultado, "embed");
             resultado = RemoverTagSolta(resultado, "link");
@@ -640,16 +642,43 @@ namespace CorreioX.Servicos
             // Remove atributos perigosos de forma conservadora.
             string[] perigosos = { "onclick", "ondblclick", "onload", "onerror", "onmouseover",
                 "onfocus", "onblur", "onsubmit", "onkeydown", "onkeyup", "onkeypress",
-                "onchange", "oninput", "formaction", "xlink:href" };
+                "onchange", "oninput", "formaction", "xlink:href", "srcset",
+                "background", "poster", "data", "action", "ping" };
             string resultado = tag;
             foreach (string atributo in perigosos)
                 resultado = RemoverAtributo(resultado, atributo);
             resultado = RemoverValorAtributoPerigoso(resultado, "href");
             resultado = RemoverValorAtributoPerigoso(resultado, "src");
-            if (!imagensRemotas && resultado.ToLowerInvariant().StartsWith("<img"))
+            string minuscula = resultado.ToLowerInvariant();
+            // Link só http/https/mailto; clique é interceptado pela tela.
+            string href = ValorAtributo(resultado, "href");
+            if (href.Length > 0 && !href.StartsWith("https://", StringComparison.OrdinalIgnoreCase) &&
+                !href.StartsWith("http://", StringComparison.OrdinalIgnoreCase) &&
+                !href.StartsWith("mailto:", StringComparison.OrdinalIgnoreCase) &&
+                !href.StartsWith("#"))
+                resultado = RemoverAtributo(resultado, "href");
+            // Estilo com url()/expression/javascript sai inteiro.
+            string estilo = ValorAtributo(resultado, "style").ToLowerInvariant();
+            if (estilo.Contains("url(") || estilo.Contains("expression") ||
+                estilo.Contains("javascript:"))
+                resultado = RemoverAtributo(resultado, "style");
+            if (minuscula.StartsWith("<img"))
             {
+                string src = ValorAtributo(resultado, "src");
+                bool embutida = src.StartsWith("data:image/", StringComparison.OrdinalIgnoreCase);
+                if (!embutida && !imagensRemotas)
+                    resultado = RemoverAtributo(resultado, "src");
+                else if (!embutida && !ImagensEmail.UrlRemotaAceitavel(src))
+                    resultado = RemoverAtributo(resultado, "src");
+            }
+            else if (minuscula.StartsWith("<input") ||
+                     minuscula.StartsWith("<button") ||
+                     minuscula.StartsWith("<select") ||
+                     minuscula.StartsWith("<textarea"))
+            {
+                // Formulário já foi removido; controle solto vira inerte.
                 resultado = RemoverAtributo(resultado, "src");
-                resultado = RemoverAtributo(resultado, "srcset");
+                resultado = RemoverAtributo(resultado, "href");
             }
             return resultado;
         }
@@ -659,7 +688,20 @@ namespace CorreioX.Servicos
             string resultado = tag;
             while (true)
             {
-                int pos = resultado.IndexOf(atributo, StringComparison.OrdinalIgnoreCase);
+                int pos = -1;
+                int busca = 0;
+                while (busca < resultado.Length)
+                {
+                    int achado = resultado.IndexOf(atributo, busca,
+                        StringComparison.OrdinalIgnoreCase);
+                    if (achado < 0) break;
+                    // Fronteira de atributo: "data" dentro de
+                    // src="data:image..." não é atributo data=.
+                    if (achado > 0 && (resultado[achado - 1] == ' ' ||
+                        resultado[achado - 1] == '\t'))
+                    { pos = achado; break; }
+                    busca = achado + atributo.Length;
+                }
                 if (pos < 0) return resultado;
                 int fim = pos + atributo.Length;
                 while (fim < resultado.Length && (resultado[fim] == ' ' || resultado[fim] == '\t')) fim++;
@@ -692,6 +734,62 @@ namespace CorreioX.Servicos
             if (resto.Contains("javascript:") || resto.Contains("vbscript:") || resto.Contains("data:text/html"))
                 return RemoverAtributo(tag, atributo);
             return tag;
+        }
+
+        public static string ValorAtributo(string tag, string atributo)
+        {
+            if (string.IsNullOrEmpty(tag)) return "";
+            int pos = tag.IndexOf(atributo + "=", StringComparison.OrdinalIgnoreCase);
+            if (pos < 0) return "";
+            int inicio = pos + atributo.Length + 1;
+            while (inicio < tag.Length && tag[inicio] == ' ') inicio++;
+            if (inicio >= tag.Length) return "";
+            if (tag[inicio] == '"' || tag[inicio] == '\'')
+            {
+                char aspas = tag[inicio++];
+                int fim = tag.IndexOf(aspas, inicio);
+                return fim < 0 ? "" : tag.Substring(inicio, fim - inicio)
+                    .Replace("&amp;", "&");
+            }
+            int fimSemAspas = inicio;
+            while (fimSemAspas < tag.Length && tag[fimSemAspas] != ' ' &&
+                   tag[fimSemAspas] != '>') fimSemAspas++;
+            return tag.Substring(inicio, fimSemAspas - inicio)
+                .Replace("&amp;", "&");
+        }
+
+        /// <summary>
+        /// HTML final da leitura (0.3.0): sanitiza, resolve cid: com os
+        /// anexos embutidos e troca imagem remota permitida pelo cache
+        /// cifrado (data:). Remota sem permissão/cache perde o src:
+        /// WebView nunca busca rede sozinho nem manda cookie.
+        /// </summary>
+        public static string PrepararHtmlSeguro(string html,
+            List<Anexo> anexos, Dictionary<string, string> cacheDataUri)
+        {
+            if (string.IsNullOrEmpty(html)) return "";
+            string resultado = html;
+            if (anexos != null)
+                foreach (Anexo anexo in anexos)
+                {
+                    if (string.IsNullOrEmpty(anexo.IdConteudo) ||
+                        string.IsNullOrEmpty(anexo.ConteudoBase64) ||
+                        !(anexo.TipoMime ?? "").StartsWith("image/"))
+                        continue;
+                    string data = "data:" + anexo.TipoMime + ";base64," +
+                        anexo.ConteudoBase64;
+                    resultado = resultado.Replace("cid:" + anexo.IdConteudo, data);
+                    resultado = resultado.Replace("CID:" + anexo.IdConteudo, data);
+                }
+            if (cacheDataUri != null)
+                foreach (KeyValuePair<string, string> par in cacheDataUri)
+                {
+                    resultado = resultado.Replace(par.Key, par.Value);
+                    resultado = resultado.Replace(
+                        par.Key.Replace("&", "&amp;"), par.Value);
+                }
+            // Depois das trocas, qualquer remota restante sai na sanitização.
+            return SanitizarHtml(resultado, false);
         }
 
         public static string EscaparHtml(string texto)

@@ -15,6 +15,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.Storage;
@@ -24,6 +25,9 @@ using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
 using Windows.UI.Xaml.Data;
 using Windows.UI.Popups;
+using Windows.System;
+using Windows.Web.Http;
+using Windows.Web.Http.Filters;
 using CorreioX.Dominio;
 using CorreioX.Servicos;
 
@@ -74,11 +78,22 @@ namespace CorreioX
         private bool _preenchendoConta;
         private bool _atualizandoCategoria;
         private DispatcherTimer _temporizadorRascunho;
+        private CancellationTokenSource _pausaSincronizacao;
 
         public MainPage()
         {
             InitializeComponent();
             NavegadorHtml.Settings.IsJavaScriptEnabled = false;
+            NavegadorHtml.NavigationStarting += async (s2, e2) =>
+            {
+                // Link de e-mail nunca navega dentro do app: abre fora,
+                // só http/https/mailto, após o toque da pessoa.
+                if (e2.Uri == null) return;
+                e2.Cancel = true;
+                string esquema = e2.Uri.Scheme;
+                if (esquema == "https" || esquema == "http" || esquema == "mailto")
+                    await Launcher.LaunchUriAsync(e2.Uri);
+            };
             ComboCategoria.ItemsSource = Classificador.Categorias
                 .Select(c => NomeCategoria(c)).ToList();
             ComboProvedor.ItemsSource = new List<string> { "Gmail", "Outlook", "Yahoo", "iCloud", "Manual" };
@@ -507,6 +522,8 @@ namespace CorreioX
             AnelProgresso.IsActive = true;
             AnelProgresso.Visibility = Visibility.Visible;
             BotaoSincronizar.IsEnabled = false;
+            _pausaSincronizacao = new CancellationTokenSource();
+            BotaoPausarSincronizacao.Visibility = Visibility.Visible;
             TextoEstadoInicio.Text =
                 "Baixando mensagens completas, gravando no espelho " +
                 "criptografado e relendo antes de mostrar...";
@@ -526,9 +543,12 @@ namespace CorreioX
                 "Sincronizando mensagens do CorreioX");
             try
             {
+                CancellationTokenSource combinado =
+                    CancellationTokenSource.CreateLinkedTokenSource(
+                        ExecucaoEstendida.Token, _pausaSincronizacao.Token);
                 importacao = await Sincronizacao.SincronizarTodasAsync(
                     _estado, _persistencia, false,
-                    ExecucaoEstendida.Token, prog =>
+                    combinado.Token, prog =>
                     {
                         // Números reais, sem travar a tela: só atualiza o texto.
                         string texto = prog.Texto();
@@ -571,7 +591,10 @@ namespace CorreioX
             finally
             {
                 syncCancelada =
-                    ExecucaoEstendida.Token.IsCancellationRequested;
+                    ExecucaoEstendida.Token.IsCancellationRequested ||
+                    (_pausaSincronizacao != null &&
+                     _pausaSincronizacao.IsCancellationRequested);
+                BotaoPausarSincronizacao.Visibility = Visibility.Collapsed;
                 ExecucaoEstendida.Encerrar();
                 _sincronizando = false;
                 AnelProgresso.IsActive = false;
@@ -654,6 +677,13 @@ namespace CorreioX
                         " as " + DateTime.Now.ToString("HH:mm") + ".\n" +
                         importacao.Diagnostico;
             }
+        }
+
+        private void AoPausarSincronizacao(object remetente, RoutedEventArgs argumentos)
+        {
+            if (_pausaSincronizacao != null) _pausaSincronizacao.Cancel();
+            TextoProgressoSincronizacao.Text =
+                "Pausando no proximo lote confirmado; o ja gravado fica e o restante retoma depois.";
         }
 
         // ---------------- leitura ----------------
@@ -768,7 +798,7 @@ namespace CorreioX
             LeituraDetalhes.Text = "Para: " + m.Destinatarios + " - " +
                 m.DataUtc.ToLocalTime().ToString("dd/MM/yyyy HH:mm");
             LeituraCategoria.Text = "Categoria local: " + NomeCategoria(m.Categoria) +
-                " (rede neural, confianca " + (m.ConfiancaCategoria * 100).ToString("0") + "%; " +
+                " (sugestao da rede neural local, confianca interna " + (m.ConfiancaCategoria * 100).ToString("0") + "%; nao e protecao contra golpe; " +
                 m.MotivosCategoria + ")" +
                 (m.SpamLocal ? " - SPAM LOCAL (" + m.MotivosSpam + ")" : "");
             BotaoFavoritar.Content = m.Favorita ? "Desfavoritar" : "Favoritar";
@@ -777,6 +807,12 @@ namespace CorreioX
             BotaoVerHtml.Visibility = string.IsNullOrEmpty(m.CorpoHtml)
                 ? Visibility.Collapsed : Visibility.Visible;
             NavegadorHtml.Visibility = Visibility.Collapsed;
+            List<string> remotas = ImagensEmail.ExtrairRemotas(m.CorpoHtml);
+            PainelImagens.Visibility = remotas.Count > 0 &&
+                ImagensEmail.Decidir(_estado.Ajustes, m.RemetenteEmail) ==
+                    PermissaoImagens.Perguntar
+                ? Visibility.Visible : Visibility.Collapsed;
+            TextoImagens.Text = remotas.Count + " imagem(ns) remota(s) desligada(s).";
             LeituraCorpo.Visibility = Visibility.Visible;
             LeituraCorpo.Text = m.CorpoBaixado
                 ? (string.IsNullOrEmpty(m.CorpoTexto) ? "(mensagem sem texto)" : m.CorpoTexto)
@@ -806,25 +842,120 @@ namespace CorreioX
                 ". O CorreioX aprendeu com a correcao, so neste aparelho.";
         }
 
-        private void AoVerHtml(object remetente, RoutedEventArgs argumentos)
+        private async void AoPerguntarImagens(object remetente, RoutedEventArgs argumentos)
+        {
+            if (_mensagemAberta == null) return;
+            MessageDialog dialogo = new MessageDialog(
+                "Permitir imagens nesta mensagem? Imagem remota pode revelar que voce abriu o e-mail.",
+                "Imagens remotas");
+            dialogo.Commands.Add(new UICommand("Nesta mensagem"));
+            dialogo.Commands.Add(new UICommand("Sempre deste remetente"));
+            dialogo.Commands.Add(new UICommand("Nunca deste remetente"));
+            dialogo.Commands.Add(new UICommand("Cancelar"));
+            dialogo.CancelCommandIndex = 3;
+            IUICommand escolha = await dialogo.ShowAsync();
+            if (escolha == null || escolha.Label == "Cancelar") return;
+            if (escolha.Label == "Nunca deste remetente")
+            {
+                ImagensEmail.Registrar(_estado.Ajustes,
+                    _mensagemAberta.RemetenteEmail, false);
+                _estado.Ajustes.Revisao = _estado.Revisao + 1;
+                await SalvarAsync();
+                PainelImagens.Visibility = Visibility.Collapsed;
+                await MostrarHtmlAsync(false);
+                return;
+            }
+            if (escolha.Label == "Sempre deste remetente")
+            {
+                ImagensEmail.Registrar(_estado.Ajustes,
+                    _mensagemAberta.RemetenteEmail, true);
+                _estado.Ajustes.Revisao = _estado.Revisao + 1;
+                await SalvarAsync();
+            }
+            PainelImagens.Visibility = Visibility.Collapsed;
+            await MostrarHtmlAsync(true);
+        }
+
+        private async void AoVerHtml(object remetente, RoutedEventArgs argumentos)
         {
             if (_mensagemAberta == null || string.IsNullOrEmpty(_mensagemAberta.CorpoHtml)) return;
-            bool imagens = _estado.Ajustes.ImagensRemotas;
-            string limpo = Mime.SanitizarHtml(_mensagemAberta.CorpoHtml, imagens);
-            string csp = "default-src 'none'; style-src 'unsafe-inline'; img-src data:" +
-                (imagens ? " https: http:" : "") + "; font-src data:";
+            PermissaoImagens permissao = ImagensEmail.Decidir(
+                _estado.Ajustes, _mensagemAberta.RemetenteEmail);
+            bool remotas = ImagensEmail.ExtrairRemotas(
+                _mensagemAberta.CorpoHtml).Count > 0;
+            if (remotas && permissao == PermissaoImagens.Perguntar)
+            {
+                PainelImagens.Visibility = Visibility.Visible;
+                await MostrarHtmlAsync(false);
+                return;
+            }
+            await MostrarHtmlAsync(permissao == PermissaoImagens.Permitidas);
+        }
+
+        // Baixa só após permissão, sem cookies, com teto por imagem e
+        // cache dentro do espelho cifrado. WebView recebe data: e CSP
+        // sem rede; script continua desligado e navegação é interceptada.
+        private async Task MostrarHtmlAsync(bool permitirRemotas)
+        {
+            Mensagem m = _mensagemAberta;
+            if (m == null) return;
+            int baixadas = 0, falhas = 0;
+            if (permitirRemotas)
+            {
+                List<string> urls = ImagensEmail.ExtrairRemotas(m.CorpoHtml);
+                HttpBaseProtocolFilter filtro = new HttpBaseProtocolFilter();
+                filtro.CookieUsageBehavior = HttpCookieUsageBehavior.NoCookies;
+                filtro.AllowUI = false;
+                using (HttpClient cliente = new HttpClient(filtro))
+                {
+                    cliente.DefaultRequestHeaders.UserAgent.ParseAdd("CorreioX/0.3.0");
+                    foreach (string url in urls)
+                    {
+                        if (_estado.CacheImagens.Any(x => x.Url == url)) continue;
+                        try
+                        {
+                            using (HttpResponseMessage resposta =
+                                await cliente.GetAsync(new Uri(url)))
+                            {
+                                if (!resposta.IsSuccessStatusCode) { falhas++; continue; }
+                                string tipo = resposta.Content.Headers.ContentType == null
+                                    ? "" : resposta.Content.Headers.ContentType.MediaType;
+                                IBuffer buffer = await resposta.Content.ReadAsBufferAsync();
+                                if (buffer.Length > ImagensEmail.MaximoBytesImagem)
+                                { falhas++; continue; }
+                                byte[] bytes = new byte[buffer.Length];
+                                using (DataReader leitor = DataReader.FromBuffer(buffer))
+                                    leitor.ReadBytes(bytes);
+                                if (!ImagensEmail.TipoImagemAceitavel(tipo, bytes))
+                                { falhas++; continue; }
+                                ImagensEmail.GuardarCache(_estado, url, tipo, bytes);
+                                baixadas++;
+                            }
+                        }
+                        catch (Exception) { falhas++; }
+                    }
+                }
+                if (baixadas > 0) await SalvarAsync();
+            }
+            string limpo = Mime.PrepararHtmlSeguro(m.CorpoHtml, m.Anexos,
+                ImagensEmail.MapaDataUri(_estado));
+            string csp = "default-src 'none'; style-src 'unsafe-inline'; " +
+                "img-src data:; font-src data:";
             string documento = "<!DOCTYPE html><html><head><meta charset=\"utf-8\">" +
                 "<meta http-equiv=\"Content-Security-Policy\" content=\"" + csp + "\">" +
                 "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">" +
                 "<style>body{background:#111;color:#fff;font-family:Segoe UI,sans-serif;" +
                 "font-size:16px;line-height:1.45;margin:12px;word-wrap:break-word}" +
-                "a{color:#2d89ef}img{max-width:100%}</style></head><body>" +
+                "a{color:#2d89ef}img{max-width:100%;height:auto}table{max-width:100%}</style></head><body>" +
                 limpo + "</body></html>";
             NavegadorHtml.NavigateToString(documento);
             NavegadorHtml.Visibility = Visibility.Visible;
             LeituraCorpo.Visibility = Visibility.Collapsed;
-            TextoAcaoLeitura.Text = "HTML sanitizado, JavaScript desligado e " +
-                (imagens ? "imagens remotas ligadas por voce." : "imagens remotas desligadas.");
+            TextoAcaoLeitura.Text = "HTML sanitizado, JavaScript desligado, " +
+                (permitirRemotas
+                    ? "imagens permitidas (" + baixadas + " baixada(s), " +
+                      falhas + " falha(s)/recusada(s))."
+                    : "imagens remotas desligadas; embutidas cid: aparecem sem rede.");
         }
 
         private async void AoFavoritar(object remetente, RoutedEventArgs argumentos)
@@ -1754,9 +1885,14 @@ namespace CorreioX
                 string.IsNullOrEmpty(_estado.DiagnosticoUltimaSincronizacao)
                     ? "Ainda nao sincronizou nesta versao."
                     : _estado.DiagnosticoUltimaSincronizacao;
-            InterruptorImagens.IsOn = _estado.Ajustes.ImagensRemotas;
             InterruptorNotificacoes.IsOn = _estado.Ajustes.Notificacoes;
+            InterruptorMaximoProvedor.IsOn = _estado.Ajustes.EscopoMaximoProvedor;
             CampoTeto.Text = _estado.Ajustes.TetoPorPasta.ToString();
+            CampoTetoSecundarias.Text = _estado.Ajustes.TetoPastasSecundarias.ToString();
+            TextoRemetentesImagens.Text = "Permitidos: " +
+                string.Join(", ", _estado.Ajustes.RemetentesImagensPermitidas.ToArray()) +
+                " | Nunca: " +
+                string.Join(", ", _estado.Ajustes.RemetentesImagensNegadas.ToArray());
             ListaContasAjustes.ItemsSource = _estado.Contas.ToList();
             TextoSobreEstado.Text = "Espelho local: " + _estado.Mensagens.Count + " mensagem(ns), " +
                 _estado.Rascunhos.Count + " rascunho(s). " +
@@ -1788,12 +1924,15 @@ namespace CorreioX
             TextoSegundoPlano.Text = await Sincronizacao.RegistrarTarefaAsync(_estado);
         }
 
-        private async void AoAlternarImagens(object remetente, RoutedEventArgs argumentos)
+        private async void AoRevogarImagens(object remetente, RoutedEventArgs argumentos)
         {
-            if (!_carregado) return;
-            _estado.Ajustes.ImagensRemotas = InterruptorImagens.IsOn;
+            _estado.Ajustes.RemetentesImagensPermitidas.Clear();
+            _estado.Ajustes.RemetentesImagensNegadas.Clear();
+            _estado.CacheImagens.Clear();
             _estado.Ajustes.Revisao = _estado.Revisao + 1;
             await SalvarAsync();
+            AplicarAjustesNaTela();
+            TextoEstadoAjustes.Text = "Permissoes e cache de imagens revogados.";
         }
 
         private async void AoAlternarNotificacoes(object remetente, RoutedEventArgs argumentos)
@@ -1806,13 +1945,17 @@ namespace CorreioX
 
         private async void AoSalvarAjustes(object remetente, RoutedEventArgs argumentos)
         {
-            int teto;
-            if (!int.TryParse(CampoTeto.Text, out teto) || teto < 10 || teto > 200)
+            int teto, secundarias;
+            if (!int.TryParse(CampoTeto.Text, out teto) || teto < 10 || teto > 100000 ||
+                !int.TryParse(CampoTetoSecundarias.Text, out secundarias) ||
+                secundarias < 10 || secundarias > 100000)
             {
-                TextoEstadoAjustes.Text = "Teto invalido: use um numero entre 10 e 200.";
+                TextoEstadoAjustes.Text = "Escopo invalido: use numeros entre 10 e 100000, ou ligue o maximo do provedor.";
                 return;
             }
             _estado.Ajustes.TetoPorPasta = teto;
+            _estado.Ajustes.TetoPastasSecundarias = secundarias;
+            _estado.Ajustes.EscopoMaximoProvedor = InterruptorMaximoProvedor.IsOn;
             _estado.Ajustes.Revisao = _estado.Revisao + 1;
             await SalvarAsync();
             TextoEstadoAjustes.Text = "Ajustes salvos neste aparelho.";

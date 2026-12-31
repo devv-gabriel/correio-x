@@ -10,7 +10,10 @@
 // Limites: trava de processo mais trava de arquivo com batimento; temporário
 // único por salvamento, conferido após gravar.
 // Falhas: acesso negado/arquivo em uso tem nova tentativa curta; conflito de
-// assinatura recusa em vez de sobrescrever mudança alheia.
+// assinatura recusa em vez de sobrescrever mudança alheia. Cópia ilegível
+// indicada pela guarda de leitura vai para quarentena (renomeada), nunca
+// apagada em silêncio; journal ilegível pode ser rotacionado assim antes
+// da troca, preservando a evidência (0.2.9).
 //
 // Gravação atômica do espelho local, sem depender de API do Windows:
 // a lógica fica separada para ser testada com armazenamento simulado
@@ -77,12 +80,34 @@ namespace CorreioX.Servicos
         }
     }
 
+    /// <summary>
+    /// Opções de preservação decididas pela guarda de leitura (0.2.9).
+    /// produzirDados roda dentro da trava e pode preencher estes campos
+    /// depois de classificar as cópias existentes; o gravador só os lê
+    /// depois que produzirDados devolve os bytes, antes de qualquer
+    /// etapa destrutiva (apagar reserva, limpar temporários, trocar).
+    /// </summary>
+    public sealed class OpcoesGravacao
+    {
+        // Nomes existentes ilegíveis: renomear para quarentena
+        // (nome + ".ilegivel-...") em vez de apagar. Vale para reserva e
+        // temporários; principal ilegível já é preservado ao virar reserva.
+        public HashSet<string> PreservarIlegiveis = new HashSet<string>();
+        // Listagem de temporários falhou na guarda: não limpar nenhum
+        // temporário nesta gravação (um deles pode ser evidência).
+        public bool PreservarTemporarios;
+        // Rotacionar antes da troca (journal ilegível sem cópia válida):
+        // estes arquivos existentes são renomeados para quarentena e o
+        // novo principal nasce limpo, sem apagar a evidência.
+        public List<string> RotacionarAntes = new List<string>();
+    }
+
     public static class GravadorEstado
     {
         public const string NomePrincipal = "correiox-estado.bin";
         public const string NomeReserva = "correiox-estado.reserva";
         public const string PrefixoTemporario = "correiox-estado.tmp-";
-        private const string NomeTrava = "correiox-estado.trava";
+        public const string NomeTrava = "correiox-estado.trava";
 
         // Ajustáveis nos testes sintéticos; valores reais são curtos.
         public static int EsperaMaximaTravaMs = 30000;
@@ -175,6 +200,25 @@ namespace CorreioX.Servicos
             finally { TravaProcesso.Release(); }
         }
 
+        /// <summary>
+        /// Lê um único arquivo sob as mesmas travas do salvamento
+        /// (confirmação leve 0.2.9: reler só o principal gravado, sem
+        /// ler reserva/temporários/registro/journal). Devolve candidato
+        /// com ErroLeitura se existir e não puder ser lido, ou null se
+        /// estiver ausente; quem chama decide o fallback completo.
+        /// </summary>
+        public static async Task<CandidatoEstado> LerArquivoAsync(
+            IArmazenamentoLocal armazenamento, string nome, string nomeTrava)
+        {
+            await TravaProcesso.WaitAsync();
+            try
+            {
+                return await ComTravaArquivoAsync(armazenamento, nomeTrava,
+                    () => LerCandidatoAsync(armazenamento, nome));
+            }
+            finally { TravaProcesso.Release(); }
+        }
+
         private static async Task<CandidatoEstado> LerCandidatoAsync(
             IArmazenamentoLocal armazenamento, string nome)
         {
@@ -255,10 +299,19 @@ namespace CorreioX.Servicos
                 NomePrincipal, NomeReserva, PrefixoTemporario, NomeTrava);
         }
 
-        public static async Task<string> SalvarAsync(IArmazenamentoLocal armazenamento,
+        public static Task<string> SalvarAsync(IArmazenamentoLocal armazenamento,
             Func<Task<byte[]>> produzirDados, string assinaturaEsperada,
             string nomePrincipal, string nomeReserva,
             string prefixoTemporario, string nomeTrava)
+        {
+            return SalvarAsync(armazenamento, produzirDados, assinaturaEsperada,
+                nomePrincipal, nomeReserva, prefixoTemporario, nomeTrava, null);
+        }
+
+        public static async Task<string> SalvarAsync(IArmazenamentoLocal armazenamento,
+            Func<Task<byte[]>> produzirDados, string assinaturaEsperada,
+            string nomePrincipal, string nomeReserva,
+            string prefixoTemporario, string nomeTrava, OpcoesGravacao opcoes)
         {
             await TravaProcesso.WaitAsync();
             try
@@ -284,6 +337,15 @@ namespace CorreioX.Servicos
                             "o estado serializado veio vazio.",
                             "Feche e abra o app e tente sincronizar de novo.", null);
 
+                    // Rotação preservando evidência (journal ilegível sem
+                    // cópia válida): renomear para quarentena antes de
+                    // qualquer troca; nada é apagado em silêncio.
+                    if (opcoes != null)
+                    {
+                        foreach (string nomeRotacionar in opcoes.RotacionarAntes)
+                            await QuarentenarAsync(armazenamento, nomeRotacionar);
+                    }
+
                     // Nunca apagar temporários antes da troca: se o
                     // processo morrer aqui, um temporário pode ser a
                     // única cópia válida (conta só nele). Limpeza só
@@ -307,8 +369,19 @@ namespace CorreioX.Servicos
                             // Reserva passa a ser o principal atual (bom).
                             // Renomear só para destino ausente: nada de
                             // ReplaceExisting sobre arquivo existente.
-                            await ComRetryAsync("preparar-reserva", nomeReserva,
-                                () => armazenamento.ApagarAsync(nomeReserva));
+                            if (opcoes != null &&
+                                opcoes.PreservarIlegiveis.Contains(nomeReserva))
+                            {
+                                // Reserva ilegível é evidência: quarentena,
+                                // não lixo. A cópia válida fundida já está
+                                // nos bytes novos.
+                                await QuarentenarAsync(armazenamento, nomeReserva);
+                            }
+                            else
+                            {
+                                await ComRetryAsync("preparar-reserva", nomeReserva,
+                                    () => armazenamento.ApagarAsync(nomeReserva));
+                            }
                             await ComRetryAsync("guardar-reserva", nomeReserva,
                                 () => armazenamento.RenomearAsync(nomePrincipal, nomeReserva));
                         }
@@ -345,7 +418,7 @@ namespace CorreioX.Servicos
                         }
                         string assinaturaNova = Assinatura(dados);
                         await LimparTemporariosAsync(armazenamento,
-                            prefixoTemporario);
+                            prefixoTemporario, opcoes);
                         return assinaturaNova;
                     }
                     finally
@@ -535,14 +608,39 @@ namespace CorreioX.Servicos
 
         // Limpeza só depois do principal novo confirmado: antes disso, um
         // temporário pode ser a única cópia válida de uma conta recém-gravada.
-        private static async Task LimparTemporariosAsync(
-            IArmazenamentoLocal armazenamento, string prefixoTemporario)
+        // Quarentena: renomeia a evidência ilegível para fora dos nomes
+        // fixos/prefixo temporário. Se nem renomear der, o arquivo fica
+        // onde está (nunca apagar como plano B silencioso) e a troca
+        // seguinte falha de forma explícita em vez de destruir evidência.
+        private static async Task QuarentenarAsync(
+            IArmazenamentoLocal armazenamento, string nome)
         {
+            if (!await armazenamento.ExisteAsync(nome)) return;
+            string destino = GuardaLeitura.NomeQuarentena(nome,
+                Guid.NewGuid().ToString("N"));
+            await ComRetryAsync("quarentena", nome,
+                () => armazenamento.RenomearAsync(nome, destino));
+        }
+
+        private static async Task LimparTemporariosAsync(
+            IArmazenamentoLocal armazenamento, string prefixoTemporario,
+            OpcoesGravacao opcoes)
+        {
+            // Listagem falhou na guarda: temporário não visto pode ser
+            // evidência; limpeza espera a próxima gravação íntegra.
+            if (opcoes != null && opcoes.PreservarTemporarios) return;
             try
             {
                 foreach (string nome in await armazenamento.ListarAsync(prefixoTemporario))
                 {
-                    try { await armazenamento.ApagarAsync(nome); }
+                    try
+                    {
+                        if (opcoes != null &&
+                            opcoes.PreservarIlegiveis.Contains(nome))
+                            await QuarentenarAsync(armazenamento, nome);
+                        else
+                            await armazenamento.ApagarAsync(nome);
+                    }
                     catch (Exception) { }
                 }
                 if (prefixoTemporario == PrefixoTemporario)

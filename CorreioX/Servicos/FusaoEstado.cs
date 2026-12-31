@@ -129,6 +129,9 @@ namespace CorreioX.Servicos
 
             if (outro.Ajustes.Revisao > destino.Ajustes.Revisao)
                 destino.Ajustes = outro.Ajustes;
+            foreach (ImagemCache imagem in outro.CacheImagens)
+                if (!destino.CacheImagens.Any(x => x.Url == imagem.Url))
+                    destino.CacheImagens.Add(imagem);
 
             // Classificador: quem aprendeu por último (revisão própria)
             // manda nos pesos; listas de remetentes fundem sem conflito.

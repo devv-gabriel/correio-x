@@ -35,10 +35,48 @@ namespace CorreioX.Servicos
     /// <summary>Limites de memória/armazenamento do Lumia 532 (1 GB).</summary>
     public static class LimitesSincronizacao
     {
-        // Mensagens completas por lote confirmado (gravar+reler por lote).
-        public const int MensagensPorLote = 5;
-        // Orçamento aproximado de bytes do servidor por lote.
+        // Mensagens completas por lote confirmado (gravar+reler por
+        // lote). Lote adaptativo (0.2.9): antes eram 5 (2 em segundo
+        // plano) e cada lote regravava/relia o espelho inteiro, com
+        // journal/registro/fusões/clones — o gargalo no Lumia. Agora o
+        // teto de quantidade sobe e quem manda é bytes/tempo: mensagem
+        // pequena agrupa mais, mensagem grande confirma cedo. Lote
+        // maior não publica nada antes da hora: processo morto no meio
+        // só faz baixar de novo o que não confirmou, sem duplicar
+        // (retomada por presença completa, como sempre).
+        public const int MensagensPorLote = 15;
+        public const int MensagensPorLoteSegundoPlano = 5;
+        // Orçamento aproximado de bytes do servidor por lote (teto duro).
         public const long BytesPorLote = 8L * 1024 * 1024;
+        // A partir daqui, lote com algumas mensagens já confirma: não
+        // vale segurar megabytes em memória só para encher quantidade.
+        public const long BytesSuavesPorLote = 2L * 1024 * 1024;
+        public const int MensagensMinimasBytesSuaves = 5;
+        // Tempo máximo segurando lote baixado sem confirmar: em segundo
+        // plano o Windows pode encerrar a tarefa; confirmar cedo protege
+        // o já baixado sem voltar ao lote de 2.
+        public const int SegundosPorLote = 20;
+        public const int SegundosPorLoteSegundoPlano = 8;
+
+        /// <summary>
+        /// Decide confirmar o lote agora: quantidade máxima, teto duro de
+        /// bytes, bytes suaves com quantidade mínima, ou tempo esgotado
+        /// com algo baixado. Puro e testável; a rede só informa números.
+        /// </summary>
+        public static bool DeveConfirmarLote(bool segundoPlano,
+            int quantidade, long bytes, double segundosDecorridos)
+        {
+            if (quantidade <= 0) return false;
+            int maximo = segundoPlano
+                ? MensagensPorLoteSegundoPlano : MensagensPorLote;
+            if (quantidade >= maximo) return true;
+            if (bytes >= BytesPorLote) return true;
+            if (quantidade >= MensagensMinimasBytesSuaves &&
+                bytes >= BytesSuavesPorLote) return true;
+            double limiteSegundos = segundoPlano
+                ? SegundosPorLoteSegundoPlano : SegundosPorLote;
+            return segundosDecorridos >= limiteSegundos;
+        }
         // Acima disto o IMAP baixa cabeçalho + partes de texto e deixa
         // anexos como metadados para baixar sob demanda.
         public const long MensagemCompletaImap = 10L * 1024 * 1024;
@@ -60,11 +98,33 @@ namespace CorreioX.Servicos
         public static int EscopoPasta(bool caixaEntrada, bool segundoPlano,
             int tetoConfigurado)
         {
-            int teto = tetoConfigurado;
-            if (teto < 10) teto = 10;
-            if (teto > 200) teto = 200;
-            if (segundoPlano) return Math.Min(20, teto);
-            return caixaEntrada ? teto : Math.Min(teto, 20);
+            return (int)Math.Min(int.MaxValue,
+                EscopoPasta(caixaEntrada, segundoPlano, tetoConfigurado,
+                    20, false));
+        }
+
+        // 0.3.0: máximo do provedor devolve sentinela longa; quem chama
+        // limita pelo total real da pasta. Segundo plano continua leve
+        // (20 por execução) e retoma o máximo nas próximas execuções.
+        public static long EscopoPasta(bool caixaEntrada, bool segundoPlano,
+            int tetoConfigurado, int tetoSecundarias, bool maximoProvedor)
+        {
+            if (segundoPlano) return 20;
+            if (maximoProvedor) return long.MaxValue;
+            int teto = Math.Max(10, Math.Min(100000, tetoConfigurado));
+            int secundarias = Math.Max(10, Math.Min(100000, tetoSecundarias));
+            return caixaEntrada ? teto : secundarias;
+        }
+
+        public static long LimiteEspelho(bool maximoProvedor,
+            long estimativaAtual, long espacoLivre)
+        {
+            if (!maximoProvedor) return EspelhoLocal;
+            if (espacoLivre <= 0) return 2L * 1024 * 1024 * 1024;
+            // Reserva 25% do livre para sistema/outros apps e para a
+            // troca atômica principal+reserva não nascer sem espaço.
+            return Math.Max(EspelhoLocal,
+                estimativaAtual + espacoLivre * 3 / 4);
         }
     }
 
@@ -197,6 +257,10 @@ namespace CorreioX.Servicos
                         total += a.ConteudoBase64 == null
                             ? 256 : a.ConteudoBase64.Length + 256L;
             }
+            if (estado.CacheImagens != null)
+                foreach (ImagemCache imagem in estado.CacheImagens)
+                    total += imagem.ConteudoBase64 == null
+                        ? 256 : imagem.ConteudoBase64.Length + 256L;
             foreach (Rascunho r in estado.Rascunhos)
             {
                 total += 1024 + (r.Corpo == null ? 0 : r.Corpo.Length) * 2L;
@@ -389,7 +453,7 @@ namespace CorreioX.Servicos
         public static async Task<ResultadoConfirmacaoLote> ConfirmarAsync(
             Estado publicado, LoteSincronizacao lote,
             Func<Estado, Task> gravarCriptografado,
-            Func<Task<Estado>> relerEspelho)
+            Func<Task<Estado>> relerEspelho, long limiteEspelho = 0)
         {
             Estado candidato = await IsolamentoConta.ComEstadoAsync(() =>
             {
@@ -407,15 +471,18 @@ namespace CorreioX.Servicos
             MesclarLote(candidato, lote, out novas, out jaExistentes);
 
             long estimativa = EstimativaBytes(candidato);
-            if (estimativa > LimitesSincronizacao.EspelhoLocal)
+            long limite = limiteEspelho > 0 ? limiteEspelho
+                : LimitesSincronizacao.EspelhoLocal;
+            if (estimativa > limite)
                 throw new ErroPersistencia("limite-espelho",
                     "correiox-estado.bin",
-                    "o espelho local atingiu o limite de " +
-                    (LimitesSincronizacao.EspelhoLocal / (1024 * 1024)) +
-                    " MB neste aparelho; o lote baixado nao foi publicado.",
-                    "Apague mensagens antigas ou reduza as mensagens " +
-                    "recentes por pasta em Ajustes e sincronize de novo. " +
-                    "Nada foi apagado em silencio.", null);
+                    "o espelho local atingiu o limite seguro de " +
+                    (limite / (1024 * 1024)) +
+                    " MB neste aparelho; o lote baixado nao foi publicado " +
+                    "e as pendentes retomam depois.",
+                    "Libere espaco ou reduza o escopo em Ajustes e " +
+                    "sincronize de novo. Conta e mensagens ja gravadas " +
+                    "ficaram intactas; nada foi apagado em silencio.", null);
 
             await gravarCriptografado(candidato);
             Estado relido = await relerEspelho();
