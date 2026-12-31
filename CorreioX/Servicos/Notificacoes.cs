@@ -1,5 +1,17 @@
 // CorreioX para Lumia - Gabriel Santos - GNU GPL v3
-// Toast e Live Tile apos sincronizar, na tela ou em segundo plano.
+// Papel: toast e Live Tile após sincronizar, na tela ou em segundo plano.
+// Entradas: quantidade de novas, mensagem mais recente publicada e total de
+// não lidas visíveis.
+// Saídas: notificação do Windows e bloco atualizado; nada é gravado no
+// espelho aqui.
+// Invariantes: só avisa do que já foi baixado, gravado, relido e publicado;
+// progresso ou lote pendente não vira aviso.
+// Limites: depende de permissão/ajuste do usuário e do Windows; tile não é
+// garantia de entrega nem de horário.
+// Falhas: falha ao montar toast/tile é contida: sincronização e espelho não
+// dependem da notificação para valer.
+//
+// Toast e Live Tile após sincronizar, na tela ou em segundo plano.
 using System;
 using Windows.Data.Xml.Dom;
 using Windows.UI.Notifications;
@@ -9,6 +21,8 @@ namespace CorreioX.Servicos
 {
     public static class Notificacoes
     {
+        // Toast só para nova já publicada; quantidade zero ou sem mensagem
+        // não avisa, para não anunciar lote pendente ou só progresso.
         public static void AvisarNovas(int quantidade, Mensagem maisRecente)
         {
             if (quantidade <= 0 || maisRecente == null) return;
@@ -30,6 +44,8 @@ namespace CorreioX.Servicos
             catch (Exception) { /* notificacao nunca quebra a sincronizacao */ }
         }
 
+        // Live Tile reflete não lidas visíveis do espelho publicado;
+        // falha do tile não volta para a sincronização nem apaga aviso válido.
         public static void AtualizarBloco(int naoLidas, Mensagem maisRecente)
         {
             try

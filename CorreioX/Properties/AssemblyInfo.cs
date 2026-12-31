@@ -1,3 +1,14 @@
+// Papel: metadados do assembly (título, empresa, versão) lidos pelo pacote UWP.
+// Entradas: valores fixos definidos na entrega.
+// Saídas: atributos de assembly; a versão aqui acompanha a do manifesto, sem
+// ser fonte de regra.
+// Invariantes: não contém lógica nem segredo; mudar versão é decisão de
+// entrega, não desta revisão de comentários.
+// Limites: não substitui Package.appxmanifest, que é quem o Windows usa para
+// instalar/atualizar.
+// Falhas: divergência de versão aqui não quebra a lógica, mas confunde
+// diagnóstico e suporte.
+//
 using System.Reflection;
 using System.Runtime.InteropServices;
 
@@ -10,5 +21,5 @@ using System.Runtime.InteropServices;
 [assembly: AssemblyTrademark("")]
 [assembly: AssemblyCulture("")]
 [assembly: ComVisible(false)]
-[assembly: AssemblyVersion("0.2.4.0")]
-[assembly: AssemblyFileVersion("0.2.4.0")]
+[assembly: AssemblyVersion("0.2.7.0")]
+[assembly: AssemblyFileVersion("0.2.7.0")]

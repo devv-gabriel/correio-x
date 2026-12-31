@@ -1,9 +1,22 @@
 // CorreioX para Lumia - Gabriel Santos - GNU GPL v3
+// Papel: rede neural local esparsa (MLP) do classificador: categorias e
+// probabilidade de spam sem sair do Lumia.
+// Entradas: assunto, remetente, prévia, corpo e sinais estruturais da
+// mensagem; correções do usuário para treino online.
+// Saídas: categoria, confiança, probabilidade de spam, motivos e pesos
+// persistidos no estado cifrado.
+// Invariantes: treino inicial é sintético e equilibrado no aparelho; prior
+// de palavras-chave é pequeno e transparente.
+// Limites: entrada com hashing tem colisão possível e métrica sintética não
+// prova acerto em caixa real; correção do usuário manda.
+// Falhas: estado de rede inválido é reinicializado/retreinado; classificar
+// nunca bloqueia baixar, gravar ou mostrar.
+//
 // Rede neural local de verdade: perceptron multicamada esparso.
-// Entrada: 384 caracteristicas (tokens/bigramas com hashing + sinais
-// estruturais). Oculta: 48 neuronios tanh. Saida: 8 categorias (softmax)
+// Entrada: 384 características (tokens/bigramas com hashing + sinais
+// estruturais). Oculta: 48 neurônios tanh. Saída: 8 categorias (softmax)
 // + 1 probabilidade de spam/perigosidade (sigmoide). Treino inicial com
-// dados sinteticos equilibrados gerados no aparelho; correcoes do usuario
+// dados sintéticos equilibrados gerados no aparelho; correções do usuário
 // treinam online. Pesos ficam no estado cifrado local. Nada sai do Lumia.
 using System;
 using System.Collections.Generic;
@@ -114,6 +127,8 @@ namespace CorreioX.Servicos
         private const int IndiceSpam = 8;
         private const int BaseEstrutural = 352;
 
+        // Garante pesos válidos no Estado: rede ausente ou incompatível treina
+        // do zero com sintéticos equilibrados, sem apagar aprendizado válido.
         public static RedeNeuralEstado GarantirTreinada(Estado estado)
         {
             if (estado.RedeNeural != null && estado.RedeNeural.Valida(Entradas, Ocultos, Saidas))
@@ -156,6 +171,8 @@ namespace CorreioX.Servicos
             return rede;
         }
 
+        // Classificação local com motivos: características esparsas, camada
+        // oculta tanh, softmax de categorias e sigmoide de spam/perigosidade.
         public static ResultadoRedeNeural Classificar(Mensagem mensagem, Estado estado)
         {
             RedeNeuralEstado rede = GarantirTreinada(estado);
@@ -163,8 +180,8 @@ namespace CorreioX.Servicos
             double[] oculta;
             double[] logits = Propagar(rede, caracteristicas, out oculta);
 
-            // Prior pequeno e transparente de palavras-chave: ajuda no inicio,
-            // mas nao substitui a rede; o peso cai conforme correcoes chegam.
+            // Prior pequeno e transparente de palavras-chave: ajuda no início,
+            // mas não substitui a rede; o peso cai conforme correções chegam.
             double prior = rede.CorrecoesAprendidas >= 30 ? 0.15 : 0.45;
             AplicarPrior(mensagem, logits, prior);
 
@@ -207,6 +224,8 @@ namespace CorreioX.Servicos
             rede.TreinadaUtc = DateTime.UtcNow;
         }
 
+        // Avaliação só em sintético reservado, com semente diferente do treino:
+        // mede o brinquedo, não promete acerto na caixa real da pessoa.
         public static AvaliacaoRedeNeural AvaliarSinteticoReservado()
         {
             Estado estado = new Estado();
@@ -505,10 +524,10 @@ namespace CorreioX.Servicos
             }
         }
 
-        // ---------- dados sinteticos equilibrados ----------
+        // ---------- dados sintéticos equilibrados ----------
         // Modelos escritos para treino; o conjunto reservado usa variantes e
-        // semente diferentes. Metricas valem para este sintetico, nao para a
-        // caixa real de ninguem.
+        // semente diferentes. Métricas valem para este sintético, não para a
+        // caixa real de ninguém.
         private static List<ExemploTreino> GerarSinteticos(int semente, int porCategoria, bool reservado)
         {
             Random aleatorio = new Random(semente);

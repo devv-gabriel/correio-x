@@ -1,16 +1,29 @@
 // CorreioX para Lumia - Gabriel Santos - GNU GPL v3
-// Ordem obrigatoria da sincronizacao (0.2.4), pedida por Gabriel:
+// Papel: ordem obrigatória do lote: baixar completo, gravar cifrado, reler,
+// conferir e só então publicar.
+// Entradas: lote baixado da rede, Estado candidato/publicado e funções de
+// gravar/reler fornecidas pela sincronização.
+// Saídas: resultado da confirmação com novas/existentes e Estado publicado a
+// partir do relido conferido.
+// Invariantes: lote não confirmado não entra na tela, não avança cursor e
+// volta como faltante sem duplicar.
+// Limites: limites de lote, anexo, corpo e espelho protegem o Lumia de 1 GB;
+// retomada é por presença completa, não por cursor.
+// Falhas: falha em qualquer etapa mantém o último estado válido publicado e
+// sobe exceção com a etapa que falhou.
+//
+// Ordem obrigatória da sincronização (0.2.4), pedida por Gabriel:
 //   1. baixar as mensagens completas do servidor;
 //   2. gravar tudo no espelho local criptografado;
 //   3. reler o espelho gravado e conferir;
-//   4. so entao publicar na tela, nos contadores, nas categorias e
+//   4. só então publicar na tela, nos contadores, nas categorias e
 //      em Recentes, a partir do estado relido.
-// Ate a 0.2.3 a sincronizacao baixava so cabecalhos, mutava o estado
-// da tela antes de gravar e avancava o MaiorUid mesmo sem corpo e
-// mesmo se a gravacao falhasse: a proxima sincronizacao pulava o que
-// nunca tinha baixado de verdade. Aqui lote nao confirmado nao entra
-// no estado publicado, nao avanca cursor e volta como faltante na
-// proxima sincronizacao, sem duplicar.
+// Até a 0.2.3 a sincronização baixava só cabeçalhos, mutava o estado
+// da tela antes de gravar e avançava o MaiorUid mesmo sem corpo e
+// mesmo se a gravação falhasse: a próxima sincronização pulava o que
+// nunca tinha baixado de verdade. Aqui lote não confirmado não entra
+// no estado publicado, não avança cursor e volta como faltante na
+// próxima sincronização, sem duplicar.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -19,29 +32,31 @@ using CorreioX.Dominio;
 
 namespace CorreioX.Servicos
 {
-    /// <summary>Limites de memoria/armazenamento do Lumia 532 (1 GB).</summary>
+    /// <summary>Limites de memória/armazenamento do Lumia 532 (1 GB).</summary>
     public static class LimitesSincronizacao
     {
         // Mensagens completas por lote confirmado (gravar+reler por lote).
         public const int MensagensPorLote = 5;
-        // Orcamento aproximado de bytes do servidor por lote.
+        // Orçamento aproximado de bytes do servidor por lote.
         public const long BytesPorLote = 8L * 1024 * 1024;
-        // Acima disto o IMAP baixa cabecalho + partes de texto e deixa
+        // Acima disto o IMAP baixa cabeçalho + partes de texto e deixa
         // anexos como metadados para baixar sob demanda.
         public const long MensagemCompletaImap = 10L * 1024 * 1024;
-        // POP3 nao tem parte seletiva: RETR completo ate este teto.
+        // POP3 não tem parte seletiva: RETR completo até este teto.
         public const long MensagemCompletaPop3 = 16L * 1024 * 1024;
         // Anexo guardado no espelho: por anexo e por mensagem.
         public const long AnexoLocal = 5L * 1024 * 1024;
         public const long AnexosLocaisPorMensagem = 5L * 1024 * 1024;
-        // Anexo sob demanda (toque do usuario), sem guardar acima disto.
+        // Anexo sob demanda (toque do usuário), sem guardar acima disto.
         public const long AnexoSobDemanda = 10L * 1024 * 1024;
         // Teto estimado do espelho local; ao atingir, para e avisa em
-        // vez de apagar mensagem antiga em silencio.
+        // vez de apagar mensagem antiga em silêncio.
         public const long EspelhoLocal = 128L * 1024 * 1024;
         // Corpo texto/HTML guardado por mensagem (caracteres).
         public const int CaracteresCorpo = 4 * 1024 * 1024;
 
+        // Escopo por pasta: entrada tem prioridade e segundo plano baixa menos,
+        // respeitando o teto configurado e o limite curto da tarefa do Windows.
         public static int EscopoPasta(bool caixaEntrada, bool segundoPlano,
             int tetoConfigurado)
         {
@@ -53,14 +68,14 @@ namespace CorreioX.Servicos
         }
     }
 
-    /// <summary>Lote baixado, ainda nao publicado na tela.</summary>
+    /// <summary>Lote baixado, ainda não publicado na tela.</summary>
     public sealed class LoteSincronizacao
     {
         public string ContaId = "";
         public Pasta Pasta;
         public List<Mensagem> Mensagens = new List<Mensagem>();
         // Verdadeiro no lote final da pasta (pode vir sem mensagens,
-        // so para publicar metadados/conferencia da pasta).
+        // só para publicar metadados/conferência da pasta).
         public bool ConferenciaPasta;
     }
 
@@ -73,17 +88,73 @@ namespace CorreioX.Servicos
         public int VisiveisRecentes;
     }
 
+    /// <summary>O que fazer depois da falha de uma mensagem.</summary>
+    public enum DecisaoAposFalha
+    {
+        // Falha da mensagem, sessão íntegra: registra e segue para a próxima.
+        ContinuarProxima,
+        // Sessão caiu/dessincronizou: reconecta, reseleciona a pasta e
+        // tenta a mesma mensagem uma vez.
+        ReconectarERetentar,
+        // Sessão caiu de novo na mesma mensagem (ou literal grande demais
+        // para ler): reconecta e segue para as seguintes, sem ficar
+        // preso na mesma mensagem nem parar a pasta em silêncio.
+        ReconectarEContinuar,
+        // Reconexões esgotadas: para explícito, com pendentes no
+        // diagnóstico; a próxima sincronização retoma por presença.
+        PararExplicito
+    }
+
     public static class OrdemSincronizacao
     {
+        // Reconexões por pasta antes de parar explícito.
+        public const int ReconexoesPorPasta = 3;
+
+        /// <summary>
+        /// Mais recentes primeiro: uma mensagem antiga problemática no
+        /// fim do escopo não pode segurar as novas atrás dela. Até a
+        /// 0.2.4 a ordem era da mais antiga para a mais nova e uma
+        /// falha de leitura na terceira encerrava a pasta inteira.
+        /// </summary>
+        public static List<ItemEscopoImap> OrdenarParaDownload(
+            IEnumerable<ItemEscopoImap> itens)
+        {
+            List<ItemEscopoImap> ordenados =
+                new List<ItemEscopoImap>(itens);
+            ordenados.Sort((a, b) => b.Uid.CompareTo(a.Uid));
+            return ordenados;
+        }
+
+        // Decisão após falha por mensagem: sessão íntegra segue; sessão caída
+        // reconecta uma vez; repetição na mesma mensagem não trava a pasta.
+        public static DecisaoAposFalha DecidirAposFalha(ErroRede erro,
+            int tentativasNaMensagem, int reconexoesNaPasta)
+        {
+            bool sessaoQuebrada = erro != null &&
+                (erro.SessaoDessincronizada ||
+                 erro.Etapa == "leitura" || erro.Etapa == "rede" ||
+                 erro.Etapa == "envio");
+            if (!sessaoQuebrada) return DecisaoAposFalha.ContinuarProxima;
+            if (reconexoesNaPasta >= ReconexoesPorPasta)
+                return DecisaoAposFalha.PararExplicito;
+            // Literal grande demais não adianta retentar igual: pula
+            // esta mensagem (pendente explícita) e segue nas outras.
+            if (erro.Etapa == "tamanho")
+                return DecisaoAposFalha.ReconectarEContinuar;
+            return tentativasNaMensagem <= 1
+                ? DecisaoAposFalha.ReconectarERetentar
+                : DecisaoAposFalha.ReconectarEContinuar;
+        }
+
         public static string Chave(Mensagem m)
         {
             return m.ContaId + "|" + m.PastaServidor + "|" + m.IdServidor;
         }
 
         /// <summary>
-        /// IDs do escopo que ainda nao estao completos no espelho.
-        /// Retomada e por presenca local completa, nao por cursor:
-        /// falha no meio volta aqui na proxima sincronizacao.
+        /// IDs do escopo que ainda não estão completos no espelho.
+        /// Retomada é por presença local completa, não por cursor:
+        /// falha no meio volta aqui na próxima sincronização.
         /// </summary>
         public static List<string> Faltantes(IEnumerable<string> escopo,
             ISet<string> completasLocais)
@@ -112,7 +183,7 @@ namespace CorreioX.Servicos
             return completas;
         }
 
-        /// <summary>Estimativa barata do tamanho do espelho em memoria.</summary>
+        /// <summary>Estimativa barata do tamanho do espelho em memória.</summary>
         public static long EstimativaBytes(Estado estado)
         {
             long total = 0;
@@ -140,13 +211,21 @@ namespace CorreioX.Servicos
         /// <summary>
         /// Funde o lote num estado candidato (nunca direto no publicado),
         /// preservando conta, favorita, categoria corrigida, spam local
-        /// e leitura local. Devolve novas/ja existentes.
+        /// e leitura local. Devolve novas/já existentes.
         /// </summary>
         public static void MesclarLote(Estado candidato, LoteSincronizacao lote,
             out int novas, out int jaExistentes)
         {
             novas = 0; jaExistentes = 0;
             candidato.GarantirListas();
+            // Isolamento: lote de uma caixa nunca carrega entidade de outra.
+            if (lote.Pasta != null && lote.Pasta.ContaId != lote.ContaId)
+                throw new InvalidOperationException(
+                    "pasta de outra conta em lote isolado");
+            foreach (Mensagem baixada in lote.Mensagens)
+                if (baixada.ContaId != lote.ContaId)
+                    throw new InvalidOperationException(
+                        "mensagem de outra conta em lote isolado");
             if (lote.Pasta != null)
             {
                 Pasta existentePasta = candidato.Pastas.FirstOrDefault(p =>
@@ -263,7 +342,7 @@ namespace CorreioX.Servicos
         /// <summary>
         /// Confere no estado relido: conta presente, pasta presente e
         /// cada mensagem do lote presente e completa. Sem isso, o lote
-        /// nao pode ser publicado nem contado como sincronizado.
+        /// não pode ser publicado nem contado como sincronizado.
         /// </summary>
         public static string ConferirRelido(Estado relido, LoteSincronizacao lote)
         {
@@ -299,18 +378,31 @@ namespace CorreioX.Servicos
             return "";
         }
 
+        // Transação do lote nesta ordem, sem atalho: candidato, gravar cifrado,
+        // reler, conferir presença/completude e só então publicar a fatia.
         /// <summary>
-        /// Transacao do lote: candidato -> gravar criptografado ->
+        /// Transação do lote: candidato -> gravar criptografado ->
         /// reler -> conferir -> publicar no estado da tela.
         /// Se qualquer etapa falhar, o estado publicado fica como
-        /// estava (ultimo estado valido) e a excecao sobe com a etapa.
+        /// estava (último estado válido) e a exceção sobe com a etapa.
         /// </summary>
         public static async Task<ResultadoConfirmacaoLote> ConfirmarAsync(
             Estado publicado, LoteSincronizacao lote,
             Func<Estado, Task> gravarCriptografado,
             Func<Task<Estado>> relerEspelho)
         {
-            Estado candidato = FusaoEstado.Clonar(publicado);
+            Estado candidato = await IsolamentoConta.ComEstadoAsync(() =>
+            {
+                Conta contaPublicada = publicado.Contas
+                    .FirstOrDefault(c => c.Id == lote.ContaId);
+                if (contaPublicada == null ||
+                    IdentidadeConta.FoiExcluida(publicado, contaPublicada))
+                    throw new ErroPersistencia("conta-ausente",
+                        "correiox-estado.bin",
+                        "a conta do lote nao esta mais configurada neste aparelho.",
+                        "Nada foi publicado; abra Ajustes e confira a conta.", null);
+                return FusaoEstado.Clonar(publicado);
+            });
             int novas, jaExistentes;
             MesclarLote(candidato, lote, out novas, out jaExistentes);
 
@@ -336,9 +428,14 @@ namespace CorreioX.Servicos
                     "O lote nao foi publicado na tela; toque em " +
                     "sincronizar de novo para retomar sem duplicar.", null);
 
-            // Publicacao: so agora, a partir do relido conferido.
-            FusaoEstado.MesclarEm(publicado, relido);
-            Consistencia.Reparar(publicado);
+            // Publicação por fatia: só agora, a partir do relido
+            // conferido, e somente as entidades desta conta. As outras
+            // caixas ficam intocadas mesmo se o espelho mudou no meio.
+            await IsolamentoConta.ComEstadoAsync(() =>
+            {
+                IsolamentoConta.AplicarFatia(publicado, relido, lote.ContaId);
+                Consistencia.Reparar(publicado);
+            });
             return new ResultadoConfirmacaoLote
             {
                 Novas = novas,
@@ -352,7 +449,7 @@ namespace CorreioX.Servicos
 
         /// <summary>
         /// Grava e relê um candidato de metadados (marca de sincronizado,
-        /// ultimo erro, diagnostico) e so entao publica.
+        /// último erro, diagnóstico) e só então publica.
         /// </summary>
         public static async Task PublicarCandidatoAsync(Estado publicado,
             Estado candidato, Func<Estado, Task> gravarCriptografado,
@@ -374,8 +471,11 @@ namespace CorreioX.Servicos
                     "correiox-estado.bin",
                     "marca de sincronizado nao confirmou na releitura.",
                     "Nada foi publicado; sincronize de novo.", null);
-            FusaoEstado.MesclarEm(publicado, relido);
-            Consistencia.Reparar(publicado);
+            await IsolamentoConta.ComEstadoAsync(() =>
+            {
+                IsolamentoConta.AplicarFatia(publicado, relido, contaId);
+                Consistencia.Reparar(publicado);
+            });
         }
     }
 }

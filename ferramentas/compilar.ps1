@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-Compila o CorreioX 0.2.4 para o Lumia 532 (Windows 10 Mobile 14393, ARM).
+Compila o CorreioX 0.2.7 para o Lumia 532 (Windows 10 Mobile 14393, ARM).
 
 .DESCRIPTION
 Localiza o Visual Studio 2022 ou o Build Tools 2022 com as ferramentas UWP,
@@ -11,6 +11,18 @@ CN=Gabriel Santos e gera o .appx Release|ARM em .\saida.
 O SDK de compilacao e o 19041; o piso do pacote continua 10.0.14393.0.
 Nao e o dotnet moderno que compila isto: e o MSBuild do Visual Studio com as
 ferramentas XAML/UWP e o .NET Native 1.7 vindo do pacote UWP 5.4.7.
+Papel: compilar o CorreioX Release|ARM e gerar o .appx de sideload em
+.\saida, com log em compilacao.log.
+Entradas: Visual Studio/Build Tools 2022 com ferramentas UWP, Windows 10 SDK
+10.0.19041 e certificado local CN=Gabriel Santos.
+Saidas: pacote .appx ARM mais recente em .\saida e o comando seguinte para
+instalar no Lumia.
+Invariantes: SDK de compilacao 19041, piso do pacote 10.0.14393.0; quem
+compila e o MSBuild do Visual Studio, nao o dotnet moderno.
+Limites: script ASCII puro com CRLF para o Windows PowerShell nao tropecar
+em codificacao; nao instala nem apaga dados do Lumia.
+Falhas: ferramenta, SDK ou certificado ausente para com mensagem exata;
+falha de Restore/Rebuild aponta o fim de compilacao.log.
 #>
 
 $ErrorActionPreference = "Stop"
@@ -28,10 +40,12 @@ if (Test-Path -LiteralPath $registro) {
     Remove-Item -LiteralPath $registro -Force
 }
 
-Escrever "CorreioX 0.2.4 - compilacao para Lumia 532 (ARM, piso 14393)"
+Escrever "CorreioX 0.2.7 - compilacao para Lumia 532 (ARM, piso 14393)"
 Escrever "Comando exato: powershell -ExecutionPolicy Bypass -File .\ferramentas\compilar.ps1"
 Escrever "Requisitos: Build Tools 2022 + Ferramentas de compilacao WinUI (UniversalBuildTools) + Windows 10 SDK 10.0.19041."
 
+# Ordem: localizar Visual Studio/Build Tools, conferir SDK e certificado,
+# restaurar NuGet e so entao recompilar Release|ARM gerando o .appx.
 $vswhere = Join-Path ${env:ProgramFiles(x86)} "Microsoft Visual Studio\Installer\vswhere.exe"
 if (-not (Test-Path -LiteralPath $vswhere)) {
     throw "Nao achei o vswhere.exe. Instale so o Build Tools 2022 com 'Ferramentas de compilacao de desenvolvimento de aplicativos WinUI' e o Windows 10 SDK 10.0.19041; nao precisa instalar o Visual Studio inteiro."
@@ -92,6 +106,8 @@ Escrever "Certificado: $($certificado.Thumbprint)"
 
 New-Item -ItemType Directory -Path $saida -Force | Out-Null
 
+# Restore e Rebuild usam os mesmos argumentos base; o Rebuild acrescenta
+# modo sideload, pasta de saida e o certificado local de desenvolvimento.
 $argumentosComuns = @(
     $projeto,
     "/p:Configuration=Release",

@@ -1,4 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  Papel: projeto UWP clássico do CorreioX: fontes, XAML, manifesto, assets e
+  pacote UWP 5.4.7.
+  Entradas: arquivos listados explicitamente; SDK de compilação 19041 com
+  piso de execução 14393.
+  Saídas: pacote ARM para sideload no Lumia 532; x86/x64 existem para
+  conferência no PC, não são o alvo.
+  Invariantes: Release ARM passa pelo .NET Native 1.7 da linha 5.4.x; não
+  subir para 6.2.x nesta prova.
+  Limites: arquivo novo só entra na compilação se for listado aqui;
+  manifesto e versão são decisão de entrega.
+  Falhas: referência ou SDK ausente para a compilação no PC; nada aqui
+  altera espelho, conta ou senha no aparelho.
+-->
 <Project ToolsVersion="15.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
   <PropertyGroup>
@@ -91,8 +105,14 @@
     <Compile Include="Servicos\Classificador.cs" />
     <Compile Include="Servicos\Consistencia.cs" />
     <Compile Include="Servicos\Persistencia.cs" />
+    <Compile Include="Servicos\RegistroContas.cs" />
+    <Compile Include="Servicos\ExecucaoEstendida.cs" />
+    <Compile Include="Servicos\JournalTransacional.cs" />
     <Compile Include="Servicos\FusaoEstado.cs" />
+    <Compile Include="Servicos\IdentidadeConta.cs" />
+    <Compile Include="Servicos\IsolamentoConta.cs" />
     <Compile Include="Servicos\GravacaoAtomica.cs" />
+    <Compile Include="Servicos\LeituraImap.cs" />
     <Compile Include="Servicos\Rede.cs" />
     <Compile Include="Servicos\Sincronizacao.cs" />
     <Compile Include="Servicos\OrdemSincronizacao.cs" />

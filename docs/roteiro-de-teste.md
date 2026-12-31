@@ -1,10 +1,70 @@
-# Roteiro de teste do CorreioX 0.2.4 no Lumia
+# Roteiro de teste do CorreioX 0.2.7 no Lumia
 
 ## Antes
 
 - [ ] Conferir o SHA-256 do ZIP.
 - [ ] Compilar: `powershell -ExecutionPolicy Bypass -File .\ferramentas\compilar.ps1`
 - [ ] Instalar/atualizar: `powershell -ExecutionPolicy Bypass -File .\ferramentas\instalar-no-lumia.ps1 -Atualizar`
+
+## Regressao 0.2.7 (sistema matou em segundo plano e conta sumiu)
+
+- [ ] Atualizar por cima com `-Atualizar`, sem desinstalar; em Ajustes/
+      Sobre aparece CorreioX 0.2.7 e a conta continua configurada.
+- [ ] Sincronizar, apagar a tela e esperar o sistema matar/suspender;
+      abrir de novo: conta presente na tela inicial e em Ajustes,
+      mensagens/rascunhos preservados, sem "nenhuma conta".
+- [ ] Sincronizar e trocar para outro app no meio; voltar: progresso
+      republicado, sincronizacao nao duplicou e conta continua.
+- [ ] Se o Windows revogar a execucao estendida, diagnostico registra
+      a revogacao, lote confirmado fica e sincronizar de novo retoma
+      faltantes sem duplicar.
+- [ ] Segundo plano com tela apagada: ao reabrir, conta presente e
+      diagnostico/journal sem operacao incompleta silenciosa.
+- [ ] Tentar adicionar a mesma conta: "Conta ja configurada", sem
+      duplicar. Excluir pede confirmacao; cancelar mantem.
+
+## Regressao 0.2.6 (conta sumindo ao apagar a tela e duplicando)
+
+- [ ] Atualizar por cima com `-Atualizar`, sem desinstalar; em Ajustes/
+      Sobre aparece CorreioX 0.2.6 e a conta continua configurada.
+- [ ] Sincronizar e apagar a tela no meio; acender e desbloquear: a
+      conta continua na tela inicial e em Ajustes, sem precisar
+      adicionar de novo.
+- [ ] Suspender/retomar e fechar/reabrir durante/apos sincronizar:
+      conta, mensagens, contadores e rascunhos continuam, sem duplicar.
+- [ ] Tentar adicionar a mesma conta de novo (inclusive com e-mail em
+      maiusculas ou espacos): aparece "Conta ja configurada" e abre a
+      conta existente para editar; nenhuma segunda conta aparece.
+- [ ] Se ja havia duplicata da mesma caixa, apos atualizar ela vira
+      uma conta so, com mensagens/rascunhos preservados e senha no
+      cofre funcionando.
+- [ ] Com duas contas: falhar uma (sem rede/senha errada) nao apaga,
+      nao bloqueia e nao mistura mensagens/erro da outra; a outra
+      sincroniza e o progresso mostra de qual conta e cada numero.
+- [ ] Segundo plano rodando e tela apagando/acendendo: conta nao some
+      nem duplica.
+- [ ] Excluir conta pede confirmacao; cancelar mantem. Excluir de
+      verdade remove so aquela caixa, nao ressuscita ao reabrir, e
+      readicionar depois funciona uma vez so.
+
+## Regressao 0.2.5 (nao passa de 2 e-mails baixados no Gmail)
+
+- [ ] Atualizar por cima com `-Atualizar`, sem desinstalar; em Ajustes/
+      Sobre aparece CorreioX 0.2.5 e a conta continua configurada.
+- [ ] Sincronizar o Gmail passa de 2 mensagens: progresso mostra
+      "baixando mensagem X de Y do escopo" avancando, lotes gravados/
+      relidos/publicados e lista/contadores crescendo.
+- [ ] As mensagens mais recentes do escopo aparecem primeiro.
+- [ ] Interromper a rede no meio (modo aviao por alguns segundos e
+      desligar): progresso mostra reconexao, o lote ja baixado nao
+      some, a sincronizacao continua nas restantes sem duplicar, ou
+      termina parcial explicita com pendentes/falhas/primeira falha.
+- [ ] Sincronizar de novo retoma so as pendentes, sem duplicar e sem
+      baixar de novo as ja completas.
+- [ ] Diagnostico bate com a tela: escopo, ja completas, baixadas,
+      gravadas, relidas, pendentes, falhas, primeira falha e
+      reconexoes; se parar, mandar esses numeros e a versao da tela
+      Sobre (sem senha nem conteudo).
 
 ## Regressao 0.2.4 (baixar, gravar criptografado, reler, so depois ver)
 

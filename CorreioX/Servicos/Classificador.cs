@@ -1,6 +1,19 @@
 // CorreioX para Lumia - Gabriel Santos - GNU GPL v3
-// Classificador local explicavel: rede neural MLP esparsa (RedeNeural.cs)
-// com prior pequeno de palavras-chave e regras de seguranca do remetente.
+// Papel: fachada do classificador local explicável: categoria e spam só no
+// espelho, nunca no provedor.
+// Entradas: mensagem já baixada, Estado com aprendizado local e correções do
+// usuário.
+// Saídas: categoria, confiança, probabilidade de spam, motivos legíveis e
+// SpamLocal gravados na mensagem local.
+// Invariantes: remetente marcado pelo usuário vence a rede; formulário
+// pedindo senha é spam mesmo se a rede hesitar.
+// Limites: chaves de categoria ficam sem acento porque são valores
+// persistidos; a tela traduz para exibição (NomeCategoria).
+// Falhas: sem Estado, cai na pontuação legada por palavras-chave; nada aqui
+// bloqueia baixar ou mostrar a mensagem.
+//
+// Classificador local explicável: rede neural MLP esparsa (RedeNeural.cs)
+// com prior pequeno de palavras-chave e regras de segurança do remetente.
 // Atua somente no espelho local; nunca mexe no provedor.
 using System;
 using System.Collections.Generic;
@@ -12,6 +25,8 @@ namespace CorreioX.Servicos
 {
     public static class Classificador
     {
+        // Chaves persistidas sem acento de propósito: mudar a grafia aqui
+        // orfanaria categoria já gravada no espelho; a tela mostra o nome bonito.
         public static readonly string[] Categorias =
         {
             "Compras", "Cobrancas", "Gerais", "Avisos", "Seguranca",
@@ -64,6 +79,8 @@ namespace CorreioX.Servicos
             return Termos;
         }
 
+        // Com Estado, quem classifica é a rede neural local; o caminho por
+        // palavras-chave abaixo é o legado sem Estado e serve de comparação.
         public static string Classificar(Mensagem mensagem, Estado estado)
         {
             if (estado != null)
@@ -83,7 +100,7 @@ namespace CorreioX.Servicos
                 }
             }
 
-            // Aprendizado local: correcoes anteriores pesam mais que as regras.
+            // Aprendizado local: correções anteriores pesam mais que as regras.
             if (estado != null && estado.PesosAprendidos != null)
             {
                 foreach (KeyValuePair<string, Dictionary<string, int>> par in estado.PesosAprendidos)
@@ -112,7 +129,7 @@ namespace CorreioX.Servicos
         }
         }
 
-        /// <summary>Ensina a rede neural a partir de uma correcao do usuario.</summary>
+        /// <summary>Ensina a rede neural a partir de uma correção do usuário.</summary>
         public static void Aprender(Mensagem mensagem, string categoriaCorreta, Estado estado)
         {
             if (estado == null || string.IsNullOrEmpty(categoriaCorreta)) return;
@@ -127,7 +144,7 @@ namespace CorreioX.Servicos
             estado.RevisaoClassificador++;
         }
 
-        /// <summary>Pontuacao legada de spam, mantida para testes comparativos.</summary>
+        /// <summary>Pontuação legada de spam, mantida para testes comparativos.</summary>
         public static int PontuarSpam(Mensagem mensagem, Estado estado, out string motivos)
         {
             List<string> lista = new List<string>();
@@ -191,6 +208,8 @@ namespace CorreioX.Servicos
             }
         }
 
+        // Ordem das regras: remetente marcado vence; depois a rede; por fim
+        // formulário pedindo senha força spam local mesmo com probabilidade baixa.
         public static void Aplicar(Mensagem mensagem, Estado estado)
         {
             string remetente = Normalizar(mensagem.RemetenteEmail);
@@ -225,7 +244,7 @@ namespace CorreioX.Servicos
             mensagem.MotivosSpam = resultado.Motivos +
                 " (probabilidade de spam " +
                 (resultado.ProbabilidadeSpam * 100).ToString("0") + "%)";
-            // Formulario pedindo senha e perigo objetivo, mesmo se a rede hesitar.
+            // Formulário pedindo senha é perigo objetivo, mesmo se a rede hesitar.
             string html = Normalizar(mensagem.CorpoHtml);
             bool pedeSenha = html.Contains("<form") || html.Contains("type=\"password\"") ||
                              html.Contains("type='password'");

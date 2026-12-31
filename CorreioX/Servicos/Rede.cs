@@ -1,6 +1,19 @@
 // CorreioX para Lumia - Gabriel Santos - GNU GPL v3
-// Rede somente com TLS: implicito ou STARTTLS exigido, sem downgrade e sem
-// aceitar certificado invalido (validacao padrao do Windows, nunca ignorada).
+// Papel: rede somente com TLS para IMAP, POP3 e SMTP, com progresso,
+// diagnóstico e lote confirmado por quem chama.
+// Entradas: conta, segredo vindo do cofre, escopo por pasta e confirmador
+// transacional da sincronização.
+// Saídas: ResultadoSincronizacao com pastas, contagens, registro sem senha e
+// erros com etapa e próximo passo.
+// Invariantes: TLS implícito ou STARTTLS exigido, sem downgrade e sem
+// aceitar certificado inválido; senha só depois do TLS.
+// Limites: Gmail e afins usam senha de aplicativo; OAuth2 não é usado, então
+// provedor que exige OAuth2 recusa o login.
+// Falhas: queda/dessincronização reconecta e retoma por presença; lote já
+// confirmado fica, o resto volta como faltante.
+//
+// Rede somente com TLS: implícito ou STARTTLS exigido, sem downgrade e sem
+// aceitar certificado inválido (validação padrão do Windows, nunca ignorada).
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -15,23 +28,19 @@ using CorreioX.Dominio;
 
 namespace CorreioX.Servicos
 {
-    public sealed class ErroRede : Exception
-    {
-        public string Etapa { get; private set; }
-        public ErroRede(string etapa, string mensagem) : base(mensagem) { Etapa = etapa; }
-    }
-
-    /// <summary>Conexao de texto sobre StreamSocket com TLS obrigatorio.</summary>
+    /// <summary>Conexão de texto sobre StreamSocket com TLS obrigatório.</summary>
     public sealed class ConexaoSegura : IDisposable
     {
         private StreamSocket _soquete;
         private Stream _entrada;
         private Stream _saida;
-        private readonly Queue<byte> _reserva = new Queue<byte>();
+        private LeitorFluxoSeguro _leitor;
         public List<string> Registro { get; private set; }
 
         public ConexaoSegura() { Registro = new List<string>(); }
 
+        // Conexão com limite de tempo e TLS implícito quando a porta pede;
+        // sem TLS implícito, quem chama exige STARTTLS antes de qualquer senha.
         public async Task ConectarAsync(string servidor, int porta, bool tlsImplicito)
         {
             if (string.IsNullOrWhiteSpace(servidor))
@@ -77,6 +86,8 @@ namespace CorreioX.Servicos
                                        : "Conexao aberta; TLS ainda sera exigido via STARTTLS.");
         }
 
+        // STARTTLS: sobe o TLS sobre a conexão já aberta e reabre os fluxos;
+        // certificado inválido falha aqui, nunca é aceito em silêncio.
         public async Task IniciarTlsAsync(string servidor)
         {
             Registro.Add("Exigindo STARTTLS...");
@@ -96,7 +107,6 @@ namespace CorreioX.Servicos
                 throw new ErroRede("tls", detalhe + " (" + Descrever(excecao) +
                     "). Sem TLS eu nao envio senha e nao aceito certificado invalido; confira servidor/porta, data/hora do aparelho ou use a porta TLS implicita.");
             }
-            _reserva.Clear();
             AbrirFluxos();
             Registro.Add("STARTTLS estabelecido e certificado aceito pelo Windows.");
         }
@@ -105,6 +115,9 @@ namespace CorreioX.Servicos
         {
             _entrada = _soquete.InputStream.AsStreamForRead();
             _saida = _soquete.OutputStream.AsStreamForWrite();
+            // Leitura em buffer (LeituraImap.cs): linha e literal saem
+            // de blocos de 16 KB, sem byte a byte no Lumia.
+            _leitor = new LeitorFluxoSeguro(_entrada);
         }
 
         public static string Descrever(Exception excecao)
@@ -140,74 +153,17 @@ namespace CorreioX.Servicos
             }
         }
 
-        private async Task<int> LerByteAsync()
+        public Task<string> LerLinhaAsync()
         {
-            if (_reserva.Count > 0) return _reserva.Dequeue();
-            byte[] buffer = new byte[4096];
-            int lidos;
-            try
-            {
-                using (CancellationTokenSource limite = new CancellationTokenSource(60000))
-                    lidos = await _entrada.ReadAsync(buffer, 0, buffer.Length, limite.Token);
-            }
-            catch (OperationCanceledException)
-            {
-                throw new ErroRede("leitura", "O servidor demorou demais para responder. Tente de novo; se repetir, confira a rede.");
-            }
-            catch (Exception excecao)
-            {
-                throw new ErroRede("leitura", "A conexao caiu lendo a resposta (" + Descrever(excecao) + ").");
-            }
-            if (lidos == 0) return -1;
-            for (int i = 1; i < lidos; i++) _reserva.Enqueue(buffer[i]);
-            return buffer[0];
+            return _leitor.LerLinhaAsync();
         }
 
-        public async Task<string> LerLinhaAsync()
+        public Task<byte[]> LerExatoAsync(int quantidade)
         {
-            StringBuilder sb = new StringBuilder();
-            while (true)
-            {
-                int b = await LerByteAsync();
-                if (b < 0)
-                {
-                    if (sb.Length == 0)
-                        throw new ErroRede("leitura", "O servidor encerrou a conexao sem responder. Confira servidor, porta e TLS.");
-                    break;
-                }
-                if (b == '\n') break;
-                if (b != '\r') sb.Append((char)b);
-                if (sb.Length > 4 * 1024 * 1024)
-                    throw new ErroRede("leitura", "Resposta do servidor grande demais para este aparelho; sincronizacao interrompida sem apagar nada.");
-            }
-            return sb.ToString();
+            return _leitor.LerExatoAsync(quantidade);
         }
 
-        public async Task<byte[]> LerExatoAsync(int quantidade)
-        {
-            byte[] resultado = new byte[quantidade];
-            int posicao = 0;
-            while (posicao < quantidade && _reserva.Count > 0)
-                resultado[posicao++] = _reserva.Dequeue();
-            while (posicao < quantidade)
-            {
-                int lidos;
-                try
-                {
-                    using (CancellationTokenSource limite = new CancellationTokenSource(60000))
-                        lidos = await _entrada.ReadAsync(resultado, posicao,
-                            quantidade - posicao, limite.Token);
-                }
-                catch (Exception excecao)
-                {
-                    throw new ErroRede("leitura", "A conexao caiu no meio da mensagem (" + Descrever(excecao) + ").");
-                }
-                if (lidos == 0)
-                    throw new ErroRede("leitura", "O servidor encerrou a conexao no meio da mensagem.");
-                posicao += lidos;
-            }
-            return resultado;
-        }
+        public LeitorFluxoSeguro Leitor { get { return _leitor; } }
 
         public void Dispose()
         {
@@ -217,9 +173,12 @@ namespace CorreioX.Servicos
         }
     }
 
-    /// <summary>Linha de progresso com numeros reais da sincronizacao.</summary>
+    /// <summary>Linha de progresso com números reais da sincronização.</summary>
     public sealed class ProgressoSincronizacao
     {
+        // Isolamento por caixa: progresso sempre diz de qual conta e.
+        public string ContaId = "";
+        public string ContaEmail = "";
         public string Etapa = "";
         public string Pasta = "";
         public int TotalServidor;
@@ -240,6 +199,8 @@ namespace CorreioX.Servicos
         public string Texto()
         {
             string texto = Etapa;
+            if (!string.IsNullOrEmpty(ContaEmail))
+                texto = ContaEmail + " - " + texto;
             if (!string.IsNullOrEmpty(Pasta)) texto += " - " + Pasta;
             texto += ": baixadas " + Baixados + "/" + ABaixar +
                      "; gravadas no espelho " + Gravadas +
@@ -309,9 +270,9 @@ namespace CorreioX.Servicos
     }
 
     /// <summary>
-    /// Confirmacao transacional de um lote baixado: gravar criptografado,
-    /// reler, conferir e so entao publicar. Quem implementa e a
-    /// Sincronizacao; a rede nunca publica direto na tela.
+    /// Confirmação transacional de um lote baixado: gravar criptografado,
+    /// reler, conferir e só então publicar. Quem implementa é a
+    /// Sincronização; a rede nunca publica direto na tela.
     /// </summary>
     public delegate Task<ResultadoConfirmacaoLote> ConfirmarLoteAsync(
         LoteSincronizacao lote);
@@ -332,6 +293,8 @@ namespace CorreioX.Servicos
             private int _contador;
             public string Capacidades = "";
 
+            // Abertura IMAP: saudação, CAPABILITY/STARTTLS se preciso e LOGIN só
+            // depois do TLS; recusa de senha vira dica de senha de aplicativo.
             public async Task AbrirAsync(Conta conta, string segredo)
             {
                 await Conexao.ConectarAsync(conta.ServidorRecebimento, conta.PortaRecebimento,
@@ -370,46 +333,11 @@ namespace CorreioX.Servicos
                 return await LerAteTagAsync(tag, false);
             }
 
-            public async Task<List<string>> LerAteTagAsync(string tag, bool aceitarContinuacao)
+            public Task<List<string>> LerAteTagAsync(string tag, bool aceitarContinuacao)
             {
-                List<string> linhas = new List<string>();
-                while (true)
-                {
-                    string linha = await Conexao.LerLinhaAsync();
-                    // Literal IMAP {n} no fim da linha: le n bytes e continua.
-                    int literal = TamanhoLiteral(linha);
-                    while (literal >= 0)
-                    {
-                        byte[] bytes = await Conexao.LerExatoAsync(literal);
-                        linha += "\n" + Mime.DecodificarBytes(bytes, "iso-8859-1");
-                        string continuacao = await Conexao.LerLinhaAsync();
-                        linha += continuacao;
-                        literal = TamanhoLiteral(continuacao);
-                    }
-                    linhas.Add(linha);
-                    if (aceitarContinuacao && linha.StartsWith("+"))
-                    {
-                        // Continuacao inesperada: responde vazio para receber a resposta final.
-                        await Conexao.EscreverLinhaAsync("");
-                        continue;
-                    }
-                    if (linha.StartsWith(tag + " ")) return linhas;
-                    if (linhas.Count > 20000)
-                        throw new ErroRede("imap", "Resposta IMAP grande demais; interrompi sem apagar nada.");
-                }
-            }
-
-            private static int TamanhoLiteral(string linha)
-            {
-                if (!linha.EndsWith("}")) return -1;
-                int abre = linha.LastIndexOf('{');
-                if (abre < 0) return -1;
-                string numero = linha.Substring(abre + 1, linha.Length - abre - 2);
-                int valor;
-                if (!int.TryParse(numero, out valor) || valor < 0) return -1;
-                if (valor > 16 * 1024 * 1024)
-                    throw new ErroRede("imap", "Parte maior que 16 MB; nao baixei neste aparelho e a mensagem ficou pendente.");
-                return valor;
+                return LeituraImap.LerAteTagAsync(Conexao.Leitor, tag,
+                    aceitarContinuacao,
+                    () => Conexao.EscreverLinhaAsync(""));
             }
 
             public void ConferirOk(string tag, List<string> linhas, string dica)
@@ -426,6 +354,29 @@ namespace CorreioX.Servicos
                         throw new ErroRede(etapa, dica + " Servidor: " + Resumir(linha));
                 }
                 throw new ErroRede(etapa, dica);
+            }
+
+            /// <summary>
+            /// Refaz a sessão depois de queda/dessincronização e, se
+            /// pedido, reseleciona a pasta. Até a 0.2.4 uma falha de
+            /// leitura encerrava a pasta inteira (ex.: parava em 2
+            /// mensagens) e as pastas seguintes tentavam na sessão morta.
+            /// </summary>
+            public async Task ReconectarAsync(Conta conta, string segredo,
+                string pastaServidor)
+            {
+                try { Conexao.Dispose(); } catch (Exception) { }
+                Conexao = new ConexaoSegura();
+                _contador = 0;
+                Capacidades = "";
+                await AbrirAsync(conta, segredo);
+                if (!string.IsNullOrEmpty(pastaServidor))
+                {
+                    List<string> selecao = await ComandoAsync(
+                        "SELECT " + Citar(pastaServidor));
+                    ConferirOk(UltimaTag, selecao,
+                        "Nao consegui reabrir a pasta apos reconectar.");
+                }
             }
 
             public async Task FecharAsync()
@@ -474,14 +425,16 @@ namespace CorreioX.Servicos
             return limpo.Length > 220 ? limpo.Substring(0, 220) + "..." : limpo;
         }
 
+        // IMAP por pasta, entrada primeiro: planeja escopo, baixa completas as
+        // faltantes em lotes e só avança após gravar, reler e publicar cada lote.
         /// <summary>
         /// Ordem da 0.2.4: caixa de entrada primeiro; para cada pasta,
         /// planeja o escopo (mensagens recentes configuradas), baixa
-        /// COMPLETAS as que faltam no espelho em lotes pequenos e so
-        /// avanca depois que o lote foi gravado criptografado, relido
-        /// e publicado pelo confirmador. Falha no meio mantem os lotes
-        /// ja confirmados e o restante volta como faltante na proxima
-        /// sincronizacao (retomada por presenca completa, sem cursor
+        /// COMPLETAS as que faltam no espelho em lotes pequenos e só
+        /// avança depois que o lote foi gravado criptografado, relido
+        /// e publicado pelo confirmador. Falha no meio mantém os lotes
+        /// já confirmados e o restante volta como faltante na próxima
+        /// sincronização (retomada por presença completa, sem cursor
         /// que pula mensagem e sem duplicar).
         /// </summary>
         public static async Task<ResultadoSincronizacao> SincronizarImapAsync(
@@ -574,10 +527,37 @@ namespace CorreioX.Servicos
                     pasta.UidValidade = validadeConhecida;
                     try
                     {
-                        bool completa = await SincronizarPastaImapAsync(
-                            sessao, conta, pasta, escopo, completas,
-                            resultado, cancelamento, confirmarLote,
-                            progresso, prog);
+                        int baixadasAntes = resultado.BaixadasCompletas;
+                        bool completa;
+                        try
+                        {
+                            completa = await SincronizarPastaImapAsync(
+                                sessao, conta, segredo, pasta, escopo,
+                                completas, resultado, cancelamento,
+                                confirmarLote, progresso, prog,
+                                somenteCaixaEntrada);
+                        }
+                        catch (ErroRede erroPasta)
+                        {
+                            // Queda ao abrir/planejar a pasta, antes de
+                            // baixar: reconecta e tenta a pasta uma vez,
+                            // em vez de seguir nas outras na sessão morta.
+                            if (resultado.BaixadasCompletas != baixadasAntes ||
+                                (erroPasta.Etapa != "leitura" &&
+                                 erroPasta.Etapa != "rede" &&
+                                 erroPasta.Etapa != "envio"))
+                                throw;
+                            RegistrarFalha(resultado, pasta.NomeExibicao +
+                                " caiu na etapa " + erroPasta.Etapa +
+                                " antes de baixar; reconectando e " +
+                                "tentando a pasta de novo.");
+                            await sessao.ReconectarAsync(conta, segredo, null);
+                            completa = await SincronizarPastaImapAsync(
+                                sessao, conta, segredo, pasta, escopo,
+                                completas, resultado, cancelamento,
+                                confirmarLote, progresso, prog,
+                                somenteCaixaEntrada);
+                        }
                         resultado.PastasSelecionadas++;
                         if (completa) resultado.PastasCompletas++;
                         else resultado.PastasPendentes++;
@@ -589,8 +569,8 @@ namespace CorreioX.Servicos
                     }
                     catch (ErroPersistencia)
                     {
-                        // Gravacao/conferencia falhou: para aqui. Lotes
-                        // anteriores ja publicados ficam; este lote nao
+                        // Gravação/conferência falhou: para aqui. Lotes
+                        // anteriores já publicados ficam; este lote não
                         // foi publicado e volta como faltante.
                         throw;
                     }
@@ -625,13 +605,14 @@ namespace CorreioX.Servicos
         }
 
         private static async Task<bool> SincronizarPastaImapAsync(
-            SessaoImap sessao, Conta conta, Pasta pasta, int escopo,
+            SessaoImap sessao, Conta conta, string segredo, Pasta pasta,
+            int escopo,
             HashSet<string> completasLocais,
             ResultadoSincronizacao resultado,
             CancellationToken? cancelamento,
             ConfirmarLoteAsync confirmarLote,
             Action<ProgressoSincronizacao> progresso,
-            ProgressoSincronizacao prog)
+            ProgressoSincronizacao prog, bool segundoPlano)
         {
             prog.Etapa = "Abrindo pasta"; prog.Pasta = pasta.NomeExibicao;
             prog.Publicar = false;
@@ -645,7 +626,7 @@ namespace CorreioX.Servicos
             if (pasta.UidValidade != 0 && info.UidValidade != 0 &&
                 pasta.UidValidade != info.UidValidade)
             {
-                // UIDVALIDITY mudou: UID antigo nao prova nada. Baixa o
+                // UIDVALIDITY mudou: UID antigo não prova nada. Baixa o
                 // escopo de novo e funde por UID, sem duplicar.
                 completasLocais = new HashSet<string>();
                 resultado.Registro.Add(pasta.NomeExibicao +
@@ -663,7 +644,7 @@ namespace CorreioX.Servicos
                     Math.Min(escopo, info.Total);
             }
 
-            // Escopo: sequencias mais recentes. FETCH so de UID/tamanho
+            // Escopo: sequências mais recentes. FETCH só de UID/tamanho
             // em lotes, sem UID SEARCH ALL gigante do Gmail.
             List<ItemEscopoImap> itens = new List<ItemEscopoImap>();
             long seqInicio = Math.Max(1, info.Total - escopo + 1);
@@ -766,10 +747,17 @@ namespace CorreioX.Servicos
                 bytesLote = 0;
             };
 
-            foreach (ItemEscopoImap item in itens)
+            List<ItemEscopoImap> paraBaixar =
+                OrdemSincronizacao.OrdenarParaDownload(
+                    itens.Where(item => conjuntoFaltantes.Contains(
+                        item.Uid.ToString())));
+            int reconexoesPasta = 0;
+            bool pararPasta = false;
+            for (int indice = 0; indice < paraBaixar.Count && !pararPasta;
+                 indice++)
             {
+                ItemEscopoImap item = paraBaixar[indice];
                 string id = item.Uid.ToString();
-                if (!conjuntoFaltantes.Contains(id)) continue;
                 if (cancelamento.HasValue &&
                     cancelamento.Value.IsCancellationRequested)
                 {
@@ -780,55 +768,129 @@ namespace CorreioX.Servicos
                         "retomam na proxima sincronizacao.");
                     break;
                 }
-                try
+                int tentativas = 0;
+                while (true)
                 {
-                    Mensagem mensagem = await BaixarCompletaImapAsync(
-                        sessao, conta, pasta, item);
-                    if (mensagem == null || !mensagem.CorpoBaixado)
-                    {
-                        falhasPasta++;
-                        resultado.Falhas++;
-                        RegistrarFalha(resultado, pasta.NomeExibicao +
-                            ": mensagem UID " + id +
-                            " nao foi interpretada como completa; " +
-                            "ficou pendente, sem marcar sincronizada.");
-                        continue;
-                    }
-                    lote.Add(mensagem);
-                    bytesLote += Math.Max(1024, item.Tamanho);
-                    prog.Etapa = "Baixando mensagens completas";
+                    tentativas++;
+                    prog.Etapa = "Baixando mensagem " +
+                        (confirmadasPasta + lote.Count + 1) + " de " +
+                        faltantes.Count + " do escopo";
                     prog.Baixados = confirmadasPasta + lote.Count;
                     prog.Pendentes = Math.Max(0, faltantes.Count -
                         confirmadasPasta - lote.Count);
                     prog.Falhas = resultado.Falhas;
                     prog.Publicar = false;
                     if (progresso != null) progresso(prog);
-                    if (lote.Count >= LimitesSincronizacao.MensagensPorLote ||
-                        bytesLote >= LimitesSincronizacao.BytesPorLote)
-                        await confirmar();
-                }
-                catch (ErroPersistencia)
-                {
-                    throw;
-                }
-                catch (Exception excecao)
-                {
-                    falhasPasta++;
-                    resultado.Falhas++;
-                    ErroRede erro = excecao as ErroRede;
-                    RegistrarFalha(resultado, pasta.NomeExibicao +
-                        ": mensagem UID " + id + " falhou" +
-                        (erro == null ? "" : " na etapa " + erro.Etapa) +
-                        ": " + (erro == null
-                            ? ConexaoSegura.Descrever(excecao)
-                            : erro.Message) +
-                        " Ficou pendente; as demais continuam.");
-                    // Conexao pode ter caido: nao insiste nas seguintes
-                    // nesta sessao; retomada pega as faltantes.
-                    if (erro != null && (erro.Etapa == "leitura" ||
-                                         erro.Etapa == "rede" ||
-                                         erro.Etapa == "envio"))
+                    try
+                    {
+                        Mensagem mensagem = await BaixarCompletaImapAsync(
+                            sessao, conta, pasta, item);
+                        if (mensagem == null || !mensagem.CorpoBaixado)
+                        {
+                            falhasPasta++;
+                            resultado.Falhas++;
+                            RegistrarFalha(resultado, pasta.NomeExibicao +
+                                ": mensagem UID " + id +
+                                " nao foi interpretada como completa; " +
+                                "ficou pendente e as demais continuam.");
+                            break;
+                        }
+                        lote.Add(mensagem);
+                        bytesLote += Math.Max(1024, item.Tamanho);
+                        prog.Etapa = "Baixando mensagens completas";
+                        prog.Baixados = confirmadasPasta + lote.Count;
+                        prog.Pendentes = Math.Max(0, faltantes.Count -
+                            confirmadasPasta - lote.Count);
+                        prog.Falhas = resultado.Falhas;
+                        prog.Publicar = false;
+                        if (progresso != null) progresso(prog);
+                        // Segundo plano confirma a cada 2: se o Windows
+                        // encerrar a tarefa, o já baixado está gravado e
+                        // publicado, não volta a baixar as mesmas.
+                        int limiteLote = segundoPlano
+                            ? 2 : LimitesSincronizacao.MensagensPorLote;
+                        if (lote.Count >= limiteLote ||
+                            bytesLote >= LimitesSincronizacao.BytesPorLote)
+                            await confirmar();
                         break;
+                    }
+                    catch (ErroPersistencia)
+                    {
+                        throw;
+                    }
+                    catch (Exception excecao)
+                    {
+                        ErroRede erro = excecao as ErroRede;
+                        DecisaoAposFalha decisao =
+                            OrdemSincronizacao.DecidirAposFalha(
+                                erro, tentativas, reconexoesPasta);
+                        bool falhaFinal =
+                            decisao != DecisaoAposFalha.ReconectarERetentar;
+                        if (falhaFinal)
+                        {
+                            falhasPasta++;
+                            resultado.Falhas++;
+                        }
+                        RegistrarFalha(resultado, pasta.NomeExibicao +
+                            ": mensagem UID " + id + " falhou" +
+                            (erro == null ? "" : " na etapa " + erro.Etapa) +
+                            ": " + (erro == null
+                                ? ConexaoSegura.Descrever(excecao)
+                                : erro.Message) +
+                            (decisao == DecisaoAposFalha.ContinuarProxima
+                                ? " Ficou pendente; as demais continuam."
+                                : decisao == DecisaoAposFalha.ReconectarERetentar
+                                ? " Vou reconectar e tentar esta mensagem de novo."
+                                : decisao == DecisaoAposFalha.ReconectarEContinuar
+                                ? " Ficou pendente; vou reconectar e seguir nas demais."
+                                : " Reconexoes esgotadas nesta pasta; " +
+                                  "as pendentes retomam na proxima sincronizacao."));
+                        prog.Etapa = "Falha numa mensagem; seguindo";
+                        prog.Baixados = confirmadasPasta + lote.Count;
+                        prog.Pendentes = Math.Max(0, faltantes.Count -
+                            confirmadasPasta - lote.Count);
+                        prog.Falhas = resultado.Falhas;
+                        prog.Publicar = false;
+                        if (progresso != null) progresso(prog);
+                        if (decisao == DecisaoAposFalha.ContinuarProxima)
+                            break;
+                        if (decisao == DecisaoAposFalha.PararExplicito)
+                        {
+                            pararPasta = true;
+                            break;
+                        }
+                        // Publica primeiro o lote já baixado (ex.: as 2
+                        // mensagens) e só depois refaz a sessão: nada
+                        // baixado fica escondido atrás da reconexão.
+                        await confirmar();
+                        reconexoesPasta++;
+                        prog.Etapa = "Reconectando e reabrindo a pasta";
+                        prog.Publicar = false;
+                        if (progresso != null) progresso(prog);
+                        try
+                        {
+                            await sessao.ReconectarAsync(conta, segredo,
+                                pasta.NomeServidor);
+                        }
+                        catch (Exception excecaoReconectar)
+                        {
+                            if (!falhaFinal)
+                            {
+                                falhasPasta++;
+                                resultado.Falhas++;
+                            }
+                            RegistrarFalha(resultado, pasta.NomeExibicao +
+                                ": reconectar falhou (" +
+                                ConexaoSegura.Descrever(excecaoReconectar) +
+                                "); pendentes retomam na proxima " +
+                                "sincronizacao, sem duplicar.");
+                            pararPasta = true;
+                            break;
+                        }
+                        if (decisao == DecisaoAposFalha.ReconectarERetentar)
+                            continue;
+                        break;
+                    }
                 }
             }
             await confirmar();
@@ -840,8 +902,8 @@ namespace CorreioX.Servicos
             pasta.UltimaConferenciaUtc = DateTime.UtcNow;
             resultado.Pendentes += pendentes;
 
-            // Conferencia final da pasta tambem passa pela ordem:
-            // gravar, reler e so entao publicar metadados/contadores.
+            // Conferência final da pasta também passa pela ordem:
+            // gravar, reler e só então publicar metadados/contadores.
             prog.Etapa = "Conferindo pasta no espelho";
             prog.Pendentes = pendentes;
             prog.Publicar = false;
@@ -865,7 +927,8 @@ namespace CorreioX.Servicos
                 "; ja completas " + jaCompletas +
                 "; baixadas/gravadas/relidas " + confirmadasPasta +
                 "; pendentes " + pendentes +
-                "; falhas " + falhasPasta + ".");
+                "; falhas " + falhasPasta +
+                "; reconexoes " + reconexoesPasta + ".");
             return pendentes == 0 && falhasPasta == 0;
         }
 
@@ -892,8 +955,8 @@ namespace CorreioX.Servicos
                 return completa;
             }
 
-            // Grande (ou tamanho desconhecido): cabecalho + estrutura,
-            // depois so as partes de texto. Anexo vira metadado com
+            // Grande (ou tamanho desconhecido): cabeçalho + estrutura,
+            // depois só as partes de texto. Anexo vira metadado com
             // parte do servidor para baixar sob demanda.
             List<string> cabecalho = await sessao.ComandoAsync(
                 "UID FETCH " + item.Uid +
@@ -973,7 +1036,7 @@ namespace CorreioX.Servicos
         }
 
         /// <summary>
-        /// Baixa a mensagem completa sob demanda e devolve uma copia
+        /// Baixa a mensagem completa sob demanda e devolve uma cópia
         /// nova: quem chama grava criptografado, relê e só então mostra.
         /// </summary>
         public static async Task<Mensagem> BaixarCompletaImapAsync(
@@ -1118,6 +1181,8 @@ namespace CorreioX.Servicos
 
         // ---------------- POP3 ----------------
 
+        // POP3 sem parte seletiva: escopo recente por UIDL e RETR completo das
+        // faltantes em lotes confirmados; nada é apagado do servidor (sem DELE).
         /// <summary>
         /// POP3 na mesma ordem: escopo recente por UIDL, RETR completo
         /// das faltantes em lotes confirmados (gravar, reler, publicar).
@@ -1273,7 +1338,10 @@ namespace CorreioX.Servicos
                     bytesLote = 0;
                 };
 
-                foreach (int numero in numerosEscopo)
+                // Mais recentes primeiro, como no IMAP.
+                List<int> paraBaixarPop3 = new List<int>(numerosEscopo);
+                paraBaixarPop3.Reverse();
+                foreach (int numero in paraBaixarPop3)
                 {
                     string uidl = uidls[numero];
                     if (!conjuntoFaltantes.Contains(uidl)) continue;
@@ -1514,6 +1582,8 @@ namespace CorreioX.Servicos
 
         // ---------------- SMTP ----------------
 
+        // Envio SMTP: envelope por destinatário, DATA com ponto escapado e
+        // aceite 250 conferido; sem aceite do servidor, não é “enviado”.
         public static async Task EnviarSmtpAsync(Conta conta, string segredo, string para,
             string cc, string assunto, string corpo, List<Anexo> anexos, List<string> registro)
         {
@@ -1545,6 +1615,8 @@ namespace CorreioX.Servicos
             }
         }
 
+        // Abertura SMTP: EHLO, STARTTLS exigido quando não há TLS implícito,
+        // novo EHLO e AUTH PLAIN/LOGIN só dentro do TLS já estabelecido.
         private static async Task AbrirSmtpAsync(ConexaoSegura conexao, Conta conta, string segredo)
         {
             await conexao.ConectarAsync(conta.ServidorEnvio, conta.PortaEnvio, conta.TlsImplicitoEnvio);
@@ -1599,7 +1671,7 @@ namespace CorreioX.Servicos
             {
                 string linha = await conexao.LerLinhaAsync();
                 tudo.AppendLine(linha);
-                // Linha final: "250 texto" (espaco); continuacao: "250-texto".
+                // Linha final: "250 texto" (espaço); continuação: "250-texto".
                 if (linha.Length < 4 || linha[3] == ' ') return tudo.ToString().Trim();
             }
         }
@@ -1617,7 +1689,7 @@ namespace CorreioX.Servicos
             throw new ErroRede("smtp", "O servidor recusou " + comandoSeguro + ": " + Resumir(resposta));
         }
 
-        // ---------------- diagnostico ----------------
+        // ---------------- diagnóstico ----------------
 
         /// <summary>Testa recebimento e envio sem enviar mensagem. Erro nunca vazio.</summary>
         public static async Task<string> DiagnosticarAsync(Conta conta, string segredo)

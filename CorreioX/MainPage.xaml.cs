@@ -1,4 +1,17 @@
 // CorreioX para Lumia - Gabriel Santos - GNU GPL v3
+// Papel: tela única Metro (início, lista, leitura, composição, conta,
+// ajustes) e orquestração do que o usuário toca.
+// Entradas: toques/busca/formulários, Estado publicado em memória, progresso
+// da sincronização e resultados da rede.
+// Saídas: vistas atualizadas só a partir de estado gravado e relido; pedidos
+// de salvar/sincronizar/enviar/diagnosticar.
+// Invariantes: lista, contador, Recentes, conta e categoria vêm do mesmo
+// filtro (Consistência); leitura parcial nunca vira “nenhuma conta”.
+// Limites: não fala protocolo nem cifra direto: rede é Rede.cs, disco/cofre
+// é Persistência.cs, ordem do lote é OrdemSincronização.cs.
+// Falhas: erro vira texto com etapa e próximo passo; sincronização parcial
+// mantém o espelho e as pendentes retomam depois.
+//
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -16,7 +29,7 @@ using CorreioX.Servicos;
 
 namespace CorreioX
 {
-    /// <summary>Mostra o ponto azul somente em mensagem nao lida.</summary>
+    /// <summary>Mostra o ponto azul somente em mensagem não lida.</summary>
     public sealed class ConversorNaoLida : IValueConverter
     {
         public object Convert(object valor, Type tipoDestino, object parametro, string idioma)
@@ -48,6 +61,9 @@ namespace CorreioX
         private bool _carregado;
         private bool _sincronizando;
         private bool _sincronizarNovamente;
+        private bool _recarregarAoTerminar;
+        private bool _salvandoConta;
+        private string _ultimoProgressoSincronizacao = "";
         private string _filtroTipo = "pasta";
         private string _filtroContaId = "";
         private string _filtroChave = "INBOX";
@@ -82,6 +98,16 @@ namespace CorreioX
             CampoAssunto.TextChanged += AoEditarComposicao;
             CampoCorpo.TextChanged += AoEditarComposicao;
 
+            App.RegistrarEventoPedido = async tipo =>
+            {
+                try
+                {
+                    await _persistencia.RegistrarEventoAsync(tipo, "",
+                        "", "contas=" + _estado.Contas.Count,
+                        _estado.Revisao);
+                }
+                catch (Exception) { }
+            };
             App.SalvarEstadoPedido = async () =>
             {
                 CapturarRascunhoDaTela();
@@ -89,31 +115,69 @@ namespace CorreioX
             };
             App.RecarregarEstadoPedido = async () =>
             {
-                if (!_carregado || _sincronizando) return;
-                // Retomar funde disco e memoria; nunca troca por retrato
-                // escolhido so pelo relogio, que podia esconder a conta.
-                CapturarRascunhoDaTela();
-                string rascunhoId = _rascunhoAtual == null ? null : _rascunhoAtual.Id;
-                await _persistencia.RecarregarMesclandoAsync(_estado);
-                Sincronizacao.LimparDemonstracao(_estado);
-                Consistencia.Reparar(_estado);
-                if (rascunhoId != null)
+                if (!_carregado) return;
+                if (_sincronizando)
                 {
-                    Rascunho fundido = _estado.Rascunhos.FirstOrDefault(
-                        r => r.Id == rascunhoId);
-                    if (fundido != null) _rascunhoAtual = fundido;
+                    // Tela apagou no meio da sincronização: a conta
+                    // continua visível agora e o espelho é relido/
+                    // republicado assim que a sincronização terminar.
+                    // Até a 0.2.5 a retomada era ignorada neste caso e
+                    // a tela podia ficar sem a conta já gravada.
+                    _recarregarAoTerminar = true;
+                    AtualizarInicio();
+                    AplicarAjustesNaTela();
+                    if (!string.IsNullOrEmpty(_ultimoProgressoSincronizacao))
+                    {
+                        PainelProgressoSincronizacao.Visibility =
+                            Visibility.Visible;
+                        TextoProgressoSincronizacao.Text =
+                            _ultimoProgressoSincronizacao;
+                    }
+                    return;
                 }
-                if (_mensagemAberta != null)
-                {
-                    Mensagem fundida = _estado.Mensagens.FirstOrDefault(
-                        m => m.IdLocal == _mensagemAberta.IdLocal);
-                    if (fundida != null) _mensagemAberta = fundida;
-                }
-                AplicarAjustesNaTela();
-                AtualizarInicio();
-                if (VistaLista.Visibility == Visibility.Visible) AtualizarLista();
+                await RecarregarAposRetomadaAsync();
             };
             Loaded += AoCarregar;
+        }
+
+        // Retomada republica contas a partir do disco fundido antes de qualquer
+        // salvamento; durante sincronização, a recarga espera o fim do lote.
+        private async Task RecarregarAposRetomadaAsync()
+        {
+            // Retomar funde disco e memória e republica as contas antes
+            // de qualquer salvamento: estado sem conta conhecida nunca
+            // sobrescreve conta existente.
+            CapturarRascunhoDaTela();
+            string rascunhoId = _rascunhoAtual == null ? null : _rascunhoAtual.Id;
+            await _persistencia.RecarregarMesclandoAsync(_estado);
+            await IsolamentoConta.ComEstadoAsync(() =>
+            {
+                Sincronizacao.LimparDemonstracao(_estado);
+                Consistencia.Reparar(_estado);
+            });
+            if (rascunhoId != null)
+            {
+                Rascunho fundido = _estado.Rascunhos.FirstOrDefault(
+                    r => r.Id == rascunhoId);
+                if (fundido != null) _rascunhoAtual = fundido;
+            }
+            if (_mensagemAberta != null)
+            {
+                Mensagem fundida = _estado.Mensagens.FirstOrDefault(
+                    m => m.IdLocal == _mensagemAberta.IdLocal);
+                if (fundida != null) _mensagemAberta = fundida;
+            }
+            if (_contaEmEdicao != null)
+            {
+                Conta contaFundida = _estado.Contas.FirstOrDefault(
+                    c => c.Id == _contaEmEdicao.Id) ??
+                    IdentidadeConta.EncontrarExistente(
+                        _estado, _contaEmEdicao, null);
+                if (contaFundida != null) _contaEmEdicao = contaFundida;
+            }
+            AplicarAjustesNaTela();
+            AtualizarInicio();
+            if (VistaLista.Visibility == Visibility.Visible) AtualizarLista();
         }
 
         private static string NomeCategoria(string categoria)
@@ -150,8 +214,16 @@ namespace CorreioX
             }
             catch (Exception excecao)
             {
-                TextoEstadoInicio.Text = "Abri com o espelho local, mas algo falhou ao carregar: " +
-                    ConexaoSegura.Descrever(excecao) + " Toque em sincronizar para tentar de novo.";
+                // Leitura parcial nunca vira "nenhuma conta": tenta reler
+                // fundindo antes de mostrar a tela inicial.
+                try { await RecarregarAposRetomadaAsync(); }
+                catch (Exception) { }
+                TextoEstadoInicio.Text = _estado.Contas.Count > 0
+                    ? "Conta recuperada do espelho local apos falha de leitura: " +
+                      ConexaoSegura.Descrever(excecao)
+                    : "Nao consegui confirmar as contas no espelho local: " +
+                      ConexaoSegura.Descrever(excecao) +
+                      " Nao adicione a conta de novo ainda; feche e abra o app.";
                 AtualizarInicio();
                 MostrarVista("inicio");
             }
@@ -191,7 +263,7 @@ namespace CorreioX
             SubtituloCabecalho.Text = vista == "inicio" ? "local e cifrado" : _tituloListaAtual;
         }
 
-        // ---------------- inicio / navegacao ----------------
+        // ---------------- início / navegação ----------------
 
         private string DetalheNaoLidas(string tipo, string contaId, string chave)
         {
@@ -265,8 +337,15 @@ namespace CorreioX
 
             if (_estado.Contas.Count == 0)
             {
+                // Leitura incompleta/credencial no cofre nunca vira
+                // "nenhuma conta": é recuperação, não estado vazio.
                 TextoEstadoInicio.Text =
-                    "Nenhuma conta ainda. Toque em Adicionar conta para sincronizar suas mensagens.";
+                    _persistencia.LeituraIncompleta ||
+                    _persistencia.EvidenciaContaSemMetadados
+                        ? (_persistencia.UltimoAviso ??
+                           "Nao consegui confirmar as contas locais; " +
+                           "nao adicione de novo ainda.")
+                        : "Nenhuma conta ainda. Toque em Adicionar conta para sincronizar suas mensagens.";
             }
             else if (!_sincronizando)
             {
@@ -387,18 +466,20 @@ namespace CorreioX
             MostrarVista("lista");
         }
 
-        // ---------------- sincronizacao ----------------
+        // ---------------- sincronização ----------------
 
         private async void AoSincronizar(object remetente, RoutedEventArgs argumentos)
         {
             await SincronizarAsync(true);
         }
 
+        // Sincronização da tela: execução estendida, progresso com números reais
+        // e lista/contadores só quando o lote já foi gravado, relido e publicado.
         private async Task SincronizarAsync(bool manual)
         {
             if (_sincronizando)
             {
-                // Toque manual durante sincronizacao automatica nao some:
+                // Toque manual durante sincronização automática não some:
                 // roda de novo assim que a atual terminar.
                 if (manual)
                 {
@@ -411,7 +492,12 @@ namespace CorreioX
             if (_estado.Contas.Count == 0)
             {
                 if (manual)
-                    TextoEstadoInicio.Text = "Nenhuma conta para sincronizar. Toque em Adicionar conta.";
+                    TextoEstadoInicio.Text =
+                        _persistencia.LeituraIncompleta ||
+                        _persistencia.EvidenciaContaSemMetadados
+                            ? "Nao consegui confirmar as contas locais; " +
+                              "nao adicione de novo ainda. Feche e abra o app."
+                            : "Nenhuma conta para sincronizar. Toque em Adicionar conta.";
                 return;
             }
             _sincronizando = true;
@@ -425,13 +511,28 @@ namespace CorreioX
                 "Baixando mensagens completas, gravando no espelho " +
                 "criptografado e relendo antes de mostrar...";
             ResultadoImportacao importacao = null;
+            // Continuar ao trocar de app/apagar a tela, dentro do que o
+            // Windows permite; negado/revogado cancela limpo no lote.
+            string operacaoSync = Guid.NewGuid().ToString("N");
+            bool syncCancelada = false;
+            try
+            {
+                await _persistencia.RegistrarEventoAsync(
+                    "sincronizacao-iniciada", operacaoSync, "",
+                    "contas=" + _estado.Contas.Count, _estado.Revisao);
+            }
+            catch (Exception) { }
+            await ExecucaoEstendida.IniciarAsync(
+                "Sincronizando mensagens do CorreioX");
             try
             {
                 importacao = await Sincronizacao.SincronizarTodasAsync(
-                    _estado, _persistencia, false, null, prog =>
+                    _estado, _persistencia, false,
+                    ExecucaoEstendida.Token, prog =>
                     {
-                        // Numeros reais, sem travar a tela: so atualiza o texto.
+                        // Números reais, sem travar a tela: só atualiza o texto.
                         string texto = prog.Texto();
+                        _ultimoProgressoSincronizacao = texto;
                         bool publicar = prog.Publicar;
                         double fracao = prog.ABaixar > 0
                             ? Math.Min(1.0, (double)prog.Relidas / prog.ABaixar)
@@ -441,8 +542,8 @@ namespace CorreioX
                             {
                                 TextoProgressoSincronizacao.Text = texto;
                                 BarraProgressoSincronizacao.Value = fracao;
-                                // Lista/contadores so mudam quando o lote
-                                // ja foi gravado, relido e publicado.
+                                // Lista/contadores só mudam quando o lote
+                                // já foi gravado, relido e publicado.
                                 if (publicar)
                                 {
                                     AtualizarInicio();
@@ -454,6 +555,14 @@ namespace CorreioX
             }
             catch (Exception excecao)
             {
+                try
+                {
+                    await _persistencia.RegistrarEventoAsync(
+                        "sincronizacao-falhou", operacaoSync, "",
+                        "falha=" + excecao.GetType().Name,
+                        _estado.Revisao);
+                }
+                catch (Exception) { }
                 TextoEstadoInicio.Text = "Sincronizacao falhou: " + MensagemErro(excecao) +
                     " O espelho local continua aqui.";
                 TextoProgressoSincronizacao.Text =
@@ -461,14 +570,52 @@ namespace CorreioX
             }
             finally
             {
+                syncCancelada =
+                    ExecucaoEstendida.Token.IsCancellationRequested;
+                ExecucaoEstendida.Encerrar();
                 _sincronizando = false;
                 AnelProgresso.IsActive = false;
                 AnelProgresso.Visibility = Visibility.Collapsed;
                 BotaoSincronizar.IsEnabled = true;
             }
+            if (_recarregarAoTerminar)
+            {
+                _recarregarAoTerminar = false;
+                try { await RecarregarAposRetomadaAsync(); }
+                catch (Exception excecaoRecarga)
+                {
+                    TextoEstadoInicio.Text =
+                        "Sincronizacao terminou, mas nao consegui reler o " +
+                        "espelho ao retomar: " +
+                        ConexaoSegura.Descrever(excecaoRecarga) +
+                        " A conta continua configurada; feche e abra o app.";
+                }
+            }
             Consistencia.Reparar(_estado);
             AtualizarInicio();
+            AplicarAjustesNaTela();
             if (VistaLista.Visibility == Visibility.Visible) AtualizarLista();
+            try
+            {
+                await _persistencia.RegistrarEventoAsync(
+                    syncCancelada
+                        ? "sincronizacao-cancelada"
+                        : "sincronizacao-concluida",
+                    operacaoSync, "",
+                    "baixadas=" + (importacao == null ? 0 :
+                        importacao.BaixadasCompletas) +
+                    "; pendentes=" + (importacao == null ? 0 :
+                        importacao.Pendentes),
+                    _estado.Revisao);
+            }
+            catch (Exception) { }
+            if (!string.IsNullOrEmpty(ExecucaoEstendida.UltimoEvento))
+            {
+                _estado.DiagnosticoUltimaSincronizacao =
+                    ((_estado.DiagnosticoUltimaSincronizacao ?? "") +
+                     "\n" + ExecucaoEstendida.UltimoEvento).Trim();
+                await SalvarAsync();
+            }
             if (_sincronizarNovamente)
             {
                 _sincronizarNovamente = false;
@@ -728,7 +875,7 @@ namespace CorreioX
                 }
                 else if (conta != null && conta.ProtocoloRecebimento == "pop3")
                 {
-                    // POP3: nunca apaga do servidor por padrao; so sai do espelho.
+                    // POP3: nunca apaga do servidor por padrão; só sai do espelho.
                     FusaoEstado.RegistrarExclusao(_estado.MensagensExcluidas,
                         FusaoEstado.ChaveMensagem(m), _estado.Revisao + 1);
                     _estado.Mensagens.Remove(m);
@@ -799,15 +946,17 @@ namespace CorreioX
             TextoAcaoLeitura.Text = "Remetente marcado como confiavel neste aparelho.";
         }
 
+        // Anexo sob demanda: baixa, grava no espelho cifrado, relê e só então
+        // oferece salvar; anexo grande não é guardado acima do teto local.
         private async void AoTocarAnexo(object remetente, ItemClickEventArgs argumentos)
         {
             Anexo anexo = argumentos.ClickedItem as Anexo;
             if (anexo == null) return;
             if (string.IsNullOrEmpty(anexo.ConteudoBase64))
             {
-                // Anexo grande ficou como metadado na sincronizacao:
+                // Anexo grande ficou como metadado na sincronização:
                 // baixa sob demanda, grava no espelho criptografado,
-                // rele e so então oferece salvar.
+                // relê e só então oferece salvar.
                 Conta contaAnexo = _mensagemAberta == null
                     ? null : ContaDaMensagem(_mensagemAberta);
                 if (contaAnexo == null || _mensagemAberta == null)
@@ -895,7 +1044,7 @@ namespace CorreioX
             }
         }
 
-        // ---------------- composicao ----------------
+        // ---------------- composição ----------------
 
         private void AtualizarComboContasEnvio()
         {
@@ -1067,6 +1216,8 @@ namespace CorreioX
             }
         }
 
+        // Enviar só marca como enviado após aceite do SMTP; rascunho e cópia
+        // local seguem a mesma ordem de gravar e reler antes de publicar.
         private async void AoEnviar(object remetente, RoutedEventArgs argumentos)
         {
             CapturarRascunhoDaTela();
@@ -1197,7 +1348,7 @@ namespace CorreioX
             string provedor = ComboProvedor.SelectedItem as string;
             if (string.IsNullOrEmpty(provedor)) return;
             Conta preset = Presets.Criar(provedor);
-            // Preserva o que a pessoa ja digitou.
+            // Preserva o que a pessoa já digitou.
             preset.Nome = CampoNomeConta.Text;
             preset.Email = CampoEmailConta.Text;
             preset.Usuario = CampoUsuarioConta.Text;
@@ -1207,8 +1358,8 @@ namespace CorreioX
         private Conta LerContaDaTela(out string erro)
         {
             erro = "";
-            // Editar/diagnosticar trabalha numa copia: nada muda no estado
-            // antes de salvar, e diagnostico nao altera conta configurada.
+            // Editar/diagnosticar trabalha numa cópia: nada muda no estado
+            // antes de salvar, e diagnóstico não altera conta configurada.
             Conta conta = new Conta();
             if (_contaEmEdicao != null)
             {
@@ -1252,6 +1403,7 @@ namespace CorreioX
                 erro = "Preencha os servidores de recebimento e envio, ou escolha um provedor na lista.";
                 return null;
             }
+            IdentidadeConta.AtualizarChave(conta);
             if (conta.PortaRecebimento == 110 || conta.PortaEnvio == 25)
             {
                 erro = "Porta sem TLS nao e aceita. Use 993/995/465, ou 143/587 com STARTTLS exigido.";
@@ -1301,8 +1453,32 @@ namespace CorreioX
             }
         }
 
+        private void AbrirContaExistente(Conta existente, string senhaDigitada,
+            string aviso)
+        {
+            _contaEmEdicao = existente;
+            PreencherConta(existente);
+            List<string> provedores = new List<string>
+                { "Gmail", "Outlook", "Yahoo", "iCloud", "Manual" };
+            int indice = provedores.IndexOf(existente.Provedor);
+            _preenchendoConta = true;
+            ComboProvedor.SelectedIndex = indice >= 0 ? indice : 4;
+            _preenchendoConta = false;
+            if (!string.IsNullOrEmpty(senhaDigitada))
+                CampoSenhaConta.Password = senhaDigitada;
+            TituloConta.Text = "Conta " + existente.Email;
+            BotaoExcluirConta.Visibility = Visibility.Visible;
+            TextoErroConta.Text = aviso;
+            AtualizarInicio();
+            AplicarAjustesNaTela();
+            MostrarVista("conta");
+        }
+
+        // Salvar conta relê e funde antes de criar, reconhece a mesma caixa e
+        // confere exatamente uma conta da caixa antes de publicar tela e cofre.
         private async void AoSalvarConta(object remetente, RoutedEventArgs argumentos)
         {
+            if (_salvandoConta) return;
             string erro;
             Conta conta = LerContaDaTela(out erro);
             if (conta == null)
@@ -1310,39 +1486,158 @@ namespace CorreioX
                 TextoErroConta.Text = erro;
                 return;
             }
-            string segredo = SegredoDaTela(conta);
-            if (string.IsNullOrEmpty(segredo))
+            string senhaDigitada = CampoSenhaConta.Password ?? "";
+            _salvandoConta = true;
+            BotaoSalvarConta.IsEnabled = false;
+            try
             {
-                TextoErroConta.Text = "Digite a senha de aplicativo. " + Presets.DicaSenha(conta.Provedor);
-                return;
-            }
-            conta.Revisao = _estado.Revisao + 1;
-            conta.AtualizadoUtc = DateTime.UtcNow;
-            _estado.Contas.RemoveAll(c => c.Id == conta.Id);
-            _estado.Contas.Add(conta);
-            _persistencia.GuardarSegredo(conta.Id, segredo);
-            if (!await SalvarAsync() ||
-                !_estado.Contas.Any(c => c.Id == conta.Id))
-            {
-                // Conta continua em memoria e no cofre; nao fingir sucesso.
-                TextoErroConta.Text =
-                    "A conta ficou neste aparelho, mas o espelho nao gravou agora. " +
-                    TextoEstadoInicio.Text + " Toque em Salvar conta de novo.";
+                // Antes de criar qualquer conta, reler o espelho e fundir:
+                // se a leitura falhar, não criar às cegas (era assim que
+                // a mesma caixa duplicava com erro).
+                try
+                {
+                    await _persistencia.RecarregarMesclandoAsync(_estado);
+                    Consistencia.Reparar(_estado);
+                }
+                catch (Exception excecaoRecarga)
+                {
+                    TextoErroConta.Text =
+                        "Nao consegui reler o espelho local para confirmar " +
+                        "se esta conta ja existe (" +
+                        ConexaoSegura.Descrever(excecaoRecarga) +
+                        "). Nada foi criado nem duplicado; feche e abra " +
+                        "o app e tente de novo.";
+                    return;
+                }
+
+                Conta existente = IdentidadeConta.EncontrarExistente(
+                    _estado, conta,
+                    _contaEmEdicao == null ? null : _contaEmEdicao.Id);
+                if (existente != null)
+                {
+                    AbrirContaExistente(existente, senhaDigitada,
+                        "Conta ja configurada: " + existente.Email +
+                        " ja esta neste aparelho. Abri a conta existente " +
+                        "para editar; nada foi duplicado. Se a senha de " +
+                        "aplicativo mudou, confira e toque em Salvar conta.");
+                    return;
+                }
+
+                string segredo = senhaDigitada;
+                if (string.IsNullOrEmpty(segredo) && _contaEmEdicao != null)
+                    segredo = _persistencia.LerSegredo(_contaEmEdicao.Id);
+                if (string.IsNullOrEmpty(segredo))
+                {
+                    TextoErroConta.Text = "Digite a senha de aplicativo. " +
+                        Presets.DicaSenha(conta.Provedor);
+                    return;
+                }
+                if (_contaEmEdicao != null) conta.Id = _contaEmEdicao.Id;
+                IdentidadeConta.AtualizarChave(conta);
+
+                // Candidato isolado: gravar, reler e conferir exatamente
+                // uma conta desta caixa antes de publicar na tela/cofre.
+                Estado candidato = FusaoEstado.Clonar(_estado);
+                candidato.Contas.RemoveAll(c => c.Id == conta.Id);
+                conta.Revisao = candidato.Revisao + 1;
+                conta.AtualizadoUtc = DateTime.UtcNow;
+                candidato.Contas.Add(conta);
+                IdentidadeConta.NormalizarDuplicadas(candidato);
+                try
+                {
+                    await _persistencia.SalvarAsync(candidato);
+                }
+                catch (Exception excecaoSalvar)
+                {
+                    try { await RecarregarAposRetomadaAsync(); }
+                    catch (Exception) { }
+                    Conta recuperada = IdentidadeConta.EncontrarExistente(
+                        _estado, conta, null);
+                    string mensagem =
+                        "Nao consegui gravar a conta no espelho agora (" +
+                        ConexaoSegura.Descrever(excecaoSalvar) +
+                        "). Nada foi duplicado.";
+                    if (recuperada != null)
+                        AbrirContaExistente(recuperada, senhaDigitada,
+                            mensagem + " A conta ja configurada foi " +
+                            "recuperada do espelho e aberta para editar.");
+                    else
+                        TextoErroConta.Text = mensagem +
+                            " Toque em Salvar conta de novo.";
+                    return;
+                }
+
+                Estado relido = await _persistencia.CarregarAsync();
+                List<Conta> mesmaCaixa = relido.Contas
+                    .Where(c => IdentidadeConta.MesmaCaixa(c, conta)).ToList();
+                if (mesmaCaixa.Count != 1)
+                {
+                    await RecarregarAposRetomadaAsync();
+                    Conta recuperada = IdentidadeConta.EncontrarExistente(
+                        _estado, conta, null);
+                    if (recuperada != null)
+                        AbrirContaExistente(recuperada, senhaDigitada,
+                            "A releitura do espelho nao confirmou uma " +
+                            "unica conta desta caixa; abri a existente " +
+                            "sem duplicar. Toque em Salvar conta de novo.");
+                    else
+                        TextoErroConta.Text =
+                            "A releitura do espelho nao confirmou a conta; " +
+                            "nada foi duplicado. Toque em Salvar conta de novo.";
+                    return;
+                }
+                conta = mesmaCaixa[0];
+
+                if (!_persistencia.GuardarSegredo(conta.Id, segredo))
+                {
+                    await RecarregarAposRetomadaAsync();
+                    Conta recuperada = IdentidadeConta.EncontrarExistente(
+                        _estado, conta, null) ?? conta;
+                    AbrirContaExistente(recuperada, senhaDigitada,
+                        "A conta esta salva no espelho, mas o cofre do " +
+                        "Windows nao confirmou a senha. Confira a senha " +
+                        "de aplicativo e toque em Salvar conta de novo; " +
+                        "nada foi duplicado.");
+                    return;
+                }
+
+                await IsolamentoConta.ComEstadoAsync(() =>
+                {
+                    FusaoEstado.MesclarEm(_estado, relido);
+                    Consistencia.Reparar(_estado);
+                });
+                try
+                {
+                    await _persistencia.RegistrarEventoAsync(
+                        _contaEmEdicao == null
+                            ? "conta-criada" : "conta-editada",
+                        "", conta.Id, "conta-confirmada-no-espelho",
+                        _estado.Revisao);
+                }
+                catch (Exception) { }
+                CampoSenhaConta.Password = "";
+                TextoSegundoPlano.Text =
+                    await Sincronizacao.RegistrarTarefaAsync(_estado);
+                _contaEmEdicao = _estado.Contas.First(c => c.Id == conta.Id);
                 AtualizarInicio();
-                return;
+                AplicarAjustesNaTela();
+                TextoEstadoInicio.Text = "Conta " + conta.Email +
+                    " salva. Sincronizando...";
+                MostrarVista("inicio");
+                await SincronizarAsync(true);
             }
-            CampoSenhaConta.Password = "";
-            TextoSegundoPlano.Text = await Sincronizacao.RegistrarTarefaAsync(_estado);
-            _contaEmEdicao = _estado.Contas.First(c => c.Id == conta.Id);
-            AtualizarInicio();
-            TextoEstadoInicio.Text = "Conta " + conta.Email + " salva. Sincronizando...";
-            MostrarVista("inicio");
-            await SincronizarAsync(true);
+            finally
+            {
+                _salvandoConta = false;
+                BotaoSalvarConta.IsEnabled = true;
+            }
         }
 
+        // Excluir é o único caminho que some com a conta: confirmação, lápide
+        // gravada no registro e no espelho, e só então remoção da tela/cofre.
         private async void AoExcluirConta(object remetente, RoutedEventArgs argumentos)
         {
-            if (_contaEmEdicao == null) return;
+            if (_contaEmEdicao == null || _salvandoConta) return;
             Conta conta = _contaEmEdicao;
             MessageDialog confirmacao = new MessageDialog(
                 "Excluir a conta " + conta.Email + " deste aparelho? " +
@@ -1354,27 +1649,85 @@ namespace CorreioX
             confirmacao.CancelCommandIndex = 1;
             IUICommand escolha = await confirmacao.ShowAsync();
             if (escolha == null || escolha.Label != "Excluir") return;
-            long revisao = _estado.Revisao + 1;
-            FusaoEstado.RegistrarExclusao(_estado.ContasExcluidas, conta.Id, revisao);
-            foreach (Mensagem m in _estado.Mensagens.Where(m => m.ContaId == conta.Id))
-                FusaoEstado.RegistrarExclusao(_estado.MensagensExcluidas,
-                    FusaoEstado.ChaveMensagem(m), revisao);
-            _estado.Contas.RemoveAll(c => c.Id == conta.Id);
-            _estado.Pastas.RemoveAll(p => p.ContaId == conta.Id);
-            _estado.Mensagens.RemoveAll(m => m.ContaId == conta.Id);
-            if (!await SalvarAsync())
+
+            _salvandoConta = true;
+            BotaoExcluirConta.IsEnabled = false;
+            try
+            {
+                await _persistencia.RecarregarMesclandoAsync(_estado);
+                Consistencia.Reparar(_estado);
+                List<Conta> grupo = _estado.Contas
+                    .Where(c => IdentidadeConta.MesmaCaixa(c, conta)).ToList();
+                if (grupo.Count == 0) grupo.Add(conta);
+                HashSet<string> ids = new HashSet<string>(
+                    grupo.Select(c => c.Id));
+
+                Estado candidato = FusaoEstado.Clonar(_estado);
+                long revisao = candidato.Revisao + 1;
+                foreach (Conta doGrupo in grupo)
+                    IdentidadeConta.RegistrarExclusao(candidato, doGrupo, revisao);
+                foreach (Mensagem m in candidato.Mensagens
+                             .Where(m => ids.Contains(m.ContaId)).ToList())
+                {
+                    FusaoEstado.RegistrarExclusao(candidato.MensagensExcluidas,
+                        FusaoEstado.ChaveMensagem(m), revisao);
+                    FusaoEstado.RegistrarExclusao(candidato.MensagensExcluidas,
+                        m.IdLocal, revisao);
+                }
+                foreach (Rascunho r in candidato.Rascunhos
+                             .Where(r => ids.Contains(r.ContaId)).ToList())
+                    FusaoEstado.RegistrarExclusao(candidato.RascunhosExcluidos,
+                        r.Id, revisao);
+                candidato.Contas.RemoveAll(c => ids.Contains(c.Id));
+                candidato.Pastas.RemoveAll(p => ids.Contains(p.ContaId));
+                candidato.Mensagens.RemoveAll(m => ids.Contains(m.ContaId));
+                candidato.Rascunhos.RemoveAll(r => ids.Contains(r.ContaId));
+
+                await _persistencia.SalvarAsync(candidato);
+                Estado relido = await _persistencia.CarregarAsync();
+                if (relido.Contas.Any(c => IdentidadeConta.MesmaCaixa(c, conta)))
+                {
+                    TextoErroConta.Text =
+                        "A releitura ainda mostra esta conta no espelho; " +
+                        "a exclusao nao foi confirmada. Toque em Excluir " +
+                        "de novo.";
+                    await RecarregarAposRetomadaAsync();
+                    return;
+                }
+                await IsolamentoConta.ComEstadoAsync(() =>
+                {
+                    FusaoEstado.MesclarEm(_estado, relido);
+                    Consistencia.Reparar(_estado);
+                });
+                try
+                {
+                    await _persistencia.RegistrarEventoAsync(
+                        "conta-excluida", "", conta.Id,
+                        "exclusao-confirmada", _estado.Revisao);
+                }
+                catch (Exception) { }
+                foreach (string id in ids) _persistencia.RemoverSegredo(id);
+                _contaEmEdicao = null;
+                AtualizarInicio();
+                AplicarAjustesNaTela();
+                TextoEstadoInicio.Text = "Conta " + conta.Email +
+                    " removida deste aparelho. Nada foi apagado no provedor.";
+                MostrarVista("inicio");
+            }
+            catch (Exception excecao)
             {
                 TextoErroConta.Text =
-                    "Nao consegui gravar a exclusao agora. " + TextoEstadoInicio.Text;
-                AtualizarInicio();
-                return;
+                    "Nao consegui gravar a exclusao agora (" +
+                    ConexaoSegura.Descrever(excecao) +
+                    "). A conta continua configurada.";
+                try { await RecarregarAposRetomadaAsync(); }
+                catch (Exception) { }
             }
-            _persistencia.RemoverSegredo(conta.Id);
-            _contaEmEdicao = null;
-            AtualizarInicio();
-            TextoEstadoInicio.Text = "Conta " + conta.Email +
-                " removida deste aparelho. Nada foi apagado no provedor.";
-            MostrarVista("inicio");
+            finally
+            {
+                _salvandoConta = false;
+                BotaoExcluirConta.IsEnabled = true;
+            }
         }
 
         private void AoCopiarDiagnostico(object remetente, RoutedEventArgs argumentos)

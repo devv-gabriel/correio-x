@@ -1,5 +1,18 @@
 // CorreioX para Lumia - Gabriel Santos - GNU GPL v3
-// Modelos do dominio. Nenhuma senha mora aqui: segredo so no PasswordVault.
+// Papel: modelos persistidos do espelho local (conta, pasta, mensagem,
+// anexo, rascunho, ajustes, lápides) e presets de provedor.
+// Entradas: dados vindos da tela, da rede já analisada e da desserialização
+// do estado cifrado.
+// Saídas: objetos DataContract serializáveis; GarantirListas normaliza nulos
+// e tetos vindos de versões antigas.
+// Invariantes: nenhuma senha mora aqui (só PasswordVault); categoria/spam
+// são só locais; identidade da caixa é a chave canônica.
+// Limites: preset não garante login: Gmail/Yahoo/iCloud pedem senha de
+// aplicativo e Outlook exige OAuth2, que este app não usa.
+// Falhas: campo ausente em estado antigo vira padrão seguro em
+// GarantirListas, sem inventar conta nem servidor.
+//
+// Modelos do domínio. Nenhuma senha mora aqui: segredo só no PasswordVault.
 using System;
 using System.Collections.Generic;
 using System.Runtime.Serialization;
@@ -7,6 +20,8 @@ using System.Runtime.Serialization;
 namespace CorreioX.Dominio
 {
     [DataContract]
+    // Conta configurada. Revisão/atualização decidem a fusão entre cópias;
+    // UltimoErro é diagnóstico legível, nunca senha nem conteúdo de mensagem.
     public sealed class Conta
     {
         [DataMember] public string Id { get; set; }
@@ -18,17 +33,20 @@ namespace CorreioX.Dominio
         [DataMember] public string ProtocoloRecebimento { get; set; }
         [DataMember] public string ServidorRecebimento { get; set; }
         [DataMember] public int PortaRecebimento { get; set; }
-        // true = TLS implicito; false = STARTTLS exigido (sem downgrade).
+        // true = TLS implícito; false = STARTTLS exigido (sem downgrade).
         [DataMember] public bool TlsImplicitoRecebimento { get; set; }
         [DataMember] public string ServidorEnvio { get; set; }
         [DataMember] public int PortaEnvio { get; set; }
         [DataMember] public bool TlsImplicitoEnvio { get; set; }
-        // Autenticacao somente por senha. Quando o provedor exige, e a senha
-        // de aplicativo revogavel; a senha principal pode ser recusada.
+        // Autenticação somente por senha. Quando o provedor exige, é a senha
+        // de aplicativo revogável; a senha principal pode ser recusada.
         [DataMember] public DateTime UltimaSincronizacaoUtc { get; set; }
         [DataMember] public long Revisao { get; set; }
         [DataMember] public DateTime AtualizadoUtc { get; set; }
         [DataMember] public string UltimoErro { get; set; }
+        // Identidade canônica da caixa (0.2.6): protocolo|servidor|porta|usuário
+        // normalizados. Duas contas com a mesma chave são a mesma caixa.
+        [DataMember] public string ChaveCanonica { get; set; }
 
         public Conta()
         {
@@ -37,13 +55,15 @@ namespace CorreioX.Dominio
             ProtocoloRecebimento = "imap";
             ServidorRecebimento = ""; PortaRecebimento = 993; TlsImplicitoRecebimento = true;
             ServidorEnvio = ""; PortaEnvio = 465; TlsImplicitoEnvio = true;
-            UltimoErro = "";
+            UltimoErro = ""; ChaveCanonica = "";
             UltimaSincronizacaoUtc = DateTime.MinValue;
             AtualizadoUtc = DateTime.UtcNow;
         }
     }
 
     [DataContract]
+    // Pasta do servidor ou local. Escopo e contagens descrevem a última
+    // conferência: o que deveria estar completo no espelho e o que falta.
     public sealed class Pasta
     {
         [DataMember] public string ContaId { get; set; }
@@ -54,7 +74,7 @@ namespace CorreioX.Dominio
         [DataMember] public int TotalServidor { get; set; }
         [DataMember] public long UidValidade { get; set; }
         [DataMember] public long MaiorUid { get; set; }
-        // Escopo configurado da ultima conferencia: quantas mensagens
+        // Escopo configurado da última conferência: quantas mensagens
         // recentes desta pasta devem estar completas no espelho local.
         [DataMember] public int EscopoConfigurado { get; set; }
         [DataMember] public int TotalEscopoServidor { get; set; }
@@ -96,12 +116,16 @@ namespace CorreioX.Dominio
     }
 
     [DataContract]
+    // Mensagem do espelho local. CorpoBaixado separa completa de só cabeçalho;
+    // revisão/atualização local preservam favorita, leitura e categoria corrigida na fusão.
     public sealed class Mensagem
     {
         [DataMember] public string IdLocal { get; set; }
         [DataMember] public string ContaId { get; set; }
         [DataMember] public string PastaServidor { get; set; }
-        // UID IMAP ou UIDL POP3; vazio para mensagens locais/demonstracao.
+        // UID IMAP ou UIDL POP3; vazio quando a mensagem não veio do servidor
+        // (enviada local, por exemplo). Resíduo de demonstração de versão antiga
+        // também pode vir vazio, mas é removido na limpeza, não é conta nova.
         [DataMember] public string IdServidor { get; set; }
         [DataMember] public string Remetente { get; set; }
         [DataMember] public string RemetenteEmail { get; set; }
@@ -190,8 +214,8 @@ namespace CorreioX.Dominio
     [DataContract]
     public sealed class Ajustes
     {
-        // Campo antigo mantido so para migrar estado da 0.1.x; a 0.2 remove
-        // todas as mensagens de demonstracao e nao oferece mais a opcao.
+        // Campo antigo mantido só para migrar estado da 0.1.x; a 0.2 remove
+        // todas as mensagens de demonstração e não oferece mais a opção.
         [DataMember] public bool MostrarDemonstracao { get; set; }
         [DataMember] public bool ImagensRemotas { get; set; }
         [DataMember] public bool Notificacoes { get; set; }
@@ -221,6 +245,8 @@ namespace CorreioX.Dominio
     }
 
     [DataContract]
+    // Estado inteiro do espelho cifrado. Revisão geral e do classificador
+    // evitam que retrato velho sobrescreva entidade mais nova na fusão.
     public sealed class Estado
     {
         [DataMember] public List<Conta> Contas { get; set; }
@@ -230,7 +256,7 @@ namespace CorreioX.Dominio
         [DataMember] public Ajustes Ajustes { get; set; }
         // Aprendizado local do classificador: termo -> categoria -> peso.
         [DataMember] public Dictionary<string, Dictionary<string, int>> PesosAprendidos { get; set; }
-        // Remetentes marcados pelo usuario como spam ou confiaveis (so local).
+        // Remetentes marcados pelo usuário como spam ou confiáveis (só local).
         [DataMember] public List<string> RemetentesSpam { get; set; }
         [DataMember] public List<string> RemetentesConfiaveis { get; set; }
         [DataMember] public CorreioX.Servicos.RedeNeuralEstado RedeNeural { get; set; }
@@ -238,7 +264,7 @@ namespace CorreioX.Dominio
         [DataMember] public int VersaoEstado { get; set; }
         [DataMember] public long Revisao { get; set; }
         [DataMember] public long RevisaoClassificador { get; set; }
-        // Lapides: exclusao explicita nao ressuscita na fusao com reserva.
+        // Lápides: exclusão explícita não ressuscita na fusão com reserva.
         [DataMember] public List<ExclusaoRegistro> ContasExcluidas { get; set; }
         [DataMember] public List<ExclusaoRegistro> MensagensExcluidas { get; set; }
         [DataMember] public List<ExclusaoRegistro> RascunhosExcluidos { get; set; }
@@ -255,13 +281,15 @@ namespace CorreioX.Dominio
             RemetentesSpam = new List<string>();
             RemetentesConfiaveis = new List<string>();
             DiagnosticoUltimaSincronizacao = "";
-            VersaoEstado = 4;
+            VersaoEstado = 6;
             ContasExcluidas = new List<ExclusaoRegistro>();
             MensagensExcluidas = new List<ExclusaoRegistro>();
             RascunhosExcluidos = new List<ExclusaoRegistro>();
             AtualizadoUtc = DateTime.UtcNow;
         }
 
+        // Normalização defensiva após desserializar: estado antigo ou parcial
+        // ganha listas e padrões seguros aqui, antes de qualquer fusão ou tela.
         public void GarantirListas()
         {
             if (Contas == null) Contas = new List<Conta>();
@@ -275,6 +303,18 @@ namespace CorreioX.Dominio
             if (ContasExcluidas == null) ContasExcluidas = new List<ExclusaoRegistro>();
             if (MensagensExcluidas == null) MensagensExcluidas = new List<ExclusaoRegistro>();
             if (RascunhosExcluidos == null) RascunhosExcluidos = new List<ExclusaoRegistro>();
+            foreach (Conta c in Contas)
+            {
+                if (c.Nome == null) c.Nome = "";
+                if (c.Email == null) c.Email = "";
+                if (c.Usuario == null) c.Usuario = "";
+                if (c.Provedor == null) c.Provedor = "Manual";
+                if (c.ProtocoloRecebimento == null) c.ProtocoloRecebimento = "imap";
+                if (c.ServidorRecebimento == null) c.ServidorRecebimento = "";
+                if (c.ServidorEnvio == null) c.ServidorEnvio = "";
+                if (c.UltimoErro == null) c.UltimoErro = "";
+                if (c.ChaveCanonica == null) c.ChaveCanonica = "";
+            }
             foreach (Mensagem m in Mensagens)
             {
                 if (m.Anexos == null) m.Anexos = new List<Anexo>();
@@ -306,6 +346,8 @@ namespace CorreioX.Dominio
     /// <summary>Presets de provedor. Todos somente TLS; nada de porta em claro.</summary>
     public static class Presets
     {
+        // Preset só preenche servidor/porta/TLS conhecidos; usuário, e-mail e
+        // senha de aplicativo continuam sendo da pessoa, conferidos no diagnóstico.
         public static Conta Criar(string provedor)
         {
             Conta c = new Conta();

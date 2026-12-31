@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-Instala ou atualiza o CorreioX 0.2.4 no Lumia por USB ou Wi-Fi.
+Instala ou atualiza o CorreioX 0.2.7 no Lumia por USB ou Wi-Fi.
 
 .DESCRIPTION
 Usa o WinAppDeployCmd.exe do Windows 10 SDK. Antes, no Lumia:
@@ -11,6 +11,18 @@ Deixe a tela desbloqueada durante a instalacao.
 USB: nao passe -Ip; o script procura 127.0.0.1 na lista de aparelhos.
 Wi-Fi: passe -Ip com o IP do Lumia e -Pin com o codigo de pareamento
 mostrado em Para desenvolvedores > Parear. Nao envie o PIN no chat.
+Papel: instalar ou atualizar o .appx ja compilado no Lumia por USB
+(127.0.0.1) ou Wi-Fi com pareamento.
+Entradas: pacote e dependencias ARM em .\saida, WinAppDeployCmd do SDK,
+-Ip/-Pin opcionais e -Atualizar para pacote existente.
+Saidas: instalacao pelo WinAppDeployCmd e instrucao para abrir o CorreioX no
+aparelho.
+Invariantes: aparelho precisa estar listado antes de tentar conectar; PIN de
+pareamento nunca vai para chat nem log.
+Limites: script ASCII puro com CRLF; nao compila, nao configura conta e nao
+apaga o espelho local do app.
+Falhas: USB/servico IpOverUsbSvc, descoberta desligada, tela bloqueada ou
+pacote ja existente param com o proximo passo exato.
 #>
 
 param(
@@ -27,6 +39,8 @@ if (-not (Test-Path -LiteralPath $saida)) {
     throw "Nao achei a pasta saida. Compile primeiro com .\ferramentas\compilar.ps1."
 }
 
+# Ordem: achar o .appx mais recente e as dependencias ARM, localizar o
+# WinAppDeployCmd, listar aparelhos e so conectar se o alvo aparecer.
 $pacote = Get-ChildItem -LiteralPath $saida -Recurse -Filter "*.appx" |
     Where-Object { $_.FullName -notmatch "\\Dependencies\\" } |
     Sort-Object LastWriteTime -Descending |
@@ -103,6 +117,8 @@ if ($textoAparelhos -notmatch [regex]::Escape($Ip)) {
     throw "Instalacao interrompida antes de tentar conectar: aparelho nao listado em $Ip."
 }
 
+# install para primeira vez, update com -Atualizar; dependencias ARM vao
+# junto e o PIN so entra no comando quando o pareamento e pedido.
 $comando = if ($Atualizar) { "update" } else { "install" }
 $argumentos = @($comando, "-file", $pacote.FullName, "-ip", $Ip)
 if ($Pin) {

@@ -1,6 +1,18 @@
 // CorreioX para Lumia - Gabriel Santos - GNU GPL v3
-// Analise pura de respostas IMAP (sem WinRT), testavel com transcricoes
-// sinteticas realistas. Nenhum conteudo de mensagem entra no diagnostico.
+// Papel: análise pura (sem WinRT) das respostas IMAP: LIST, SELECT, FETCH de
+// escopo/cabeçalhos/completa e BODYSTRUCTURE.
+// Entradas: linhas e literais já lidos do fluxo TLS, conta e pasta de destino.
+// Saídas: InfoSelecaoImap, itens de escopo, partes MIME e Mensagem montada
+// para o lote ainda não publicado.
+// Invariantes: nenhum conteúdo de mensagem entra em diagnóstico; nome de
+// pasta é o último elemento do LIST, mesmo com delimitador entre aspas.
+// Limites: não abre conexão nem decide baixar: quem conversa com o servidor
+// é Rede.cs; aqui só interpreta texto.
+// Falhas: resposta estranha vira campo vazio/padrão ou item ignorado, para
+// uma pasta ruim não derrubar as outras.
+//
+// Análise pura de respostas IMAP (sem WinRT), testável com transcrições
+// sintéticas realistas. Nenhum conteúdo de mensagem entra no diagnóstico.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -57,7 +69,7 @@ namespace CorreioX.Servicos
         {
             if (string.IsNullOrEmpty(linhaList)) return "";
             // * LIST (\HasNoChildren) "/" "[Gmail]/Todos os e-mails"
-            // O nome e o ultimo elemento; delimitador tambem pode vir entre aspas.
+            // O nome é o último elemento; delimitador também pode vir entre aspas.
             int ultimaAspa = linhaList.LastIndexOf('"');
             if (ultimaAspa > 0)
             {
@@ -92,7 +104,7 @@ namespace CorreioX.Servicos
             if (ultimo == "TRASH" || ultimo == "BIN" || ultimo == "DELETED ITEMS" ||
                 ultimo.IndexOf("LIXEIRA", StringComparison.Ordinal) >= 0) return 5;
             // "Todos os e-mails"/All Mail duplica a caixa de entrada no Gmail:
-            // fica por ultimo e nunca pode travar a sincronizacao principal.
+            // fica por último e nunca pode travar a sincronização principal.
             if (ultimo == "ALL MAIL" || ultimo.IndexOf("TODOS OS", StringComparison.Ordinal) >= 0 ||
                 ultimo.IndexOf("ALLMAIL", StringComparison.Ordinal) >= 0) return 9;
             return 6;
@@ -158,9 +170,9 @@ namespace CorreioX.Servicos
         {
             List<Mensagem> mensagens = new List<Mensagem>();
             falhasParsing = 0;
-            // A conexao entrega cada literal remontado numa string com quebras,
-            // mas aceitar tambem a transcricao linha a linha deixa o parser
-            // robusto a variacoes do servidor.
+            // A conexão entrega cada literal remontado numa string com quebras,
+            // mas aceitar também a transcrição linha a linha deixa o parser
+            // robusto a variações do servidor.
             List<string> blocos = new List<string>();
             string atual = null;
             foreach (string linha in linhas)
@@ -207,7 +219,7 @@ namespace CorreioX.Servicos
             if (uid <= 0 || quebra < 0) return null;
             string prefixo = linha.Substring(0, quebra);
             string bruto = linha.Substring(quebra + 1);
-            // Remove a linha final ")" do FETCH, sem tocar no cabecalho.
+            // Remove a linha final ")" do FETCH, sem tocar no cabeçalho.
             string[] linhasBruto = bruto.Replace("\r\n", "\n").Split('\n');
             if (linhasBruto.Length > 0 && linhasBruto[linhasBruto.Length - 1].Trim() == ")")
                 bruto = string.Join("\n", linhasBruto, 0, linhasBruto.Length - 1);
@@ -314,6 +326,8 @@ namespace CorreioX.Servicos
         }
 
 
+        // Escopo antes de baixar: UID, tamanho e lida decidem o que falta e
+        // se a mensagem cabe inteira ou vai por partes de texto mais metadados.
         /// <summary>FETCH (UID FLAGS RFC822.SIZE) do escopo, sem corpo.</summary>
         public static List<ItemEscopoImap> AnalisarFetchEscopo(
             IEnumerable<string> linhas)
@@ -378,7 +392,7 @@ namespace CorreioX.Servicos
         }
 
         /// <summary>
-        /// Cabecalho + BODYSTRUCTURE de mensagem grande: metadados de
+        /// Cabeçalho + BODYSTRUCTURE de mensagem grande: metadados de
         /// anexos sem baixar os bytes deles.
         /// </summary>
         public static Mensagem AnalisarFetchCabecalhoEstrutura(
@@ -456,8 +470,8 @@ namespace CorreioX.Servicos
         }
 
         /// <summary>
-        /// Aplica corpo MIME completo: texto, HTML sanitizado, previa e
-        /// anexos dentro dos tetos locais (acima, so metadados).
+        /// Aplica corpo MIME completo: texto, HTML sanitizado, prévia e
+        /// anexos dentro dos tetos locais (acima, só metadados).
         /// </summary>
         public static void AplicarCorpo(Mensagem mensagem, MensagemMime mime)
         {
@@ -503,10 +517,19 @@ namespace CorreioX.Servicos
 
         private static string RemoverFechoFetch(string bruto)
         {
-            string[] linhas = (bruto ?? "").Replace("\r\n", "\n").Split('\n');
-            int fim = linhas.Length;
-            while (fim > 0 && linhas[fim - 1].Trim() == ")") fim--;
-            return string.Join("\n", linhas, 0, fim);
+            // Só apara o fecho ")" do FETCH no fim, sem Split/Join da
+            // mensagem inteira (custo alto em mensagem de vários MB).
+            string texto = bruto ?? "";
+            while (true)
+            {
+                string aparado = texto.TrimEnd('\r', '\n', ' ', '\t');
+                if (!aparado.EndsWith(")")) return texto;
+                int quebra = aparado.LastIndexOf('\n');
+                string ultima = quebra < 0 ? aparado
+                    : aparado.Substring(quebra + 1).Trim();
+                if (ultima != ")") return texto;
+                texto = quebra < 0 ? "" : aparado.Substring(0, quebra);
+            }
         }
 
         // ---------- BODYSTRUCTURE ----------
@@ -518,6 +541,8 @@ namespace CorreioX.Servicos
             public bool EhLista { get { return Filhos != null; } }
         }
 
+        // BODYSTRUCTURE vira lista de partes com número do servidor: é esse
+        // número que permite baixar texto agora e anexo sob demanda depois.
         public static List<ParteImap> AnalisarBodyStructure(string prefixo)
         {
             List<ParteImap> partes = new List<ParteImap>();
@@ -607,8 +632,8 @@ namespace CorreioX.Servicos
             if (no == null || !no.EhLista || no.Filhos.Count == 0) return;
             if (no.Filhos[0].EhLista)
             {
-                // Multipart: filhos lista sao as partes; o subtipo vem
-                // depois delas. Numero IMAP: 1, 2, 2.1, 2.2...
+                // Multipart: filhos lista são as partes; o subtipo vem
+                // depois delas. Número IMAP: 1, 2, 2.1, 2.2...
                 int numero = 0;
                 foreach (NoImap filho in no.Filhos)
                 {
@@ -639,8 +664,8 @@ namespace CorreioX.Servicos
             long tamanho;
             if (long.TryParse(ValorFilho(no, 6), out tamanho))
                 parte.Tamanho = tamanho;
-            // Disposicao: procura lista ("attachment" ("filename" ...))
-            // depois dos campos basicos, sem depender de indice exato.
+            // Disposição: procura lista ("attachment" ("filename" ...))
+            // depois dos campos básicos, sem depender de índice exato.
             for (int i = 7; i < no.Filhos.Count; i++)
             {
                 NoImap filho = no.Filhos[i];
@@ -661,7 +686,7 @@ namespace CorreioX.Servicos
             if (tipo == "message" && subtipo == "rfc822")
             {
                 // Mensagem anexada: metadado de anexo, sem descer nela
-                // durante a sincronizacao (corpo principal ja veio).
+                // durante a sincronização (corpo principal já veio).
                 parte.Disposicao = "attachment";
                 if (string.IsNullOrEmpty(parte.NomeArquivo))
                     parte.NomeArquivo = "mensagem-anexada.eml";
@@ -695,7 +720,9 @@ namespace CorreioX.Servicos
             return Mime.BytesLatinos(bruto ?? "");
         }
 
-        /// <summary>Literal de um FETCH de parte: texto apos a 1a quebra.</summary>
+        // Literal do FETCH remontado a partir das linhas já lidas: o tamanho
+        // declarado manda, para não engolir a resposta seguinte do protocolo.
+        /// <summary>Literal de um FETCH de parte: texto após a 1a quebra.</summary>
         public static string ExtrairLiteralFetch(IEnumerable<string> linhas)
         {
             string melhor = "";

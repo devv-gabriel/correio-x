@@ -1,16 +1,28 @@
 // CorreioX para Lumia - Gabriel Santos - GNU GPL v3
-// Fusao segura do espelho local. Ate a 0.2.2, instancias divergentes
-// (tela, sincronizacao manual, segundo plano, suspensao) podiam salvar
+// Papel: fusão segura do espelho por entidade e revisão entre tela,
+// sincronização, segundo plano, reserva e temporários.
+// Entradas: dois retratos de Estado (memória, principal, reserva,
+// temporário, registro de contas).
+// Saídas: Estado fundido/clonado sem compartilhar objetos com a origem.
+// Invariantes: conta configurada nunca some por fusão; só some por exclusão
+// explícita com lápide de revisão maior.
+// Limites: não lê disco nem cifra: quem carrega candidatos é
+// GravacaoAtomica/Persistência; aqui decide quem vence.
+// Falhas: entidade mais nova/completa vence; retrato velho não sobrescreve
+// conta, mensagem ou rascunho mais novo.
+//
+// Fusão segura do espelho local. Até a 0.2.2, instâncias divergentes
+// (tela, sincronização manual, segundo plano, suspensão) podiam salvar
 // um retrato velho por cima de um novo: a leitura escolhia a primeira
-// copia valida (principal) e ignorava reserva/temporario mais completos,
+// cópia válida (principal) e ignorava reserva/temporário mais completos,
 // e uma releitura atualizava a assinatura sem trocar o estado da tela,
 // liberando o salvamento seguinte a sobrescrever a conta recem-criada.
 //
-// Invariante da 0.2.3: conta configurada NUNCA some por sincronizacao,
-// segundo plano, falha, migracao, recuperacao ou salvamento concorrente.
-// So some por exclusao explicita confirmada, registrada como lapide com
-// revisao. Toda leitura e todo salvamento fundem principal, reserva,
-// temporarios e o estado em memoria por entidade e revisao.
+// Invariante da 0.2.3: conta configurada NUNCA some por sincronização,
+// segundo plano, falha, migração, recuperação ou salvamento concorrente.
+// Só some por exclusão explícita confirmada, registrada como lápide com
+// revisão. Toda leitura e todo salvamento fundem principal, reserva,
+// temporários e o estado em memória por entidade e revisão.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -22,6 +34,8 @@ namespace CorreioX.Servicos
 {
     public static class FusaoEstado
     {
+        // Clone por serialização: a cópia não compartilha objeto com a tela,
+        // para rede/fusão trabalharem sem mutar o estado publicado no meio.
         public static Estado Clonar(Estado estado)
         {
             if (estado == null) return new Estado();
@@ -69,6 +83,8 @@ namespace CorreioX.Servicos
             return resultado;
         }
 
+        // Fusão por entidade: lápides primeiro, depois contas/pastas/mensagens/
+        // rascunhos pela revisão e completude; origem velha nunca apaga destino novo.
         public static void MesclarEm(Estado destino, Estado origem)
         {
             if (destino == null || origem == null) return;
@@ -83,8 +99,27 @@ namespace CorreioX.Servicos
             destino.RascunhosExcluidos = MesclarLapides(
                 destino.RascunhosExcluidos, outro.RascunhosExcluidos);
 
+            // Duplicatas da mesma caixa (GUIDs diferentes) remapeiam
+            // para a sobrevivente antes de fundir entidades: mensagem,
+            // pasta e rascunho da duplicata não se perdem nem duplicam.
+            Dictionary<string, string> mapaContas =
+                IdentidadeConta.CriarMapaRemapeamento(
+                    destino.Contas.Concat(outro.Contas),
+                    destino.ContasExcluidas);
+            IdentidadeConta.RemapearEntidades(destino, mapaContas);
+            IdentidadeConta.RemapearEntidades(outro, mapaContas);
+            HashSet<string> contasMortas = new HashSet<string>(
+                mapaContas.Where(par => par.Value == null)
+                    .Select(par => par.Key));
+            destino.Rascunhos.RemoveAll(r => contasMortas.Contains(r.ContaId));
+            outro.Rascunhos.RemoveAll(r => contasMortas.Contains(r.ContaId));
+            destino.Pastas.RemoveAll(p => contasMortas.Contains(p.ContaId));
+            outro.Pastas.RemoveAll(p => contasMortas.Contains(p.ContaId));
+            destino.Mensagens.RemoveAll(m => contasMortas.Contains(m.ContaId));
+            outro.Mensagens.RemoveAll(m => contasMortas.Contains(m.ContaId));
+
             destino.Contas = MesclarContas(destino.Contas, outro.Contas,
-                destino.ContasExcluidas);
+                destino.ContasExcluidas, mapaContas);
             destino.Pastas = MesclarPastas(destino.Pastas, outro.Pastas,
                 destino.ContasExcluidas);
             destino.Mensagens = MesclarMensagens(destino.Mensagens, outro.Mensagens,
@@ -95,7 +130,7 @@ namespace CorreioX.Servicos
             if (outro.Ajustes.Revisao > destino.Ajustes.Revisao)
                 destino.Ajustes = outro.Ajustes;
 
-            // Classificador: quem aprendeu por ultimo (revisao propria)
+            // Classificador: quem aprendeu por último (revisão própria)
             // manda nos pesos; listas de remetentes fundem sem conflito.
             if (outro.RevisaoClassificador > destino.RevisaoClassificador)
             {
@@ -110,8 +145,8 @@ namespace CorreioX.Servicos
                 destino.RemetentesSpam = Unir(destino.RemetentesSpam, outro.RemetentesSpam);
                 destino.RemetentesConfiaveis = Unir(
                     destino.RemetentesConfiaveis, outro.RemetentesConfiaveis);
-                // Remetente nas duas listas: confiavel vence (acao explicita
-                // de "nao e spam" nao pode ser desfeita por copia velha).
+                // Remetente nas duas listas: confiável vence (ação explícita
+                // de "não é spam" não pode ser desfeita por cópia velha).
                 destino.RemetentesSpam.RemoveAll(
                     r => destino.RemetentesConfiaveis.Contains(r));
                 if (destino.RedeNeural == null) destino.RedeNeural = outro.RedeNeural;
@@ -125,14 +160,15 @@ namespace CorreioX.Servicos
                 destino.DiagnosticoUltimaSincronizacao =
                     outro.DiagnosticoUltimaSincronizacao;
 
+            IdentidadeConta.NormalizarDuplicadas(destino);
             destino.Revisao = Math.Max(destino.Revisao, outro.Revisao);
             if (outro.AtualizadoUtc > destino.AtualizadoUtc)
                 destino.AtualizadoUtc = outro.AtualizadoUtc;
-            destino.VersaoEstado = 4;
+            destino.VersaoEstado = 6;
             destino.GarantirListas();
         }
 
-        // ---------- lapides / exclusao explicita ----------
+        // ---------- lápides / exclusão explícita ----------
 
         public static void RegistrarExclusao(List<ExclusaoRegistro> lapides,
             string id, long revisao)
@@ -161,6 +197,13 @@ namespace CorreioX.Servicos
                 return m.ContaId + "|mid|" +
                     m.IdMensagem.Trim().Trim('<', '>').ToLowerInvariant();
             return m.ContaId + "|local|" + m.IdLocal;
+        }
+
+        public static List<ExclusaoRegistro> MesclarLapidesPublico(
+            List<ExclusaoRegistro> a, List<ExclusaoRegistro> b)
+        {
+            return MesclarLapides(a ?? new List<ExclusaoRegistro>(),
+                b ?? new List<ExclusaoRegistro>());
         }
 
         private static List<ExclusaoRegistro> MesclarLapides(
@@ -198,12 +241,24 @@ namespace CorreioX.Servicos
         }
 
         private static List<Conta> MesclarContas(List<Conta> a, List<Conta> b,
-            List<ExclusaoRegistro> lapides)
+            List<ExclusaoRegistro> lapides,
+            Dictionary<string, string> mapaContas)
         {
             Dictionary<string, Conta> mapa = new Dictionary<string, Conta>();
+            Estado referencia = new Estado();
+            referencia.ContasExcluidas = lapides;
             foreach (Conta conta in a.Concat(b))
             {
                 if (string.IsNullOrEmpty(conta.Id)) continue;
+                string sobrevivente;
+                if (mapaContas != null &&
+                    mapaContas.TryGetValue(conta.Id, out sobrevivente))
+                {
+                    if (sobrevivente == null) continue; // excluida explicitamente
+                    conta.Id = sobrevivente;
+                }
+                if (IdentidadeConta.FoiExcluida(referencia, conta)) continue;
+                IdentidadeConta.AtualizarChave(conta);
                 Conta atual;
                 if (!mapa.TryGetValue(conta.Id, out atual))
                 {
@@ -212,7 +267,7 @@ namespace CorreioX.Servicos
                 }
                 Conta vencedora = CompararConta(conta, atual) >= 0 ? conta : atual;
                 Conta perdedora = vencedora == conta ? atual : conta;
-                // Marca de sincronizacao nunca regride na fusao.
+                // Marca de sincronização nunca regride na fusão.
                 if (perdedora.UltimaSincronizacaoUtc > vencedora.UltimaSincronizacaoUtc)
                 {
                     vencedora.UltimaSincronizacaoUtc = perdedora.UltimaSincronizacaoUtc;
@@ -270,6 +325,8 @@ namespace CorreioX.Servicos
             return mapa.Values.ToList();
         }
 
+        // Mensagem duplicada funde preservando corpo completo, favorita, leitura,
+        // categoria corrigida e spam local; cabeçalho sozinho não rebaixa completa.
         private static List<Mensagem> MesclarMensagens(List<Mensagem> a,
             List<Mensagem> b, List<ExclusaoRegistro> contasExcluidas,
             List<ExclusaoRegistro> lapides)
@@ -277,8 +334,8 @@ namespace CorreioX.Servicos
             Dictionary<string, Mensagem> mapa = new Dictionary<string, Mensagem>();
             foreach (Mensagem mensagem in a.Concat(b))
             {
-                // Mensagem orfa fica: metadado da conta pode voltar de
-                // outra copia. So some com lapide explicita.
+                // Mensagem órfã fica: metadado da conta pode voltar de
+                // outra cópia. Só some com lápide explícita.
                 if (!string.IsNullOrEmpty(mensagem.ContaId) &&
                     mensagem.Revisao <= RevisaoLapide(
                         contasExcluidas, mensagem.ContaId))
@@ -319,7 +376,7 @@ namespace CorreioX.Servicos
             }
             if (vencedora.TamanhoServidor <= 0)
                 vencedora.TamanhoServidor = perdedora.TamanhoServidor;
-            // Conteudo de anexo ja baixado nao se perde para metadado.
+            // Conteúdo de anexo já baixado não se perde para metadado.
             if (vencedora.Anexos != null && perdedora.Anexos != null)
                 foreach (Anexo anexo in vencedora.Anexos)
                 {

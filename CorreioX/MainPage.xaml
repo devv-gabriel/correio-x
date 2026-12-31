@@ -1,3 +1,17 @@
+<!--
+  Papel: desenho da página única Metro: cabeçalho, progresso, início, lista,
+  leitura, composição, conta e ajustes.
+  Entradas: nomes x:Name e eventos que o MainPage.xaml.cs liga; textos de
+  tela definidos aqui e no código.
+  Saídas: vistas sobrepostas no estilo Windows Phone, com navegação inferior
+  e linha de progresso com números reais.
+  Invariantes: uma vista principal por vez; lista/contadores só mudam quando
+  o lote já foi gravado, relido e publicado.
+  Limites: XAML não decide regra: filtro, sincronização, cifra e protocolo
+  ficam nos serviços C#.
+  Falhas: nome de controle ou evento divergente do código quebra a
+  compilação/abertura, sem tocar nos dados locais.
+-->
 <Page
     x:Class="CorreioX.MainPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -17,7 +31,7 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- Cabecalho -->
+        <!-- Cabeçalho -->
         <Grid Grid.Row="0" Background="{StaticResource PainelBrush}" Padding="16,10">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
@@ -38,7 +52,7 @@
                     AutomationProperties.Name="Nova mensagem" />
         </Grid>
 
-        <!-- Linha de progresso da sincronizacao, com numeros reais -->
+        <!-- Linha de progresso da sincronização, com números reais -->
         <StackPanel Grid.Row="1" Padding="16,6" Visibility="Collapsed"
                     x:Name="PainelProgressoSincronizacao">
             <TextBlock x:Name="TextoProgressoSincronizacao"
@@ -48,7 +62,7 @@
                          Foreground="{StaticResource DestaqueBrush}" />
         </StackPanel>
 
-        <!-- Conteudo -->
+        <!-- Conteúdo -->
         <Grid Grid.Row="2">
 
             <!-- INICIO: contas, pastas, categorias -->
@@ -329,7 +343,7 @@
                                Text="O pacote e instalado por sideload com certificado local de teste, nao com assinatura de loja: confira o SHA-256 do ZIP antes de compilar. O Windows 10 Mobile esta fora de suporte e nao houve auditoria externa, entao isto nao e promessa de seguranca absoluta. Para testar, prefira conta secundaria ou senha de aplicativo revogavel e PIN forte no aparelho." />
                     <TextBlock Text="Sobre" Style="{StaticResource TituloSecao}" />
                     <TextBlock Style="{StaticResource TextoComum}"
-                               Text="CorreioX 0.2.4 para Windows 10 Mobile, de Gabriel Santos. Licenca GNU GPL v3. IMAP/POP3/SMTP somente com TLS e senha/senha de aplicativo; rede neural local classifica categorias e spam so no espelho local; senhas so no cofre do Windows." />
+                               Text="CorreioX 0.2.7 para Windows 10 Mobile, de Gabriel Santos. Licenca GNU GPL v3. IMAP/POP3/SMTP somente com TLS e senha/senha de aplicativo; rede neural local classifica categorias e spam so no espelho local; senhas so no cofre do Windows." />
                     <TextBlock x:Name="TextoSobreEstado" Style="{StaticResource TextoSecundario}" Margin="0,8,0,0" />
                     <TextBlock Style="{StaticResource TextoSecundario}" Margin="0,8,0,0"
                                Text="Em segundo plano ele baixa mensagens completas recentes da caixa de entrada em lotes, grava no espelho criptografado, rele e so entao publica, com internet, no intervalo permitido pelo Windows (minimo de 15 minutos). Nao e push instantaneo. Toast e Live Tile avisam apos sincronizar." />
@@ -339,7 +353,7 @@
             </ScrollViewer>
         </Grid>
 
-        <!-- Navegacao inferior -->
+        <!-- Navegação inferior -->
         <Grid Grid.Row="3" Background="{StaticResource PainelBrush}">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />

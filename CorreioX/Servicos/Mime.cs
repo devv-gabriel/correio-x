@@ -1,5 +1,18 @@
 // CorreioX para Lumia - Gabriel Santos - GNU GPL v3
-// Analise MIME pura (sem WinRT), testavel com dados sinteticos.
+// Papel: análise e montagem MIME puras (sem WinRT): codificações,
+// cabeçalhos, partes, anexos, HTML seguro e envio.
+// Entradas: mensagem bruta baixada ou campos de composição com anexos
+// escolhidos pelo usuário.
+// Saídas: MensagemMime com texto/HTML/anexos, HTML sanitizado para o WebView
+// e mensagem pronta para o SMTP.
+// Invariantes: anexo acima do teto local vira metadado; HTML perde script,
+// formulário, manipulador on* e URL javascript:.
+// Limites: charset desconhecido cai para UTF-8 sem exceção; profundidade
+// multipart e corpo têm teto para o aparelho de 1 GB.
+// Falhas: parte malformada é ignorada ou vira texto seguro; nunca executa
+// conteúdo do e-mail nem baixa imagem remota sozinho.
+//
+// Análise MIME pura (sem WinRT), testável com dados sintéticos.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -24,7 +37,7 @@ namespace CorreioX.Servicos
 
     public static class Mime
     {
-        // ---------- codificacoes ----------
+        // ---------- codificações ----------
 
         public static string DecodificarBytes(byte[] bytes, string charset)
         {
@@ -51,7 +64,7 @@ namespace CorreioX.Servicos
                 foreach (byte b in bytes) sb.Append(b == 0xA4 ? '\u20AC' : (char)b);
                 return sb.ToString();
             }
-            // Charset desconhecido: tenta UTF-8 sem lancar excecao.
+            // Charset desconhecido: tenta UTF-8 sem lançar exceção.
             return new UTF8Encoding(false, false).GetString(bytes, 0, bytes.Length);
         }
 
@@ -127,7 +140,7 @@ namespace CorreioX.Servicos
                 }
                 else
                 {
-                    // Caractere ja decodificado no meio do texto: mantem em UTF-8.
+                    // Caractere já decodificado no meio do texto: mantém em UTF-8.
                     bytes.AddRange(new UTF8Encoding(false).GetBytes(c.ToString()));
                 }
             }
@@ -168,7 +181,7 @@ namespace CorreioX.Servicos
                     break;
                 }
                 string meio = valor.Substring(i, inicio - i);
-                // Espaco entre dois encoded-words nao faz parte do texto.
+                // Espaço entre dois encoded-words não faz parte do texto.
                 if (!(anteriorEraEncoded && meio.Trim().Length == 0))
                     resultado.Append(meio);
 
@@ -194,7 +207,7 @@ namespace CorreioX.Servicos
             return resultado.ToString().Trim();
         }
 
-        // ---------- cabecalhos ----------
+        // ---------- cabeçalhos ----------
 
         public static Dictionary<string, string> AnalisarCabecalhos(string bloco)
         {
@@ -243,7 +256,7 @@ namespace CorreioX.Servicos
                 int igual = p.IndexOf('=');
                 if (igual <= 0) continue;
                 string chave = p.Substring(0, igual).Trim();
-                // filename*=utf-8''nome%20com%20espaco (RFC 2231 simplificado)
+                // filename*=utf-8''nome%20com%20espaço (RFC 2231 simplificado)
                 bool estendido = chave.EndsWith("*");
                 if (estendido) chave = chave.Substring(0, chave.Length - 1);
                 if (!string.Equals(chave, nome, StringComparison.OrdinalIgnoreCase)) continue;
@@ -286,6 +299,8 @@ namespace CorreioX.Servicos
 
         // ---------- mensagem completa ----------
 
+        // Entrada da análise completa: separa cabeçalhos do corpo e desce nas
+        // partes multipart com teto de profundidade, sem executar nada do e-mail.
         public static MensagemMime Analisar(string bruto)
         {
             MensagemMime mensagem = new MensagemMime();
@@ -359,7 +374,9 @@ namespace CorreioX.Servicos
                 anexo.Nome = string.IsNullOrEmpty(nomeArquivo) ? "anexo" : nomeArquivo;
                 anexo.TipoMime = tipo;
                 anexo.Tamanho = bytes.Length;
-                // Teto de 5 MB por anexo no espelho local (1 GB de RAM/storage).
+                // Teto de 5 MB por anexo guardado aqui (Lumia com 1 GB): acima dele
+                // ficam só os metadados; o conteúdo continua no servidor e pode
+                // ser baixado sob demanda, sem encher o espelho cifrado.
                 if (bytes.Length <= 5 * 1024 * 1024)
                     anexo.ConteudoBase64 = Convert.ToBase64String(bytes);
                 mensagem.Anexos.Add(anexo);
@@ -422,7 +439,7 @@ namespace CorreioX.Servicos
             return partes;
         }
 
-        // ---------- enderecos e datas ----------
+        // ---------- endereços e datas ----------
 
         public static void AnalisarEndereco(string valor, out string nome, out string email)
         {
@@ -462,7 +479,7 @@ namespace CorreioX.Servicos
             }
             limpo = limpo.Replace(" GMT", " +00:00").Replace(" UT", " +00:00")
                          .Replace(" Z", " +00:00");
-            // Dia da semana errado nao pode derrubar a data.
+            // Dia da semana errado não pode derrubar a data.
             int virgula = limpo.IndexOf(", ");
             if (virgula > 0 && virgula <= 4) limpo = limpo.Substring(virgula + 2);
             string[] formatos =
@@ -528,15 +545,27 @@ namespace CorreioX.Servicos
 
         private static string RemoverBloco(string html, string tag)
         {
-            string resultado = html;
-            while (true)
+            // Passada única com StringBuilder: até a 0.2.4 cada bloco
+            // removido copiava o HTML inteiro de novo, e um e-mail de
+            // marketing com muitos blocos travava o parse no Lumia.
+            StringBuilder sb = new StringBuilder(html.Length);
+            int i = 0;
+            while (i < html.Length)
             {
-                int inicio = resultado.IndexOf("<" + tag, StringComparison.OrdinalIgnoreCase);
-                if (inicio < 0) return resultado;
-                int fim = resultado.IndexOf("</" + tag + ">", inicio, StringComparison.OrdinalIgnoreCase);
-                if (fim < 0) return resultado.Substring(0, inicio);
-                resultado = resultado.Substring(0, inicio) + resultado.Substring(fim + tag.Length + 3);
+                int inicio = html.IndexOf("<" + tag, i,
+                    StringComparison.OrdinalIgnoreCase);
+                if (inicio < 0)
+                {
+                    sb.Append(html.Substring(i));
+                    break;
+                }
+                sb.Append(html.Substring(i, inicio - i));
+                int fim = html.IndexOf("</" + tag + ">", inicio,
+                    StringComparison.OrdinalIgnoreCase);
+                if (fim < 0) break;
+                i = fim + tag.Length + 3;
             }
+            return sb.ToString();
         }
 
         public static string DecodificarEntidades(string texto)
@@ -555,7 +584,7 @@ namespace CorreioX.Servicos
 
         /// <summary>
         /// Sanitiza HTML para o WebView com JavaScript desligado: remove script,
-        /// iframe, objeto, formulario, manipuladores on*, URLs javascript: e,
+        /// iframe, objeto, formulário, manipuladores on*, URLs javascript: e,
         /// se imagens remotas estiverem desligadas, o src de imagens http(s).
         /// </summary>
         public static string SanitizarHtml(string html, bool imagensRemotas)
@@ -587,15 +616,23 @@ namespace CorreioX.Servicos
 
         private static string RemoverTagSolta(string html, string tag)
         {
-            string resultado = html;
-            while (true)
+            StringBuilder sb = new StringBuilder(html.Length);
+            int i = 0;
+            while (i < html.Length)
             {
-                int inicio = resultado.IndexOf("<" + tag, StringComparison.OrdinalIgnoreCase);
-                if (inicio < 0) return resultado;
-                int fim = resultado.IndexOf('>', inicio);
-                if (fim < 0) return resultado.Substring(0, inicio);
-                resultado = resultado.Substring(0, inicio) + resultado.Substring(fim + 1);
+                int inicio = html.IndexOf("<" + tag, i,
+                    StringComparison.OrdinalIgnoreCase);
+                if (inicio < 0)
+                {
+                    sb.Append(html.Substring(i));
+                    break;
+                }
+                sb.Append(html.Substring(i, inicio - i));
+                int fim = html.IndexOf('>', inicio);
+                if (fim < 0) break;
+                i = fim + 1;
             }
+            return sb.ToString();
         }
 
         private static string LimparTag(string tag, bool imagensRemotas)
@@ -675,6 +712,8 @@ namespace CorreioX.Servicos
             return "=?UTF-8?B?" + base64 + "?=";
         }
 
+        // Montagem para envio: cabeçalhos codificados, corpo e anexos em
+        // base64 quebrado em linhas; quem envia é o SMTP em Rede.cs.
         public static string MontarMensagemEnvio(string deNome, string deEmail, string para, string cc,
             string assunto, string corpo, List<Anexo> anexos)
         {
@@ -736,6 +775,8 @@ namespace CorreioX.Servicos
             return sb.ToString().TrimEnd('\r', '\n');
         }
 
+        // Endereços para RCPT TO: extrai só o endereço de cada destinatário;
+        // nome de exibição não vai para o envelope SMTP.
         public static List<string> ExtrairEnderecos(string texto)
         {
             List<string> enderecos = new List<string>();

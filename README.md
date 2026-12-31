@@ -1,4 +1,4 @@
-# CorreioX 0.2.4 para Windows 10 Mobile
+# CorreioX 0.2.7 para Windows 10 Mobile
 
 Cliente de e-mail Metro para Lumia/Windows 10 Mobile (piso 14393, ARM),
 de Gabriel Santos, GNU GPL v3. Uso pessoal e comunitário. Não está em loja,
@@ -8,6 +8,113 @@ O CorreioX nasceu com foco em desktop e, infelizmente, não funcionou bem
 naquele formato. Agora ele serve como ferramenta no Windows 10 Mobile, até
 quando der. Desenvolvedor sozinho e independente, por paixão em programar.
 Espero que a comunidade faça bons frutos disso.
+
+## O que mudou na 0.2.7
+
+- **Conta sobrevive a processo morto:** relato real com foto: tela
+  desligou sincronizando, o sistema matou a atividade em segundo
+  plano e a abertura mostrou "nenhuma conta". Causa estrutural: a
+  conta so existia dentro do espelho grande, leitura ilegivel virava
+  estado vazio indistinguivel de "nunca houve conta" e temporarios
+  eram apagados antes da troca. Agora contas e lapides tambem moram
+  num **registro separado pequeno, cifrado e atomico**, gravado antes
+  do espelho grande em todo salvamento; abertura funde registro +
+  principal + reserva + temporarios. Temporario nunca e apagado antes
+  da troca confirmada.
+- **Leitura incompleta nunca vira "nenhuma conta":** copia vazia,
+  corrompida ou ilegivel e credencial no cofre sem metadados geram
+  diagnostico de recuperacao e aviso para nao adicionar de novo.
+  Estado vazio so quando nao ha conta em nenhuma copia valida nem
+  credencial correspondente.
+- **Journal transacional cifrado:** conta criada/editada/excluida,
+  sincronizacao iniciada/concluida/falhou/cancelada, lote baixado/
+  gravado/relido/publicado, salvamento, suspensao, retomada, segundo
+  plano, falha e recuperacao ficam registrados sem senha, sem
+  endereco e sem conteudo de e-mail. Retencao de 300 entradas,
+  compactacao preservando operacao incompleta, cadeia de hash.
+  Operacao interrompida aparece no diagnostico e faltantes retomam
+  sem duplicar.
+- **Continua ao trocar de app:** sincronizacao pede
+  `ExtendedExecutionSession` (API UWP desde 10240, sem capacidade
+  restrita) para seguir ao trocar de app/apagar a tela; checkpoint
+  em `EnteredBackground`, progresso republicado ao voltar e tarefa
+  em segundo plano com deferral/cancelamento limpo. Limite honesto:
+  o Windows pode negar ou revogar a execucao estendida (bateria,
+  memoria, politica); nesse caso para limpo no lote, preserva conta
+  e confirmado, registra a etapa e retoma faltantes depois. Nao e
+  execucao infinita nem push instantaneo.
+- **Flush antes da troca:** arquivo temporario e gravado por stream
+  com `FlushAsync` antes de fechar/renomear; o UWP 14393 nao expoe
+  fsync de arquivo, entao esse e o checkpoint mais forte disponivel.
+- **Nao publique releases 0.2.2.0-0.2.6.0 como correcao completa.**
+  Monte e teste a 0.2.7.0; atualizar por cima preserva conta, senha
+  no cofre, mensagens e rascunhos, inclusive duplicata antiga.
+
+## O que mudou na 0.2.6
+
+- **Conta nao some ao apagar a tela:** ate a 0.2.5, se a tela apagasse
+  durante a sincronizacao, a retomada era ignorada enquanto
+  sincronizava e a tela podia ficar sem a conta ja gravada no espelho.
+  Agora a conta continua visivel na retomada e o espelho e relido,
+  fundido e republicado assim que a sincronizacao termina, antes de
+  qualquer salvamento novo. Falha de leitura tambem nao vira mais
+  "nenhuma conta": o app tenta recuperar do espelho e, se nao
+  confirmar, manda nao adicionar de novo ainda.
+- **Adicionar a mesma conta nao duplica:** cada caixa tem identidade
+  canonica (protocolo, servidor, porta e usuario normalizados; caixa
+  alta/baixa, espacos e usuario sem dominio nao criam conta nova, e o
+  mesmo e-mail via IMAP/POP3 e a mesma caixa). Antes de criar, o app
+  rele o espelho; se a conta ja existe, mostra "Conta ja configurada"
+  e abre a existente para editar, sem duplicar e sem erro de cofre.
+  Se a releitura falhar, nada e criado as cegas.
+- **Duplicatas antigas fundem:** contas duplicadas da mesma caixa ja
+  gravadas viram uma so na abertura/fusao, remapeando pastas,
+  mensagens e rascunhos, deduplicando o repetido e migrando a senha
+  do cofre da duplicata para a sobrevivente se ela nao tiver senha.
+- **Isolamento por caixa:** trava de sincronizacao, progresso, erro,
+  diagnostico e publicacao sao por conta. A mesma caixa nunca
+  sincroniza duas vezes ao mesmo tempo (manual x segundo plano), uma
+  caixa lenta/com falha nao bloqueia nem contamina as outras, e lote
+  de uma conta so publica as entidades dela; as outras ficam
+  intocadas. O espelho continua unico e criptografado, com fusao por
+  entidade, sem migracao arriscada de arquivos.
+- **Invariante dura:** conta configurada nunca some por
+  sincronizacao, tela apagada, suspensao, segundo plano, falha,
+  recuperacao ou salvamento concorrente. Fatia/lote sem a conta e
+  recusado. So exclusao explicita confirmada remove, com lapide do
+  id, da chave canonica e do e-mail: copia antiga de duplicata nao
+  ressuscita a conta. Readicionar depois da exclusao continua
+  possivel.
+- **Nao publique releases 0.2.2.0-0.2.5.0 como correcao completa.**
+  Monte e teste a 0.2.7.0; atualizar por cima preserva conta, senha
+  no cofre, mensagens e rascunhos, inclusive se houver duplicata
+  antiga da mesma caixa.
+
+## O que mudou na 0.2.5
+
+- **Nao para mais em 2 mensagens:** ate a 0.2.4 a leitura de protocolo
+  era byte a byte (lenta no Lumia e no limite curto do segundo plano),
+  o download ia da mensagem mais antiga do escopo para a mais nova e
+  uma falha de leitura numa mensagem encerrava a pasta inteira, com as
+  pastas seguintes tentando na sessao morta. Relato real no Gmail:
+  "nao passa de dois email baixados".
+- **Leitura em buffer:** linha e literal IMAP/POP3 saem de blocos de
+  16 KB, com contagem exata do literal; conteudo que parece resposta
+  ("* 999 FETCH", "CX9 OK") nao e confundido com protocolo.
+- **Mais recentes primeiro** no IMAP e no POP3: mensagem antiga
+  problematica nao segura as novas atras dela.
+- **Reconecta e continua:** se a sessao cair ou dessincronizar no meio
+  de uma mensagem, o lote ja baixado e gravado criptografado, relido e
+  publicado primeiro; depois reconecta, reabre a pasta, tenta a mesma
+  mensagem uma vez e, se ela falhar de novo, segue para as demais
+  (ate 3 reconexoes por pasta). Falha individual registra UID, etapa e
+  resposta, fica pendente explicita e nao para as seguintes. Queda ao
+  abrir/planejar a pasta reconecta e tenta a pasta de novo.
+- Progresso mostra "baixando mensagem X de Y do escopo", reconexao e
+  os numeros de sempre; diagnostico registra reconexoes por pasta.
+- **Nao publique releases 0.2.2.0-0.2.4.0 como sincronizacao
+  completa.** Monte e teste a 0.2.7.0; atualizar por cima preserva
+  conta, senha no cofre, mensagens e rascunhos.
 
 ## O que mudou na 0.2.4
 
@@ -51,7 +158,7 @@ Espero que a comunidade faça bons frutos disso.
   falhar ou nao conferir na ida-e-volta, nada e gravado sem cifra e o
   espelho anterior fica intacto.
 - **Nao publique releases 0.2.2.0/0.2.3.0 montadas antes desta correcao
-  como se sincronizassem completo.** Monte e teste a 0.2.4.0; atualizar
+  como se sincronizassem completo.** Monte e teste a 0.2.7.0; atualizar
   por cima com `-Atualizar` preserva conta, senha no cofre, mensagens,
   rascunhos e completa os cabecalhos antigos dentro do escopo.
 

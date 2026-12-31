@@ -1,10 +1,22 @@
 // CorreioX para Lumia - Gabriel Santos - GNU GPL v3
-// Fonte unica de verdade para o que esta visivel: lista, contador,
+// Papel: fonte única do que está visível: lista, contador, Recentes, conta e
+// categoria usam exatamente o mesmo filtro.
+// Entradas: Estado publicado e o filtro pedido (tipo, conta, chave).
+// Saídas: mensagens visíveis deduplicadas e ordenadas, totais, não lidas e
+// reparos contados.
+// Invariantes: contador é o total visível do filtro; não lidas vão no
+// detalhe, nunca escondidas no número principal.
+// Limites: não baixa, não grava e não classifica: só lê o espelho publicado
+// e repara inconsistência local conhecida.
+// Falhas: duplicata pela mesma chave aparece uma vez; reparo devolve quantos
+// ajustes fez para a tela decidir salvar.
+//
+// Fonte única de verdade para o que está visível: lista, contador,
 // Recentes, conta e categoria usam EXATAMENTE o mesmo filtro.
-// Ate a 0.2.1 o contador contava so nao lidas (sem dizer), a enviada
-// local morava numa pasta sem item na tela e aparecia so na categoria:
-// a tela dizia 0 com mensagem dentro. Aqui contador = total visivel
-// do filtro, e nao lidas vai no detalhe.
+// Até a 0.2.1 o contador contava só não lidas (sem dizer), a enviada
+// local morava numa pasta sem item na tela e aparecia só na categoria:
+// a tela dizia 0 com mensagem dentro. Aqui contador = total visível
+// do filtro, e não lidas vai no detalhe.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -25,7 +37,7 @@ namespace CorreioX.Servicos
             return m.ContaId + "|local|" + m.IdLocal;
         }
 
-        /// <summary>Mensagens visiveis de um filtro, deduplicadas e ordenadas.</summary>
+        /// <summary>Mensagens visíveis de um filtro, deduplicadas e ordenadas.</summary>
         public static List<Mensagem> Visiveis(Estado estado, string tipo,
             string contaId, string chave)
         {
@@ -69,17 +81,22 @@ namespace CorreioX.Servicos
             return Visiveis(estado, tipo, contaId, chave).Count(m => !m.Lida);
         }
 
+        // Reparo local contado: preenche vazios, garante pasta navegável da
+        // enviada local e devolve quantos ajustes fez; quem chama decide salvar.
         /// <summary>
-        /// Repara estado gravado por versoes anteriores sem apagar conta,
+        /// Repara estado gravado por versões anteriores sem apagar conta,
         /// mensagem real nem rascunho: preenche conta/pasta/categoria
-        /// vazias, garante a pasta de enviados locais e funde a copia
-        /// local de enviada com a copia do servidor quando ela chega.
+        /// vazias, garante a pasta de enviados locais e funde a cópia
+        /// local de enviada com a cópia do servidor quando ela chega.
         /// Devolve quantos reparos fez.
         /// </summary>
         public static int Reparar(Estado estado)
         {
             int reparos = 0;
             estado.GarantirListas();
+            // Duplicatas antigas da mesma caixa viram uma conta só,
+            // sem perder mensagem/rascunho (0.2.6).
+            reparos += IdentidadeConta.NormalizarDuplicadas(estado);
             string contaUnica = estado.Contas.Count == 1 ? estado.Contas[0].Id : null;
             foreach (Mensagem m in estado.Mensagens)
             {
@@ -96,9 +113,9 @@ namespace CorreioX.Servicos
                     string.IsNullOrEmpty(m.Previa))
                     m.Previa = "(corpo ainda nao baixado; sincronize para baixar)";
             }
-            // Enviada local x copia do servidor (mesma conta/assunto/
+            // Enviada local x cópia do servidor (mesma conta/assunto/
             // remetente em janela curta): fica a do servidor, com o
-            // corpo/categoria da local se ela tiver mais informacao.
+            // corpo/categoria da local se ela tiver mais informação.
             List<Mensagem> locais = estado.Mensagens
                 .Where(m => m.PastaServidor == PastaEnviadosLocais &&
                             string.IsNullOrEmpty(m.IdServidor)).ToList();
@@ -131,7 +148,7 @@ namespace CorreioX.Servicos
                 estado.Mensagens.Remove(local);
                 reparos++;
             }
-            // Pasta de enviados locais sempre navegavel quando ha enviada.
+            // Pasta de enviados locais sempre navegável quando há enviada.
             foreach (Conta conta in estado.Contas)
             {
                 bool temEnviadaLocal = estado.Mensagens.Any(m =>
@@ -153,7 +170,7 @@ namespace CorreioX.Servicos
             return reparos;
         }
 
-        /// <summary>Resumo visivel para conferir diagnostico x tela.</summary>
+        /// <summary>Resumo visível para conferir diagnóstico x tela.</summary>
         public static string ResumoVisivel(Estado estado, Conta conta)
         {
             int recentes = TotalVisivel(estado, "recentes", "", "");
